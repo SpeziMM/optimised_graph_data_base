@@ -1,0 +1,33 @@
+// output graph parameters
+{"num_nodes": 3, "num_edges": 8}
+{"id": 0, "labels": ["Person"], "value": "Alice"}
+{"id": 1, "labels": ["Person"], "value": "Bob"}
+{"id": 2, "labels": ["Person"], "value": "Eve"}
+{"id": 0, "label": "LIKES", "source": 0, "target" :1}
+{"id": 1, "label": "LIKES", "source": 1, "target" :0}
+{"id": 2, "label": "TALKS_TO", "source": 0, "target": 1}
+{"id": 3, "label": "TALKS_TO", "source": 1, "target": 0}
+{"id": 4, "label": "OBSERVES", "source": 2, "target": 0}
+{"id": 5, "label": "OBSERVES", "source": 2, "target": 1}
+{"id": 6, "label": "REPORTS_TO", "source": 1, "target": 0}
+{"id": 7, "label": "DISLIKES", "source": 0, "target": 2}
+
+// different queries involving edge labels
+{"startpoints": [0, 1]}
+{"endpoints": [0, 1]}
+{"matches": [{"distance":1,"end":1,"start":0}, {"distance":1,"end":0,"start":1}]}
+{"startpoints": [2]}
+{"endpoints": [0, 1]}
+{"matches": [{"distance":1,"end":0,"start":2}, {"distance":1,"end":1,"start":2}]}
+{"startpoints": [0, 1]}
+{"endpoints": [0, 1]}
+{"matches": [{"distance":1,"end":1,"start":0}, {"distance":1,"end":0,"start":1}]}
+{"startpoints": [2]}
+{"endpoints": [0, 1]}
+{"matches": [{"distance":1,"end":0,"start":2}, {"distance":1,"end":1,"start":2}]}
+{"startpoints": [1]}
+{"endpoints": [2]}
+{"matches": [{"distance":2,"end":2,"start":1}]}
+{"startpoints": []}
+{"endpoints": []}
+{"matches": []}

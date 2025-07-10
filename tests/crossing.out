@@ -1,0 +1,33 @@
+// output graph parameters
+{"num_nodes": 7, "num_edges": 6}
+{"id": 0, "value": "Market Square", "labels": ["Crossing"]}
+{"id": 1, "value": "Southwest Gate", "labels": ["Location"]}
+{"id": 2, "value": "Southeast Gate", "labels": ["Location"]}
+{"id": 3, "value": "Northwest Gate", "labels": ["Location"]}
+{"id": 4, "value": "Northeast Gate", "labels": ["Location"]}
+{"id": 5, "value": "South Street", "labels": ["Location"]}
+{"id": 6, "value": "North Street", "labels": ["Location"]}
+{"id": 0, "source": 1, "target": 5, "label": "ROAD"}
+{"id": 1, "source": 5, "target": 0, "label": "RAILWAY"}
+{"id": 2, "source": 0, "target": 4, "label": "ROAD"}
+{"id": 3, "source": 2, "target": 0, "label": "ROAD"}
+{"id": 4, "source": 0, "target": 6, "label": "RAILWAY"}
+{"id": 5, "source": 6, "target": 3, "label": "ROAD"}
+
+// these matches have a crossing
+{"startpoints": [1, 2]}
+{"endpoints": [3, 4]}
+{"matches": [ {"start": 1, "end": 4, "distance": 3}, {"start": 2, "end": 3, "distance": 3} ]}
+
+// these matches have even more overlap
+{"startpoints": [1, 2, 5]}
+{"endpoints": [0, 4, 6]}
+{"matches": [ {"start": 1, "end": 0, "distance": 2}, {"start": 2, "end": 4, "distance": 2}, {"start": 2, "end": 6, "distance": 2}, {"start": 5, "end": 4, "distance": 2}, {"start": 5, "end": 6, "distance": 2} ]}
+
+// overlaps with variable length patterns, two variants
+{"startpoints": [1, 2, 5]}
+{"endpoints": [4, 6]}
+{"matches": [ {"start": 1, "end": 4, "distance": 3}, {"start": 1, "end": 6, "distance": 3}, {"start": 2, "end": 4, "distance": 2}, {"start": 2, "end": 6, "distance": 2}, {"start": 5, "end": 4, "distance": 2}, {"start": 5, "end": 6, "distance": 2} ]}
+{"startpoints": [1, 2, 5]}
+{"endpoints": [4, 6]}
+{"matches": [ {"start": 1, "end": 4, "distance": 3}, {"start": 1, "end": 6, "distance": 3}, {"start": 2, "end": 4, "distance": 2}, {"start": 2, "end": 6, "distance": 2}, {"start": 5, "end": 4, "distance": 2}, {"start": 5, "end": 6, "distance": 2} ]}

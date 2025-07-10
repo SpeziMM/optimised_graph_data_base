@@ -1,0 +1,4 @@
+// queries
+{"num_nodes": 9, "num_edges": 9}
+{"startpoints": [7, 8]}
+{"endpoints": [0, 1, 2]}

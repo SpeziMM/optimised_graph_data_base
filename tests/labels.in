@@ -1,0 +1,47 @@
+PARAMETERS 4 9
+ADD NODE 0 "Elijah" Qr Ab Ac Ae Ah Aj As Ay Bg Bl Bs Cb Ch Cj Ck Cm Cn Cw Cx Da Dl Dm Dr Dt Dz Ef Ek Eq Es Eu Ew Fb Fc Fd Fj Fp Fr Fv Fy Ga Gb Gc Ik Gd Ge Gf Gg Gk Gn Gp Gr Gy Ha He Hh Hi Hj Hk Hl Hm Hn Ht Hu Ib Ie Ig In Ja Jf Ji Jq Js Jt Jx Jz Kb Kf Kk Kl Kp Kt Kx Ky Kz La Lf Ll Lo Lq Lu Lx Ma Mc Md Ml Mu Mv Mz Ni Nj Nm No Nt Nz Oc Og Oi Ok Oq Os Ov Oy Pa Pb Pl Po Pq Pr Pt Qd Qs Rc Rg Ri Rr Rt Ru Sb Sf Sq Tf
+ADD NODE 1 "Owen" Ft Aa Ad Af Ai An Ao Ap Aw Bb Bd Be Bf Bi Bm Bp Br Bt Bx Ca Cc Co Cq Cu De Dk Dn Dv Ea Ec Ee Eg Eh Ei Ej En Eo Ex Ez Ff Fg Fl Fq Fs Fz Gh Gm Go Gv Gw Hc Hg Hv Hx Ic Id Ih Ij Jb Jd Je Jl Jm Jn Jr Jv Kc Kd Kg Ki Lc Le Li Ln Lr Lz Mb Me Mg Mm Mp Mq Mr Mx My Ne Nf Np Nq Nr Nw Nx Od Ol Ot Ou Ow Pf Ph Pi Pn Pu Qb Qg Qj Qk Qn Qp Qq Qt Qv Qw Qx Qy Rk Rl Rn Rp Rq Rv Sa Sd Sg Sh Sj Sn St Su Sx Sy Sz Td Te
+ADD NODE 2 "Benjamin" Ag Ak Al Am Ar At Au Bh Bj Bn Bq Bu By Bz Cd Ce Cf Cg Ci Cp Cr Cy Db Df Dg Di Do Dq Ds Du Dw Dy Ed Ep Fh Fo Fx Gi Gq Gx Gz Hb Hd Hq Hs Hy Ia If Ii Il It Iv Ix Iz Jg Jh Jj Ju Jy Ka Ke Km Kn Ko Kq Ks Lb Ld Lg Lh Lj Lk Lm Ls Lw Ly Mj Mn Mw Nb Nc Ng Nh Nk Nn Nu Ny Oe Oh Op Or Ox Oz Pd Pg Pj Pk Pm Px Pz Qc Qf Qi Ql Qu Qz Ra Rd Rj Rw Rz Sc Se Si Sk So Sp Ss Sw Ta Tb Tc
+ADD NODE 3 "Rose" Aq Av Ax Az Ba Bc Bk Bo Bv Bw Cl Cs Ct Cv Cz Dc Dd Dh Dj Dp Dx Eb El Em Er Et Ev Ey Fa Fe Fi Fk Fm Fn Fu Fw Gj Gl Gs Gt Gu Hf Ho Hp Hr Hw Hz Im Io Ip Iq Ir Is Iu Iw Iy Jc Jk Jo Jp Jw Kh Kj Kr Ku Kv Kw Lp Lt Lv Mf Mh Mi Mk Mo Ms Mt Na Nd Nl Ns Nv Oa Ob Of Oj Om On Oo Pc Pe Pp Ps Pv Pw Py Qa Qe Qh Qm Qo Rb Re Rf Rh Rm Ro Rs Rx Ry Sl Sm Sr Sv
+ADD EDGE 0 1 0 LABEL_0
+ADD EDGE 1 0 1 LABEL_1
+ADD EDGE 2 0 1 LABEL_2
+ADD EDGE 3 0 2 LABEL_3
+ADD EDGE 4 0 2 LABEL_4
+ADD EDGE 5 0 3 LABEL_5
+ADD EDGE 6 0 3 LABEL_6
+ADD EDGE 7 2 1 LABEL_7
+ADD EDGE 8 3 1 LABEL_8
+
+// output graph parameters
+GET PARAMETERS
+GET NODE 0
+GET NODE 1
+GET NODE 2
+GET NODE 3
+GET EDGE 0
+GET EDGE 1
+GET EDGE 2
+GET EDGE 3
+GET EDGE 4
+GET EDGE 5
+GET EDGE 6
+GET EDGE 7
+GET EDGE 8
+
+// some queries with labels
+STARTPOINTS ()-->(Kt)
+PAIRS ()-->(Kt)
+ENDPOINTS ()-->(Kt)
+STARTPOINTS (Js) [-->(Ba)]{1,2} ()
+PAIRS (Js) [-->(Ba)]{1,2} ()
+ENDPOINTS (Js) [-->(Ba)]{1,2} ()
+STARTPOINTS (Jx)-LABEL_2->()
+PAIRS (Jx)-LABEL_2->()
+ENDPOINTS (Jx)-LABEL_2->()
+STARTPOINTS (Lc)-LABEL_2->()
+PAIRS (Lc)-LABEL_2->()
+ENDPOINTS (Lc)-LABEL_2->()
+STARTPOINTS ()-->{1,-}(Qr)
+PAIRS ()-->{1,-}(Qr)
+ENDPOINTS ()-->{1,-}(Qr)

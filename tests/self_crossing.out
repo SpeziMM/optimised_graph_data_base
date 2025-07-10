@@ -1,0 +1,16 @@
+{"num_nodes": 6, "num_edges": 7}
+
+// same startpoint and endpoint, but self-intersecting
+{"startpoints": [ 0 ]}
+{"endpoints": [ 5 ]}
+{"matches": [ {"start": 0, "end": 5, "distance": 4} ]}
+
+// similar, but with variable length pattern
+{"startpoints": [ 0 ]}
+{"endpoints": [ 5 ]}
+{"matches": [ {"start": 0, "end": 5, "distance": 3} ]}
+
+// shorter path, different end node
+{"startpoints": [ 0 ]}
+{"endpoints": [ 3, 4 ]}
+{"matches": [ {"start": 0, "end": 3, "distance": 2}, {"start": 0, "end": 4, "distance": 3} ]}

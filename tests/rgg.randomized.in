@@ -1,0 +1,662 @@
+PARAMETERS 30 138
+ADD NODE 0 "Ashford Green" Crossing Cliff Settlement Mountain
+ADD NODE 1 "Blackthorn Copse" Forest
+ADD NODE 2 "Sunderland"
+ADD NODE 3 "Oakengate" Foothill
+ADD NODE 4 "Sunderland"
+ADD NODE 5 "Leeds" Tavern
+ADD NODE 6 "Willowick" Location
+ADD NODE 7 "Wicker Bottom" Dwellings Plains
+ADD NODE 8 "Thistlebrook" Town
+ADD NODE 9 "Swanswick" Forest
+ADD NODE 10 "Derby" Downstream Dwellings
+ADD NODE 11 "Glimmeridge" Dwellings Lagoon
+ADD NODE 12 "Fiddler's Bog"
+ADD NODE 13 "Sunderland"
+ADD NODE 14 "Thistlebrook" Prairie
+ADD NODE 15 "Penwick Parva" Plains Glade
+ADD NODE 16 "Zigzag Gorge"
+ADD NODE 17 "Glimmeridge"
+ADD NODE 18 "Greyfen Ridge" Alley Mountain Shore Haven
+ADD NODE 19 "Glimmeridge" Mountain Residence
+ADD NODE 20 "Misty Scar"
+ADD NODE 21 "Stonehaven" Mountain Woodland Residence
+ADD NODE 22 "Yew Tree Bank" Valley
+ADD NODE 23 "Zigzag Gorge"
+ADD NODE 24 "Feldwick" Farmland Tavern
+ADD NODE 25 "Feldwick" Forest Rocky
+ADD NODE 26 "Inglenook" Marketplace
+ADD NODE 27 "Willowick" Mountain Forest Lake
+ADD NODE 28 "Ravenwood" Estate
+ADD NODE 29 "Fallowfield Chase" Border
+ADD EDGE 0 1 2 ROUTE
+ADD EDGE 1 1 2 RIVER
+ADD EDGE 2 1 2 HIGHWAY
+ADD EDGE 3 1 3 RAILWAY
+ADD EDGE 4 3 1 ESTUARY
+ADD EDGE 5 1 4 ROUTE
+ADD EDGE 6 4 1 HIGHWAY
+ADD EDGE 7 1 4 STREET
+ADD EDGE 8 1 4 RIVER
+ADD EDGE 9 5 1 PASS
+ADD EDGE 10 7 1 ROUTE
+ADD EDGE 11 1 12 HIGHWAY
+ADD EDGE 12 1 12 PASS
+ADD EDGE 13 1 13 VICINITY
+ADD EDGE 14 1 13 RIDGE
+ADD EDGE 15 15 1 PASS
+ADD EDGE 16 15 1 ROUTE
+ADD EDGE 17 15 1 LANE
+ADD EDGE 18 4 2 HIGHWAY
+ADD EDGE 19 2 5 HIGHWAY
+ADD EDGE 20 2 5 RIVER
+ADD EDGE 21 9 2 RAILWAY
+ADD EDGE 22 2 9 LANE
+ADD EDGE 23 2 10 PIPELINE
+ADD EDGE 24 10 2 CORRIDOR
+ADD EDGE 25 10 2 ROUTE
+ADD EDGE 26 2 10 LANE
+ADD EDGE 27 10 2 RIDGE
+ADD EDGE 28 2 10 ESTUARY
+ADD EDGE 29 12 2 ESTUARY
+ADD EDGE 30 2 13 RAMP
+ADD EDGE 31 13 2 STREET
+ADD EDGE 32 3 4 HIGHWAY
+ADD EDGE 33 4 3 LANE
+ADD EDGE 34 4 3 RAILWAY
+ADD EDGE 35 4 3 ESTUARY
+ADD EDGE 36 3 5 RIVER
+ADD EDGE 37 5 4 VICINITY
+ADD EDGE 38 5 7 ROUTE
+ADD EDGE 39 5 12 RAILWAY
+ADD EDGE 40 5 12 ROUTE
+ADD EDGE 41 5 13 HIGHWAY
+ADD EDGE 42 13 5 CULVERT
+ADD EDGE 43 5 13 RAMP
+ADD EDGE 44 5 13 ROUTE
+ADD EDGE 45 13 5 RAILWAY
+ADD EDGE 46 5 15 ROUTE
+ADD EDGE 47 6 7 VICINITY
+ADD EDGE 48 6 7 LANE
+ADD EDGE 49 15 6 ROUTE
+ADD EDGE 50 6 15 RAMP
+ADD EDGE 51 6 15 HIGHWAY
+ADD EDGE 52 15 6 PASS
+ADD EDGE 53 16 6 VICINITY
+ADD EDGE 54 17 6 PASS
+ADD EDGE 55 6 17 PIPELINE
+ADD EDGE 56 6 17 RIVER
+ADD EDGE 57 18 6 HIGHWAY
+ADD EDGE 58 18 6 STREET
+ADD EDGE 59 13 7 CULVERT
+ADD EDGE 60 7 15 LANE
+ADD EDGE 61 15 7 UNDERPASS
+ADD EDGE 62 16 7 ROAD
+ADD EDGE 63 7 17 LANE
+ADD EDGE 64 18 7 VICINITY
+ADD EDGE 65 7 18 RAILWAY
+ADD EDGE 66 10 8 HIGHWAY
+ADD EDGE 67 8 11 STREET
+ADD EDGE 68 19 8 RAILWAY
+ADD EDGE 69 19 8 RIVER
+ADD EDGE 70 9 10 RIVER
+ADD EDGE 71 10 9 PASS
+ADD EDGE 72 9 12 RAILWAY
+ADD EDGE 73 11 10 RAMP
+ADD EDGE 74 10 11 LANE
+ADD EDGE 75 12 10 CULVERT
+ADD EDGE 76 10 12 PASS
+ADD EDGE 77 12 10 PIPELINE
+ADD EDGE 78 10 12 ROUTE
+ADD EDGE 79 11 19 RAILWAY
+ADD EDGE 80 12 13 HIGHWAY
+ADD EDGE 81 12 13 ESTUARY
+ADD EDGE 82 13 12 ROUTE
+ADD EDGE 83 13 14 ROUTE
+ADD EDGE 84 14 13 BYPASS
+ADD EDGE 85 13 14 TRAIL
+ADD EDGE 86 15 13 ESTUARY
+ADD EDGE 87 13 15 STREET
+ADD EDGE 88 15 13 RIDGE
+ADD EDGE 89 13 16 HIGHWAY
+ADD EDGE 90 16 13 LANE
+ADD EDGE 91 13 18 LANE
+ADD EDGE 92 14 15 LANE
+ADD EDGE 93 16 14 ROUTE
+ADD EDGE 94 14 18 VICINITY
+ADD EDGE 95 14 20 HIGHWAY
+ADD EDGE 96 15 16 RIDGE
+ADD EDGE 97 15 17 LANE
+ADD EDGE 98 17 15 ESTUARY
+ADD EDGE 99 17 15 PASS
+ADD EDGE 100 15 18 ROUTE
+ADD EDGE 101 15 18 VICINITY
+ADD EDGE 102 15 18 CORRIDOR
+ADD EDGE 103 18 15 RAILWAY
+ADD EDGE 104 18 15 RIDGE
+ADD EDGE 105 18 15 LANE
+ADD EDGE 106 16 17 LANE
+ADD EDGE 107 16 17 RAILWAY
+ADD EDGE 108 16 18 RAMP
+ADD EDGE 109 18 17 CORRIDOR
+ADD EDGE 110 20 22 LANE
+ADD EDGE 111 22 20 RAMP
+ADD EDGE 112 22 20 PIPELINE
+ADD EDGE 113 27 20 LANE
+ADD EDGE 114 27 20 RAILWAY
+ADD EDGE 115 27 20 RAMP
+ADD EDGE 116 20 27 HIGHWAY
+ADD EDGE 117 27 20 RIVER
+ADD EDGE 118 27 20 STREET
+ADD EDGE 119 20 28 WATERWAY
+ADD EDGE 120 20 28 RAMP
+ADD EDGE 121 21 22 RAMP
+ADD EDGE 122 22 21 HIGHWAY
+ADD EDGE 123 24 25 PIPELINE
+ADD EDGE 124 24 25 RAMP
+ADD EDGE 125 26 24 ROUTE
+ADD EDGE 126 24 26 PIPELINE
+ADD EDGE 127 26 24 RIDGE
+ADD EDGE 128 26 25 RIVER
+ADD EDGE 129 25 26 RAILWAY
+ADD EDGE 130 27 25 ROAD
+ADD EDGE 131 27 25 PIPELINE
+ADD EDGE 132 25 27 ROUTE
+ADD EDGE 133 27 25 RIVER
+ADD EDGE 134 28 25 RIVER
+ADD EDGE 135 28 25 RAILWAY
+ADD EDGE 136 27 28 PASS
+ADD EDGE 137 29 28 HIGHWAY
+
+STARTPOINTS ()-HIGHWAY->()
+ENDPOINTS ()-HIGHWAY->()
+PAIRS ()-HIGHWAY->()
+STARTPOINTS ()-CORRIDOR->()-RAILWAY->()
+ENDPOINTS ()-CORRIDOR->()-RAILWAY->()
+PAIRS ()-CORRIDOR->()-RAILWAY->()
+STARTPOINTS (Haven)
+ENDPOINTS (Haven)
+PAIRS (Haven)
+STARTPOINTS ()-UNDERPASS->()-RAILWAY->()
+ENDPOINTS ()-UNDERPASS->()-RAILWAY->()
+PAIRS ()-UNDERPASS->()-RAILWAY->()
+STARTPOINTS ()-RAILWAY->()
+ENDPOINTS ()-RAILWAY->()
+PAIRS ()-RAILWAY->()
+STARTPOINTS ()-->(Forest)
+ENDPOINTS ()-->(Forest)
+PAIRS ()-->(Forest)
+STARTPOINTS (Town)-->()
+ENDPOINTS (Town)-->()
+PAIRS (Town)-->()
+STARTPOINTS ()-ESTUARY->()-RAMP->()
+ENDPOINTS ()-ESTUARY->()-RAMP->()
+PAIRS ()-ESTUARY->()-RAMP->()
+STARTPOINTS ()-RAILWAY->()
+ENDPOINTS ()-RAILWAY->()
+PAIRS ()-RAILWAY->()
+STARTPOINTS ()-VICINITY->()-PASS->()
+ENDPOINTS ()-VICINITY->()-PASS->()
+PAIRS ()-VICINITY->()-PASS->()
+STARTPOINTS (Foothill)
+ENDPOINTS (Foothill)
+PAIRS (Foothill)
+STARTPOINTS (Haven)-ROUTE->(Location)
+ENDPOINTS (Haven)-ROUTE->(Location)
+PAIRS (Haven)-ROUTE->(Location)
+STARTPOINTS (Residence)-->()
+ENDPOINTS (Residence)-->()
+PAIRS (Residence)-->()
+STARTPOINTS ()-ROAD->()
+ENDPOINTS ()-ROAD->()
+PAIRS ()-ROAD->()
+STARTPOINTS (Downstream)-TRAIL->(Lake)
+ENDPOINTS (Downstream)-TRAIL->(Lake)
+PAIRS (Downstream)-TRAIL->(Lake)
+STARTPOINTS ()-->(Woodland)
+ENDPOINTS ()-->(Woodland)
+PAIRS ()-->(Woodland)
+STARTPOINTS ()-TRAIL->()
+ENDPOINTS ()-TRAIL->()
+PAIRS ()-TRAIL->()
+STARTPOINTS (Glade)-RIVER->(Tavern)
+ENDPOINTS (Glade)-RIVER->(Tavern)
+PAIRS (Glade)-RIVER->(Tavern)
+STARTPOINTS ()-->(Valley)
+ENDPOINTS ()-->(Valley)
+PAIRS ()-->(Valley)
+STARTPOINTS (Shore)
+ENDPOINTS (Shore)
+PAIRS (Shore)
+STARTPOINTS (Town)
+ENDPOINTS (Town)
+PAIRS (Town)
+STARTPOINTS (Lagoon)-RIVER->(Valley)
+ENDPOINTS (Lagoon)-RIVER->(Valley)
+PAIRS (Lagoon)-RIVER->(Valley)
+STARTPOINTS (Haven)
+ENDPOINTS (Haven)
+PAIRS (Haven)
+STARTPOINTS (Valley)-PIPELINE->(Woodland)
+ENDPOINTS (Valley)-PIPELINE->(Woodland)
+PAIRS (Valley)-PIPELINE->(Woodland)
+STARTPOINTS ()-->(Forest)
+ENDPOINTS ()-->(Forest)
+PAIRS ()-->(Forest)
+STARTPOINTS (Cliff)-PASS->()
+ENDPOINTS (Cliff)-PASS->()
+PAIRS (Cliff)-PASS->()
+STARTPOINTS ()-LANE->()
+ENDPOINTS ()-LANE->()
+PAIRS ()-LANE->()
+STARTPOINTS ()-->(Haven)
+ENDPOINTS ()-->(Haven)
+PAIRS ()-->(Haven)
+STARTPOINTS ()-RAMP->()-UNDERPASS->()
+ENDPOINTS ()-RAMP->()-UNDERPASS->()
+PAIRS ()-RAMP->()-UNDERPASS->()
+STARTPOINTS ()-CORRIDOR->(Cliff)
+ENDPOINTS ()-CORRIDOR->(Cliff)
+PAIRS ()-CORRIDOR->(Cliff)
+STARTPOINTS ()-->()-RAILWAY->()-UNDERPASS->()
+ENDPOINTS ()-->()-RAILWAY->()-UNDERPASS->()
+PAIRS ()-->()-RAILWAY->()-UNDERPASS->()
+STARTPOINTS (Lagoon)-->()-->(Location)-->(Foothill)
+ENDPOINTS (Lagoon)-->()-->(Location)-->(Foothill)
+PAIRS (Lagoon)-->()-->(Location)-->(Foothill)
+STARTPOINTS ()-BYPASS->()-ROUTE->()
+ENDPOINTS ()-BYPASS->()-ROUTE->()
+PAIRS ()-BYPASS->()-ROUTE->()
+STARTPOINTS ()-CULVERT->()-->()-BYPASS->(Estate)-->()-->()
+ENDPOINTS ()-CULVERT->()-->()-BYPASS->(Estate)-->()-->()
+PAIRS ()-CULVERT->()-->()-BYPASS->(Estate)-->()-->()
+STARTPOINTS ()-->(Downstream)-->(Lagoon)
+ENDPOINTS ()-->(Downstream)-->(Lagoon)
+PAIRS ()-->(Downstream)-->(Lagoon)
+STARTPOINTS (Haven)-->(Estate)-->()-->(Valley)-->(Downstream)-->(Woodland)-->()-PIPELINE->()-->()-RAMP->()-->()-->()
+ENDPOINTS (Haven)-->(Estate)-->()-->(Valley)-->(Downstream)-->(Woodland)-->()-PIPELINE->()-->()-RAMP->()-->()-->()
+PAIRS (Haven)-->(Estate)-->()-->(Valley)-->(Downstream)-->(Woodland)-->()-PIPELINE->()-->()-RAMP->()-->()-->()
+STARTPOINTS (Downstream)-CORRIDOR->()-->()-->()-->()-->(Mountain)
+ENDPOINTS (Downstream)-CORRIDOR->()-->()-->()-->()-->(Mountain)
+PAIRS (Downstream)-CORRIDOR->()-->()-->()-->()-->(Mountain)
+STARTPOINTS ()-->()-->()-HIGHWAY->(Rocky)-->(Farmland)-->(Mountain)-->(Residence)
+ENDPOINTS ()-->()-->()-HIGHWAY->(Rocky)-->(Farmland)-->(Mountain)-->(Residence)
+PAIRS ()-->()-->()-HIGHWAY->(Rocky)-->(Farmland)-->(Mountain)-->(Residence)
+STARTPOINTS ()-RAILWAY->()-->()-HIGHWAY->(Tavern)-->()
+ENDPOINTS ()-RAILWAY->()-->()-HIGHWAY->(Tavern)-->()
+PAIRS ()-RAILWAY->()-->()-HIGHWAY->(Tavern)-->()
+STARTPOINTS (Mountain)-->()-RAILWAY->()-HIGHWAY->()-->()-->()-RAILWAY->(Plains)-->()
+ENDPOINTS (Mountain)-->()-RAILWAY->()-HIGHWAY->()-->()-->()-RAILWAY->(Plains)-->()
+PAIRS (Mountain)-->()-RAILWAY->()-HIGHWAY->()-->()-->()-RAILWAY->(Plains)-->()
+STARTPOINTS ()-TRAIL->()-VICINITY->()
+ENDPOINTS ()-TRAIL->()-VICINITY->()
+PAIRS ()-TRAIL->()-VICINITY->()
+STARTPOINTS ()-->(Rocky)-->(Residence)-RIDGE->()
+ENDPOINTS ()-->(Rocky)-->(Residence)-RIDGE->()
+PAIRS ()-->(Rocky)-->(Residence)-RIDGE->()
+STARTPOINTS ()-->()-STREET->()-->(Plains)-->()-RIVER->()
+ENDPOINTS ()-->()-STREET->()-->(Plains)-->()-RIVER->()
+PAIRS ()-->()-STREET->()-->(Plains)-->()-RIVER->()
+STARTPOINTS ()-PASS->(Farmland)-->()-->(Estate)
+ENDPOINTS ()-PASS->(Farmland)-->()-->(Estate)
+PAIRS ()-PASS->(Farmland)-->()-->(Estate)
+STARTPOINTS ()-RAILWAY->()-PIPELINE->()-->()
+ENDPOINTS ()-RAILWAY->()-PIPELINE->()-->()
+PAIRS ()-RAILWAY->()-PIPELINE->()-->()
+STARTPOINTS (Downstream)-->(Crossing)-->()
+ENDPOINTS (Downstream)-->(Crossing)-->()
+PAIRS (Downstream)-->(Crossing)-->()
+STARTPOINTS ()-STREET->()-->()-->(Haven)
+ENDPOINTS ()-STREET->()-->()-->(Haven)
+PAIRS ()-STREET->()-->()-->(Haven)
+STARTPOINTS (Downstream)-RIDGE->()-->()-->()-->(Rocky)-->()-BYPASS->()-->()-->(Mountain)-->()-WATERWAY->()-LANE->(Alley)
+ENDPOINTS (Downstream)-RIDGE->()-->()-->()-->(Rocky)-->()-BYPASS->()-->()-->(Mountain)-->()-WATERWAY->()-LANE->(Alley)
+PAIRS (Downstream)-RIDGE->()-->()-->()-->(Rocky)-->()-BYPASS->()-->()-->(Mountain)-->()-WATERWAY->()-LANE->(Alley)
+STARTPOINTS ()-->(Glade)-LANE->()
+ENDPOINTS ()-->(Glade)-LANE->()
+PAIRS ()-->(Glade)-LANE->()
+STARTPOINTS ()-->()-VICINITY->()-RAMP->()-RAILWAY->()
+ENDPOINTS ()-->()-VICINITY->()-RAMP->()-RAILWAY->()
+PAIRS ()-->()-VICINITY->()-RAMP->()-RAILWAY->()
+STARTPOINTS (Forest)-->()-->(Mountain)-->()
+ENDPOINTS (Forest)-->()-->(Mountain)-->()
+PAIRS (Forest)-->()-->(Mountain)-->()
+STARTPOINTS ()-->()-ROAD->()-->()-->()-VICINITY->()-->()-PASS->()-->(Lake)-->(Crossing)
+ENDPOINTS ()-->()-ROAD->()-->()-->()-VICINITY->()-->()-PASS->()-->(Lake)-->(Crossing)
+PAIRS ()-->()-ROAD->()-->()-->()-VICINITY->()-->()-PASS->()-->(Lake)-->(Crossing)
+STARTPOINTS ()-->()-->()-CORRIDOR->(Haven)-->(Dwellings)
+ENDPOINTS ()-->()-->()-CORRIDOR->(Haven)-->(Dwellings)
+PAIRS ()-->()-->()-CORRIDOR->(Haven)-->(Dwellings)
+STARTPOINTS (Town)-->(Woodland)-->()-RIVER->()-->()-->()
+ENDPOINTS (Town)-->(Woodland)-->()-RIVER->()-->()-->()
+PAIRS (Town)-->(Woodland)-->()-RIVER->()-->()-->()
+STARTPOINTS ()-VICINITY->()-TRAIL->()
+ENDPOINTS ()-VICINITY->()-TRAIL->()
+PAIRS ()-VICINITY->()-TRAIL->()
+STARTPOINTS (Town)-->(Location)-->()
+ENDPOINTS (Town)-->(Location)-->()
+PAIRS (Town)-->(Location)-->()
+STARTPOINTS ()-->(Plains)-->(Alley)
+ENDPOINTS ()-->(Plains)-->(Alley)
+PAIRS ()-->(Plains)-->(Alley)
+STARTPOINTS (Marketplace)-->()-RAILWAY->()-->()-->(Rocky)-CORRIDOR->()-ESTUARY->()-->()-->()-->()-->()-->(Marketplace)
+ENDPOINTS (Marketplace)-->()-RAILWAY->()-->()-->(Rocky)-CORRIDOR->()-ESTUARY->()-->()-->()-->()-->()-->(Marketplace)
+PAIRS (Marketplace)-->()-RAILWAY->()-->()-->(Rocky)-CORRIDOR->()-ESTUARY->()-->()-->()-->()-->()-->(Marketplace)
+STARTPOINTS ()-->(Glade)-->(Shore)
+ENDPOINTS ()-->(Glade)-->(Shore)
+PAIRS ()-->(Glade)-->(Shore)
+STARTPOINTS ()-RAMP->()-->(Downstream)-CULVERT->()
+ENDPOINTS ()-RAMP->()-->(Downstream)-CULVERT->()
+PAIRS ()-RAMP->()-->(Downstream)-CULVERT->()
+STARTPOINTS (Tavern) [-->(Forest)-->(Town)]{1,-} ()
+ENDPOINTS (Tavern) [-->(Forest)-->(Town)]{1,-} ()
+PAIRS (Tavern) [-->(Forest)-->(Town)]{1,-} ()
+STARTPOINTS () [-->(Lagoon)]{1,1} (Valley)
+ENDPOINTS () [-->(Lagoon)]{1,1} (Valley)
+PAIRS () [-->(Lagoon)]{1,1} (Valley)
+STARTPOINTS (Plains) [-->(Valley)-->()-WATERWAY->()]{2,4} (Mountain)
+ENDPOINTS (Plains) [-->(Valley)-->()-WATERWAY->()]{2,4} (Mountain)
+PAIRS (Plains) [-->(Valley)-->()-WATERWAY->()]{2,4} (Mountain)
+STARTPOINTS () [-->(Cliff)]{1,5} (Shore)
+ENDPOINTS () [-->(Cliff)]{1,5} (Shore)
+PAIRS () [-->(Cliff)]{1,5} (Shore)
+STARTPOINTS (Downstream) [-->(Mountain)]{1,5} ()
+ENDPOINTS (Downstream) [-->(Mountain)]{1,5} ()
+PAIRS (Downstream) [-->(Mountain)]{1,5} ()
+STARTPOINTS () -RAILWAY->{4,-} ()
+ENDPOINTS () -RAILWAY->{4,-} ()
+PAIRS () -RAILWAY->{4,-} ()
+STARTPOINTS () [-RIVER->()-ESTUARY->()]{1,4} ()
+ENDPOINTS () [-RIVER->()-ESTUARY->()]{1,4} ()
+PAIRS () [-RIVER->()-ESTUARY->()]{1,4} ()
+STARTPOINTS (Valley) [-->(Settlement)-->(Settlement)]{2,-} ()
+ENDPOINTS (Valley) [-->(Settlement)-->(Settlement)]{2,-} ()
+PAIRS (Valley) [-->(Settlement)-->(Settlement)]{2,-} ()
+STARTPOINTS (Mountain) [-->(Cliff)]{1,-} ()
+ENDPOINTS (Mountain) [-->(Cliff)]{1,-} ()
+PAIRS (Mountain) [-->(Cliff)]{1,-} ()
+STARTPOINTS () [-->(Valley)-RAILWAY->()-->()]{1,-} ()
+ENDPOINTS () [-->(Valley)-RAILWAY->()-->()]{1,-} ()
+PAIRS () [-->(Valley)-RAILWAY->()-->()]{1,-} ()
+STARTPOINTS (Glade) [-->(Alley)]{1,2} ()
+ENDPOINTS (Glade) [-->(Alley)]{1,2} ()
+PAIRS (Glade) [-->(Alley)]{1,2} ()
+STARTPOINTS () [-TRAIL->()-RIDGE->()]{3,7} ()
+ENDPOINTS () [-TRAIL->()-RIDGE->()]{3,7} ()
+PAIRS () [-TRAIL->()-RIDGE->()]{3,7} ()
+STARTPOINTS () -ROAD->{1,1} ()
+ENDPOINTS () -ROAD->{1,1} ()
+PAIRS () -ROAD->{1,1} ()
+STARTPOINTS () [-->(Alley)]{4,-} (Estate)
+ENDPOINTS () [-->(Alley)]{4,-} (Estate)
+PAIRS () [-->(Alley)]{4,-} (Estate)
+STARTPOINTS (Valley) [-->(Lagoon)]{1,5} (Residence)
+ENDPOINTS (Valley) [-->(Lagoon)]{1,5} (Residence)
+PAIRS (Valley) [-->(Lagoon)]{1,5} (Residence)
+STARTPOINTS (Lake) [-->(Forest)]{2,6} ()
+ENDPOINTS (Lake) [-->(Forest)]{2,6} ()
+PAIRS (Lake) [-->(Forest)]{2,6} ()
+STARTPOINTS () [-ESTUARY->()-->(Haven)]{4,4} ()
+ENDPOINTS () [-ESTUARY->()-->(Haven)]{4,4} ()
+PAIRS () [-ESTUARY->()-->(Haven)]{4,4} ()
+STARTPOINTS () -PASS->{1,2} ()
+ENDPOINTS () -PASS->{1,2} ()
+PAIRS () -PASS->{1,2} ()
+STARTPOINTS () [-->(Residence)-->(Estate)]{3,7} ()
+ENDPOINTS () [-->(Residence)-->(Estate)]{3,7} ()
+PAIRS () [-->(Residence)-->(Estate)]{3,7} ()
+STARTPOINTS () -UNDERPASS->{1,1} ()
+ENDPOINTS () -UNDERPASS->{1,1} ()
+PAIRS () -UNDERPASS->{1,1} ()
+STARTPOINTS () -RIDGE->{1,-} ()
+ENDPOINTS () -RIDGE->{1,-} ()
+PAIRS () -RIDGE->{1,-} ()
+STARTPOINTS () [-->(Marketplace)-->(Estate)]{4,8} ()
+ENDPOINTS () [-->(Marketplace)-->(Estate)]{4,8} ()
+PAIRS () [-->(Marketplace)-->(Estate)]{4,8} ()
+STARTPOINTS () [-VICINITY->()-RIDGE->()]{1,-} ()
+ENDPOINTS () [-VICINITY->()-RIDGE->()]{1,-} ()
+PAIRS () [-VICINITY->()-RIDGE->()]{1,-} ()
+STARTPOINTS () [-->(Woodland)-->(Woodland)-->()]{4,4} ()
+ENDPOINTS () [-->(Woodland)-->(Woodland)-->()]{4,4} ()
+PAIRS () [-->(Woodland)-->(Woodland)-->()]{4,4} ()
+STARTPOINTS () [-->(Prairie)-->(Farmland)]{1,5} ()
+ENDPOINTS () [-->(Prairie)-->(Farmland)]{1,5} ()
+PAIRS () [-->(Prairie)-->(Farmland)]{1,5} ()
+STARTPOINTS () [-->(Alley)]{4,7} (Glade)
+ENDPOINTS () [-->(Alley)]{4,7} (Glade)
+PAIRS () [-->(Alley)]{4,7} (Glade)
+STARTPOINTS () [-STREET->()-LANE->()]{1,4} ()
+ENDPOINTS () [-STREET->()-LANE->()]{1,4} ()
+PAIRS () [-STREET->()-LANE->()]{1,4} ()
+STARTPOINTS () [-ESTUARY->()-->()-BYPASS->()]{1,-} ()
+ENDPOINTS () [-ESTUARY->()-->()-BYPASS->()]{1,-} ()
+PAIRS () [-ESTUARY->()-->()-BYPASS->()]{1,-} ()
+STARTPOINTS () [-HIGHWAY->()-->(Settlement)]{1,5} ()
+ENDPOINTS () [-HIGHWAY->()-->(Settlement)]{1,5} ()
+PAIRS () [-HIGHWAY->()-->(Settlement)]{1,5} ()
+STARTPOINTS () -WATERWAY->{2,-} ()
+ENDPOINTS () -WATERWAY->{2,-} ()
+PAIRS () -WATERWAY->{2,-} ()
+STARTPOINTS () -CORRIDOR->{1,4} ()-->() -ESTUARY->{1,1} ()
+ENDPOINTS () -CORRIDOR->{1,4} ()-->() -ESTUARY->{1,1} ()
+PAIRS () -CORRIDOR->{1,4} ()-->() -ESTUARY->{1,1} ()
+STARTPOINTS () [-ROUTE->()-RIDGE->()]{3,5} ()-->(Town) [-ROUTE->()-->(Forest)]{1,-} ()-->(Downstream)
+ENDPOINTS () [-ROUTE->()-RIDGE->()]{3,5} ()-->(Town) [-ROUTE->()-->(Forest)]{1,-} ()-->(Downstream)
+PAIRS () [-ROUTE->()-RIDGE->()]{3,5} ()-->(Town) [-ROUTE->()-->(Forest)]{1,-} ()-->(Downstream)
+STARTPOINTS () [-RAMP->()-->()]{1,-} ()-->(Alley)-->(Glade) [-->(Foothill)]{1,-} ()
+ENDPOINTS () [-RAMP->()-->()]{1,-} ()-->(Alley)-->(Glade) [-->(Foothill)]{1,-} ()
+PAIRS () [-RAMP->()-->()]{1,-} ()-->(Alley)-->(Glade) [-->(Foothill)]{1,-} ()
+STARTPOINTS (Foothill)-->(Marketplace) [-RIDGE->()-->(Tavern)]{1,5} ()-->()-RAMP->(Forest)-->() -CORRIDOR->{1,4} ()-->(Shore)-->()-->() [-TRAIL->()-->(Crossing)]{1,1} ()-->(Location)
+ENDPOINTS (Foothill)-->(Marketplace) [-RIDGE->()-->(Tavern)]{1,5} ()-->()-RAMP->(Forest)-->() -CORRIDOR->{1,4} ()-->(Shore)-->()-->() [-TRAIL->()-->(Crossing)]{1,1} ()-->(Location)
+PAIRS (Foothill)-->(Marketplace) [-RIDGE->()-->(Tavern)]{1,5} ()-->()-RAMP->(Forest)-->() -CORRIDOR->{1,4} ()-->(Shore)-->()-->() [-TRAIL->()-->(Crossing)]{1,1} ()-->(Location)
+STARTPOINTS () -VICINITY->{2,-} ()-->(Glade)-->() [-->()-->(Forest)]{1,-} (Dwellings)
+ENDPOINTS () -VICINITY->{2,-} ()-->(Glade)-->() [-->()-->(Forest)]{1,-} (Dwellings)
+PAIRS () -VICINITY->{2,-} ()-->(Glade)-->() [-->()-->(Forest)]{1,-} (Dwellings)
+STARTPOINTS () [-->(Town)-STREET->()-->()]{1,4} ()-->(Residence) [-RAMP->()-->()-CULVERT->()]{3,-} (Rocky)-->(Glade)
+ENDPOINTS () [-->(Town)-STREET->()-->()]{1,4} ()-->(Residence) [-RAMP->()-->()-CULVERT->()]{3,-} (Rocky)-->(Glade)
+PAIRS () [-->(Town)-STREET->()-->()]{1,4} ()-->(Residence) [-RAMP->()-->()-CULVERT->()]{3,-} (Rocky)-->(Glade)
+STARTPOINTS () [-->()-->(Rocky)]{1,-} (Downstream)-CORRIDOR->() [-LANE->()-->(Dwellings)]{1,3} ()
+ENDPOINTS () [-->()-->(Rocky)]{1,-} (Downstream)-CORRIDOR->() [-LANE->()-->(Dwellings)]{1,3} ()
+PAIRS () [-->()-->(Rocky)]{1,-} (Downstream)-CORRIDOR->() [-LANE->()-->(Dwellings)]{1,3} ()
+STARTPOINTS () [-ROUTE->()-->(Lagoon)]{1,5} ()-->() [-->(Estate)-->(Dwellings)-->()]{3,6} (Location)-->() [-STREET->()-VICINITY->()]{4,7} ()
+ENDPOINTS () [-ROUTE->()-->(Lagoon)]{1,5} ()-->() [-->(Estate)-->(Dwellings)-->()]{3,6} (Location)-->() [-STREET->()-VICINITY->()]{4,7} ()
+PAIRS () [-ROUTE->()-->(Lagoon)]{1,5} ()-->() [-->(Estate)-->(Dwellings)-->()]{3,6} (Location)-->() [-STREET->()-VICINITY->()]{4,7} ()
+STARTPOINTS () [-->(Marketplace)]{1,4} (Mountain)-->(Dwellings)-->() [-ESTUARY->()-->()]{1,-} ()-->(Lagoon)
+ENDPOINTS () [-->(Marketplace)]{1,4} (Mountain)-->(Dwellings)-->() [-ESTUARY->()-->()]{1,-} ()-->(Lagoon)
+PAIRS () [-->(Marketplace)]{1,4} (Mountain)-->(Dwellings)-->() [-ESTUARY->()-->()]{1,-} ()-->(Lagoon)
+STARTPOINTS (Estate) [-->(Cliff)-->(Woodland)]{1,5} ()-->()-CULVERT->()-->(Dwellings) -RAMP->{1,-} ()-->()-->(Foothill)-->() [-->(Border)-->(Shore)-->()]{1,3} (Shore)
+ENDPOINTS (Estate) [-->(Cliff)-->(Woodland)]{1,5} ()-->()-CULVERT->()-->(Dwellings) -RAMP->{1,-} ()-->()-->(Foothill)-->() [-->(Border)-->(Shore)-->()]{1,3} (Shore)
+PAIRS (Estate) [-->(Cliff)-->(Woodland)]{1,5} ()-->()-CULVERT->()-->(Dwellings) -RAMP->{1,-} ()-->()-->(Foothill)-->() [-->(Border)-->(Shore)-->()]{1,3} (Shore)
+STARTPOINTS () -RAILWAY->{1,2} ()-->()-HIGHWAY->()-STREET->()-->() [-STREET->()-->(Dwellings)]{1,3} ()
+ENDPOINTS () -RAILWAY->{1,2} ()-->()-HIGHWAY->()-STREET->()-->() [-STREET->()-->(Dwellings)]{1,3} ()
+PAIRS () -RAILWAY->{1,2} ()-->()-HIGHWAY->()-STREET->()-->() [-STREET->()-->(Dwellings)]{1,3} ()
+STARTPOINTS (Border)-->(Foothill) [-->(Mountain)]{2,5} (Valley)-->(Haven)-->(Crossing)-->(Dwellings) [-->(Downstream)-->(Plains)]{1,4} ()-->(Town)-->(Plains)-->() [-->(Woodland)-->(Haven)]{1,4} ()-->(Downstream)
+ENDPOINTS (Border)-->(Foothill) [-->(Mountain)]{2,5} (Valley)-->(Haven)-->(Crossing)-->(Dwellings) [-->(Downstream)-->(Plains)]{1,4} ()-->(Town)-->(Plains)-->() [-->(Woodland)-->(Haven)]{1,4} ()-->(Downstream)
+PAIRS (Border)-->(Foothill) [-->(Mountain)]{2,5} (Valley)-->(Haven)-->(Crossing)-->(Dwellings) [-->(Downstream)-->(Plains)]{1,4} ()-->(Town)-->(Plains)-->() [-->(Woodland)-->(Haven)]{1,4} ()-->(Downstream)
+STARTPOINTS () -HIGHWAY->{4,-} ()-->(Haven)-->() [-VICINITY->()-->()]{1,-} ()
+ENDPOINTS () -HIGHWAY->{4,-} ()-->(Haven)-->() [-VICINITY->()-->()]{1,-} ()
+PAIRS () -HIGHWAY->{4,-} ()-->(Haven)-->() [-VICINITY->()-->()]{1,-} ()
+STARTPOINTS (Tavern)-->() [-->(Lake)-->(Lake)-->()]{1,3} ()-->() [-ROUTE->()-CULVERT->()]{4,6} ()-->(Alley) [-->(Valley)-LANE->()-->()]{2,-} ()
+ENDPOINTS (Tavern)-->() [-->(Lake)-->(Lake)-->()]{1,3} ()-->() [-ROUTE->()-CULVERT->()]{4,6} ()-->(Alley) [-->(Valley)-LANE->()-->()]{2,-} ()
+PAIRS (Tavern)-->() [-->(Lake)-->(Lake)-->()]{1,3} ()-->() [-ROUTE->()-CULVERT->()]{4,6} ()-->(Alley) [-->(Valley)-LANE->()-->()]{2,-} ()
+STARTPOINTS () [-->(Shore)-->(Lake)]{1,1} ()-VICINITY->() [-ROUTE->()-->()]{1,-} ()
+ENDPOINTS () [-->(Shore)-->(Lake)]{1,1} ()-VICINITY->() [-ROUTE->()-->()]{1,-} ()
+PAIRS () [-->(Shore)-->(Lake)]{1,1} ()-VICINITY->() [-ROUTE->()-->()]{1,-} ()
+STARTPOINTS (Prairie)-->() [-->(Plains)-->(Marketplace)-->()]{3,7} (Woodland)-->(Forest)-->(Lake) [-->(Mountain)]{2,-} ()-->(Forest)
+ENDPOINTS (Prairie)-->() [-->(Plains)-->(Marketplace)-->()]{3,7} (Woodland)-->(Forest)-->(Lake) [-->(Mountain)]{2,-} ()-->(Forest)
+PAIRS (Prairie)-->() [-->(Plains)-->(Marketplace)-->()]{3,7} (Woodland)-->(Forest)-->(Lake) [-->(Mountain)]{2,-} ()-->(Forest)
+STARTPOINTS () [-LANE->()-->(Location)]{1,2} ()-->() [-->(Town)]{1,2} (Haven)-->(Plains) [-ROUTE->()-->(Marketplace)]{1,4} ()-->() [-RAILWAY->()-->(Crossing)]{1,2} ()
+ENDPOINTS () [-LANE->()-->(Location)]{1,2} ()-->() [-->(Town)]{1,2} (Haven)-->(Plains) [-ROUTE->()-->(Marketplace)]{1,4} ()-->() [-RAILWAY->()-->(Crossing)]{1,2} ()
+PAIRS () [-LANE->()-->(Location)]{1,2} ()-->() [-->(Town)]{1,2} (Haven)-->(Plains) [-ROUTE->()-->(Marketplace)]{1,4} ()-->() [-RAILWAY->()-->(Crossing)]{1,2} ()
+STARTPOINTS (Alley)-->() [-WATERWAY->()-->(Foothill)]{1,-} ()-->() [-RIVER->()-->(Woodland)]{2,-} ()-->() [-->(Location)-->(Shore)]{1,4} ()-->() [-RIVER->()-->(Valley)]{1,2} ()
+ENDPOINTS (Alley)-->() [-WATERWAY->()-->(Foothill)]{1,-} ()-->() [-RIVER->()-->(Woodland)]{2,-} ()-->() [-->(Location)-->(Shore)]{1,4} ()-->() [-RIVER->()-->(Valley)]{1,2} ()
+PAIRS (Alley)-->() [-WATERWAY->()-->(Foothill)]{1,-} ()-->() [-RIVER->()-->(Woodland)]{2,-} ()-->() [-->(Location)-->(Shore)]{1,4} ()-->() [-RIVER->()-->(Valley)]{1,2} ()
+STARTPOINTS () [-VICINITY->()-->()]{1,-} ()-HIGHWAY->(Tavern) [-ROUTE->()-UNDERPASS->()]{1,3} ()
+ENDPOINTS () [-VICINITY->()-->()]{1,-} ()-HIGHWAY->(Tavern) [-ROUTE->()-UNDERPASS->()]{1,3} ()
+PAIRS () [-VICINITY->()-->()]{1,-} ()-HIGHWAY->(Tavern) [-ROUTE->()-UNDERPASS->()]{1,3} ()
+STARTPOINTS (Dwellings)-->() [-->(Mountain)-LANE->()-->()]{1,-} ()-->() [-->(Residence)]{1,1} (Border)-->(Lagoon)
+ENDPOINTS (Dwellings)-->() [-->(Mountain)-LANE->()-->()]{1,-} ()-->() [-->(Residence)]{1,1} (Border)-->(Lagoon)
+PAIRS (Dwellings)-->() [-->(Mountain)-LANE->()-->()]{1,-} ()-->() [-->(Residence)]{1,1} (Border)-->(Lagoon)
+STARTPOINTS () [-TRAIL->()-->(Haven)]{1,-} ()-->(Forest) [-->(Rocky)-->(Alley)]{1,-} ()-->(Farmland)
+ENDPOINTS () [-TRAIL->()-->(Haven)]{1,-} ()-->(Forest) [-->(Rocky)-->(Alley)]{1,-} ()-->(Farmland)
+PAIRS () [-TRAIL->()-->(Haven)]{1,-} ()-->(Forest) [-->(Rocky)-->(Alley)]{1,-} ()-->(Farmland)
+STARTPOINTS (Foothill) [-->(Woodland)]{4,8} ()-->(Downstream) [-->(Estate)-->(Downstream)]{2,-} ()-->(Estate) [-RAMP->()-ESTUARY->()]{3,5} ()-->(Prairie)
+ENDPOINTS (Foothill) [-->(Woodland)]{4,8} ()-->(Downstream) [-->(Estate)-->(Downstream)]{2,-} ()-->(Estate) [-RAMP->()-ESTUARY->()]{3,5} ()-->(Prairie)
+PAIRS (Foothill) [-->(Woodland)]{4,8} ()-->(Downstream) [-->(Estate)-->(Downstream)]{2,-} ()-->(Estate) [-RAMP->()-ESTUARY->()]{3,5} ()-->(Prairie)
+STARTPOINTS () -VICINITY->{1,2} ()-->(Shore) [-LANE->()-->(Border)]{1,2} ()
+ENDPOINTS () -VICINITY->{1,2} ()-->(Shore) [-LANE->()-->(Border)]{1,2} ()
+PAIRS () -VICINITY->{1,2} ()-->(Shore) [-LANE->()-->(Border)]{1,2} ()
+STARTPOINTS (Settlement) -RIVER->{3,3} ()-CORRIDOR->() [-TRAIL->()-->()]{1,-} ()
+ENDPOINTS (Settlement) -RIVER->{3,3} ()-CORRIDOR->() [-TRAIL->()-->()]{1,-} ()
+PAIRS (Settlement) -RIVER->{3,3} ()-CORRIDOR->() [-TRAIL->()-->()]{1,-} ()
+STARTPOINTS () -LANE->{1,4} ()-->(Forest)-RIVER->()-->() -PIPELINE->{1,2} ()
+ENDPOINTS () -LANE->{1,4} ()-->(Forest)-RIVER->()-->() -PIPELINE->{1,2} ()
+PAIRS () -LANE->{1,4} ()-->(Forest)-RIVER->()-->() -PIPELINE->{1,2} ()
+STARTPOINTS (Marketplace)-->(Haven) [-->(Residence)]{2,-} (Prairie)-->(Forest) [-STREET->()-->(Woodland)]{2,5} ()-->(Valley) [-->(Alley)]{3,6} ()
+ENDPOINTS (Marketplace)-->(Haven) [-->(Residence)]{2,-} (Prairie)-->(Forest) [-STREET->()-->(Woodland)]{2,5} ()-->(Valley) [-->(Alley)]{3,6} ()
+PAIRS (Marketplace)-->(Haven) [-->(Residence)]{2,-} (Prairie)-->(Forest) [-STREET->()-->(Woodland)]{2,5} ()-->(Valley) [-->(Alley)]{3,6} ()
+STARTPOINTS () [-PIPELINE->()-->()]{1,-} ()-CORRIDOR->() -VICINITY->{1,-} ()
+ENDPOINTS () [-PIPELINE->()-->()]{1,-} ()-CORRIDOR->() -VICINITY->{1,-} ()
+PAIRS () [-PIPELINE->()-->()]{1,-} ()-CORRIDOR->() -VICINITY->{1,-} ()
+STARTPOINTS (Downstream)-->() -VICINITY->{2,4} ()-->(Woodland)-->() [-->(Dwellings)-->()]{1,-} ()-->(Lake)
+ENDPOINTS (Downstream)-->() -VICINITY->{2,4} ()-->(Woodland)-->() [-->(Dwellings)-->()]{1,-} ()-->(Lake)
+PAIRS (Downstream)-->() -VICINITY->{2,4} ()-->(Woodland)-->() [-->(Dwellings)-->()]{1,-} ()-->(Lake)
+STARTPOINTS () [-LANE->()-->(Location)]{1,4} ()-->() [-LANE->()-->(Mountain)]{1,-} ()-->() [-ESTUARY->()-->(Dwellings)]{1,4} ()
+ENDPOINTS () [-LANE->()-->(Location)]{1,4} ()-->() [-LANE->()-->(Mountain)]{1,-} ()-->() [-ESTUARY->()-->(Dwellings)]{1,4} ()
+PAIRS () [-LANE->()-->(Location)]{1,4} ()-->() [-LANE->()-->(Mountain)]{1,-} ()-->() [-ESTUARY->()-->(Dwellings)]{1,4} ()
+STARTPOINTS (Location)-->() [-ESTUARY->()-RAMP->()]{4,-} ()-->(Border)-->(Prairie)-->(Alley) [-LANE->()-->(Shore)]{1,-} ()-->(Tavern)
+ENDPOINTS (Location)-->() [-ESTUARY->()-RAMP->()]{4,-} ()-->(Border)-->(Prairie)-->(Alley) [-LANE->()-->(Shore)]{1,-} ()-->(Tavern)
+PAIRS (Location)-->() [-ESTUARY->()-RAMP->()]{4,-} ()-->(Border)-->(Prairie)-->(Alley) [-LANE->()-->(Shore)]{1,-} ()-->(Tavern)
+STARTPOINTS () [-->()-->(Downstream)]{1,-} (Tavern)
+ENDPOINTS () [-->()-->(Downstream)]{1,-} (Tavern)
+PAIRS () [-->()-->(Downstream)]{1,-} (Tavern)
+STARTPOINTS () [-->(Alley)-->()]{1,-} ()
+ENDPOINTS () [-->(Alley)-->()]{1,-} ()
+PAIRS () [-->(Alley)-->()]{1,-} ()
+STARTPOINTS () [-->(Border)-->()]{1,-} ()
+ENDPOINTS () [-->(Border)-->()]{1,-} ()
+PAIRS () [-->(Border)-->()]{1,-} ()
+STARTPOINTS () [-->(Farmland)-->()]{1,-} ()
+ENDPOINTS () [-->(Farmland)-->()]{1,-} ()
+PAIRS () [-->(Farmland)-->()]{1,-} ()
+STARTPOINTS (Border) [-->()-VICINITY->()-->()]{1,-} ()
+ENDPOINTS (Border) [-->()-VICINITY->()-->()]{1,-} ()
+PAIRS (Border) [-->()-VICINITY->()-->()]{1,-} ()
+STARTPOINTS () [-PASS->()-->()]{1,-} ()
+ENDPOINTS () [-PASS->()-->()]{1,-} ()
+PAIRS () [-PASS->()-->()]{1,-} ()
+STARTPOINTS (Residence) [-->()-->(Settlement)-->()]{1,-} ()
+ENDPOINTS (Residence) [-->()-->(Settlement)-->()]{1,-} ()
+PAIRS (Residence) [-->()-->(Settlement)-->()]{1,-} ()
+STARTPOINTS (Glade) [-->()-->(Haven)-->()]{1,-} ()
+ENDPOINTS (Glade) [-->()-->(Haven)-->()]{1,-} ()
+PAIRS (Glade) [-->()-->(Haven)-->()]{1,-} ()
+STARTPOINTS () [-PASS->()-->()]{1,-} ()
+ENDPOINTS () [-PASS->()-->()]{1,-} ()
+PAIRS () [-PASS->()-->()]{1,-} ()
+STARTPOINTS () [-RAILWAY->()-->()]{1,-} ()
+ENDPOINTS () [-RAILWAY->()-->()]{1,-} ()
+PAIRS () [-RAILWAY->()-->()]{1,-} ()
+STARTPOINTS () [-->(Woodland)-->()]{1,-} ()
+ENDPOINTS () [-->(Woodland)-->()]{1,-} ()
+PAIRS () [-->(Woodland)-->()]{1,-} ()
+STARTPOINTS () [-RIDGE->()-->()]{1,-} ()
+ENDPOINTS () [-RIDGE->()-->()]{1,-} ()
+PAIRS () [-RIDGE->()-->()]{1,-} ()
+STARTPOINTS (Border) [-->()-HIGHWAY->()-->()]{1,-} ()
+ENDPOINTS (Border) [-->()-HIGHWAY->()-->()]{1,-} ()
+PAIRS (Border) [-->()-HIGHWAY->()-->()]{1,-} ()
+STARTPOINTS () [-->(Farmland)-->()]{1,-} ()
+ENDPOINTS () [-->(Farmland)-->()]{1,-} ()
+PAIRS () [-->(Farmland)-->()]{1,-} ()
+STARTPOINTS () [-VICINITY->()-->()]{1,-} ()
+ENDPOINTS () [-VICINITY->()-->()]{1,-} ()
+PAIRS () [-VICINITY->()-->()]{1,-} ()
+STARTPOINTS () [-->()-->(Farmland)]{1,-} (Shore)
+ENDPOINTS () [-->()-->(Farmland)]{1,-} (Shore)
+PAIRS () [-->()-->(Farmland)]{1,-} (Shore)
+STARTPOINTS (Marketplace) [-->()-->(Forest)-->(Border)]{1,-} ()
+ENDPOINTS (Marketplace) [-->()-->(Forest)-->(Border)]{1,-} ()
+PAIRS (Marketplace) [-->()-->(Forest)-->(Border)]{1,-} ()
+STARTPOINTS () [-->()-->(Border)]{1,-} (Plains)
+ENDPOINTS () [-->()-->(Border)]{1,-} (Plains)
+PAIRS () [-->()-->(Border)]{1,-} (Plains)
+STARTPOINTS () [-ROUTE->()-->()]{1,-} ()
+ENDPOINTS () [-ROUTE->()-->()]{1,-} ()
+PAIRS () [-ROUTE->()-->()]{1,-} ()
+STARTPOINTS (Settlement) [-->()-->(Border)-->(Haven)]{1,-} ()
+ENDPOINTS (Settlement) [-->()-->(Border)-->(Haven)]{1,-} ()
+PAIRS (Settlement) [-->()-->(Border)-->(Haven)]{1,-} ()
+STARTPOINTS (Tavern) [-->()-->(Foothill)-->(Lake)]{1,-} ()
+ENDPOINTS (Tavern) [-->()-->(Foothill)-->(Lake)]{1,-} ()
+PAIRS (Tavern) [-->()-->(Foothill)-->(Lake)]{1,-} ()
+STARTPOINTS () [-->(Glade)-->()]{1,-} ()
+ENDPOINTS () [-->(Glade)-->()]{1,-} ()
+PAIRS () [-->(Glade)-->()]{1,-} ()
+STARTPOINTS () [-->(Downstream)-->()]{1,-} ()
+ENDPOINTS () [-->(Downstream)-->()]{1,-} ()
+PAIRS () [-->(Downstream)-->()]{1,-} ()
+STARTPOINTS (Lagoon) [-->()-->(Cliff)-->(Crossing)]{1,-} ()
+ENDPOINTS (Lagoon) [-->()-->(Cliff)-->(Crossing)]{1,-} ()
+PAIRS (Lagoon) [-->()-->(Cliff)-->(Crossing)]{1,-} ()
+STARTPOINTS (Plains) [-->()-CULVERT->()-->()]{1,-} ()
+ENDPOINTS (Plains) [-->()-CULVERT->()-->()]{1,-} ()
+PAIRS (Plains) [-->()-CULVERT->()-->()]{1,-} ()
+STARTPOINTS (Crossing) [-->()-RAILWAY->()-->(Cliff)]{1,-} ()
+ENDPOINTS (Crossing) [-->()-RAILWAY->()-->(Cliff)]{1,-} ()
+PAIRS (Crossing) [-->()-RAILWAY->()-->(Cliff)]{1,-} ()
+STARTPOINTS (Location) [-->()-LANE->()-->()]{1,-} ()
+ENDPOINTS (Location) [-->()-LANE->()-->()]{1,-} ()
+PAIRS (Location) [-->()-LANE->()-->()]{1,-} ()
+STARTPOINTS (Crossing) [-->()-PASS->()-->(Location)]{1,-} ()
+ENDPOINTS (Crossing) [-->()-PASS->()-->(Location)]{1,-} ()
+PAIRS (Crossing) [-->()-PASS->()-->(Location)]{1,-} ()
+STARTPOINTS (Alley) [-->()-PASS->()-->()]{1,-} ()
+ENDPOINTS (Alley) [-->()-PASS->()-->()]{1,-} ()
+PAIRS (Alley) [-->()-PASS->()-->()]{1,-} ()
+STARTPOINTS () [-->(Woodland)-->()]{1,-} ()
+ENDPOINTS () [-->(Woodland)-->()]{1,-} ()
+PAIRS () [-->(Woodland)-->()]{1,-} ()
+STARTPOINTS ()-->()-->()-->()
+ENDPOINTS ()-->()-->()-->()
+PAIRS ()-->()-->()-->()
+STARTPOINTS ()-RAMP->{1,-}(Haven)-TRAIL->{1,-}(Valley)-->{1,-}()
+ENDPOINTS ()-RAMP->{1,-}(Haven)-TRAIL->{1,-}(Valley)-->{1,-}()
+PAIRS ()-RAMP->{1,-}(Haven)-TRAIL->{1,-}(Valley)-->{1,-}()
+STARTPOINTS ()-->()-->()-->()-->()
+ENDPOINTS ()-->()-->()-->()-->()
+PAIRS ()-->()-->()-->()-->()
+STARTPOINTS ()-WATERWAY->{1,-}(Residence)-HIGHWAY->{1,-}()
+ENDPOINTS ()-WATERWAY->{1,-}(Residence)-HIGHWAY->{1,-}()
+PAIRS ()-WATERWAY->{1,-}(Residence)-HIGHWAY->{1,-}()
+STARTPOINTS ()-BYPASS->{1,-}(Plains)-ESTUARY->{1,-}(Dwellings)-->{1,-}()
+ENDPOINTS ()-BYPASS->{1,-}(Plains)-ESTUARY->{1,-}(Dwellings)-->{1,-}()
+PAIRS ()-BYPASS->{1,-}(Plains)-ESTUARY->{1,-}(Dwellings)-->{1,-}()
+STARTPOINTS ()-->()-->()-->()
+ENDPOINTS ()-->()-->()-->()
+PAIRS ()-->()-->()-->()
+STARTPOINTS ()-HIGHWAY->{1,-}(Residence)-RAILWAY->{1,-}(Location)-->{1,-}()
+ENDPOINTS ()-HIGHWAY->{1,-}(Residence)-RAILWAY->{1,-}(Location)-->{1,-}()
+PAIRS ()-HIGHWAY->{1,-}(Residence)-RAILWAY->{1,-}(Location)-->{1,-}()
+STARTPOINTS ()-HIGHWAY->{1,-}(Border)-HIGHWAY->{1,-}()
+ENDPOINTS ()-HIGHWAY->{1,-}(Border)-HIGHWAY->{1,-}()
+PAIRS ()-HIGHWAY->{1,-}(Border)-HIGHWAY->{1,-}()
+STARTPOINTS ()-CORRIDOR->{1,-}(Forest)-ROUTE->{1,-}(Alley)-->{1,-}()
+ENDPOINTS ()-CORRIDOR->{1,-}(Forest)-ROUTE->{1,-}(Alley)-->{1,-}()
+PAIRS ()-CORRIDOR->{1,-}(Forest)-ROUTE->{1,-}(Alley)-->{1,-}()
+STARTPOINTS ()-HIGHWAY->{1,-}(Forest)-WATERWAY->{1,-}()
+ENDPOINTS ()-HIGHWAY->{1,-}(Forest)-WATERWAY->{1,-}()
+PAIRS ()-HIGHWAY->{1,-}(Forest)-WATERWAY->{1,-}()
+STARTPOINTS ()-->()-->()-->()-->()
+ENDPOINTS ()-->()-->()-->()-->()
+PAIRS ()-->()-->()-->()-->()
+STARTPOINTS ()-CORRIDOR->{1,-}(Plains)-VICINITY->{1,-}()
+ENDPOINTS ()-CORRIDOR->{1,-}(Plains)-VICINITY->{1,-}()
+PAIRS ()-CORRIDOR->{1,-}(Plains)-VICINITY->{1,-}()
+STARTPOINTS ()-ESTUARY->{1,-}(Tavern)-RAMP->{1,-}(Cliff)-->{1,-}()
+ENDPOINTS ()-ESTUARY->{1,-}(Tavern)-RAMP->{1,-}(Cliff)-->{1,-}()
+PAIRS ()-ESTUARY->{1,-}(Tavern)-RAMP->{1,-}(Cliff)-->{1,-}()
+STARTPOINTS ()-CORRIDOR->{1,-}(Cliff)-UNDERPASS->{1,-}(Woodland)-->{1,-}()
+ENDPOINTS ()-CORRIDOR->{1,-}(Cliff)-UNDERPASS->{1,-}(Woodland)-->{1,-}()
+PAIRS ()-CORRIDOR->{1,-}(Cliff)-UNDERPASS->{1,-}(Woodland)-->{1,-}()

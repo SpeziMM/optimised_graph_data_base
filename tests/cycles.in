@@ -1,0 +1,37 @@
+// create graph
+PARAMETERS 5 12
+ADD NODE 0 "Center" Center
+ADD NODE 1 "North" North Outer
+ADD NODE 2 "East" East Outer
+ADD NODE 3 "South" South Outer
+ADD NODE 4 "West" West Outer
+ADD EDGE 0 0 1 VERTICAL
+ADD EDGE 1 1 0 VERTICAL
+ADD EDGE 2 0 2 HORIZONTAL
+ADD EDGE 3 2 0 HORIZONTAL
+ADD EDGE 4 0 3 VERTICAL
+ADD EDGE 5 3 0 VERTICAL
+ADD EDGE 6 0 4 HORIZONTAL
+ADD EDGE 7 4 0 HORIZONTAL
+ADD EDGE 8 1 2 OUTER
+ADD EDGE 9 2 3 OUTER
+ADD EDGE 10 3 4 OUTER
+ADD EDGE 11 4 1 OUTER
+
+GET PARAMETERS
+
+// starting from the center, the next steps always have to use the outer edges as cycles are not allowed
+PAIRS (Center)-->{4,4}()
+
+// multiple ways to traverse this path, but each one forms a cycle
+PAIRS ()-VERTICAL->()-->()-HORIZONTAL->()
+
+// meet in the center, but only a few options to continue from there
+PAIRS ()-->(Center)-VERTICAL->()
+
+// what outer nodes are reachable from node 1
+PAIRS (North)-->{1,-}(Outer)
+
+// start in the center, go anywhere
+PAIRS (Center)-->{1,-}()
+EXIT

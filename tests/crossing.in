@@ -1,0 +1,50 @@
+// create graph
+PARAMETERS 7 6
+ADD NODE 0 "Market Square" Crossing
+ADD NODE 1 "Southwest Gate" Location
+ADD NODE 2 "Southeast Gate" Location
+ADD NODE 3 "Northwest Gate" Location
+ADD NODE 4 "Northeast Gate" Location
+ADD NODE 5 "South Street" Location
+ADD NODE 6 "North Street" Location
+ADD EDGE 0 1 5 ROAD
+ADD EDGE 1 5 0 RAILWAY
+ADD EDGE 2 0 4 ROAD
+ADD EDGE 3 2 0 ROAD
+ADD EDGE 4 0 6 RAILWAY
+ADD EDGE 5 6 3 ROAD
+
+// output graph parameters
+GET PARAMETERS
+GET NODE 0
+GET NODE 1
+GET NODE 2
+GET NODE 3
+GET NODE 4
+GET NODE 5
+GET NODE 6
+GET EDGE 0
+GET EDGE 1
+GET EDGE 2
+GET EDGE 3
+GET EDGE 4
+GET EDGE 5
+
+// these matches have a crossing
+STARTPOINTS (Location)-ROAD->()-RAILWAY->()-ROAD->(Location)
+ENDPOINTS (Location)-ROAD->()-RAILWAY->()-ROAD->(Location)
+PAIRS (Location)-ROAD->()-RAILWAY->()-ROAD->(Location)
+
+// these matches have even more overlap
+STARTPOINTS (Location)-->()-->()
+ENDPOINTS (Location)-->()-->()
+PAIRS (Location)-->()-->()
+
+// overlaps with variable length patterns, two variants
+STARTPOINTS ()-->{1,2}(Crossing)-->()
+ENDPOINTS ()-->{1,2}(Crossing)-->()
+PAIRS ()-->{1,2}(Crossing)-->()
+STARTPOINTS (Location) [-->(Location)]{1,2} () --> (Location)
+ENDPOINTS (Location) [-->(Location)]{1,2} () --> (Location)
+PAIRS (Location) [-->(Location)]{1,2} () --> (Location)
+EXIT

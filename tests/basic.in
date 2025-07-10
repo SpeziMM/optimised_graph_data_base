@@ -1,0 +1,57 @@
+// create graph
+PARAMETERS 3 3
+ADD NODE 0 "Mike" Person
+ADD NODE 1 "Mike's House" House
+ADD NODE 2 "Mike's Toothbrush" Object
+ADD EDGE 0 1 0 BELONGS_TO
+ADD EDGE 1 2 0 BELONGS_TO
+ADD EDGE 2 1 2 CONTAINS
+
+// output graph parameters
+GET PARAMETERS
+GET NODE 0
+GET NODE 1
+GET NODE 2
+GET EDGE 0
+GET EDGE 1
+GET EDGE 2
+
+// some basic queries
+STARTPOINTS (House)-->(Person)
+ENDPOINTS (House)-->(Person)
+PAIRS (House)-->(Person)
+STARTPOINTS ()-BELONGS_TO->()
+ENDPOINTS ()-BELONGS_TO->()
+PAIRS ()-BELONGS_TO->()
+STARTPOINTS ()-->(Object)
+ENDPOINTS ()-->(Object)
+PAIRS ()-->(Object)
+
+// queries with a single node are also valid
+STARTPOINTS (Person)
+ENDPOINTS (Person)
+PAIRS (Person)
+STARTPOINTS ()
+ENDPOINTS ()
+PAIRS ()
+
+// query all edges
+STARTPOINTS ()-->()
+ENDPOINTS ()-->()
+PAIRS ()-->()
+
+// check that parsing ignores whitespace
+STARTPOINTS ( )  -  ->  ( )
+
+// use some labels that don't exist
+STARTPOINTS (Error)-->()
+PAIRS (Error)-->()
+ENDPOINTS ()-ERROR->()
+PAIRS ()-ERROR->()
+
+// query some PAIRS that don't exist
+STARTPOINTS (Person)-->(House)
+PAIRS (Person)-->(House)
+ENDPOINTS (Object)-CONTAINS->()
+PAIRS (Object)-CONTAINS->()
+EXIT

@@ -1,0 +1,65 @@
+// create graph
+PARAMETERS 10 17
+ADD NODE 0 "Single" Black
+ADD NODE 1 "Pair 1" White
+ADD NODE 2 "Pair 2" Black
+ADD NODE 3 "Triangle 1" White
+ADD NODE 4 "Triangle 2" Black
+ADD NODE 5 "Triangle 3" White
+ADD NODE 6 "Clique 1" Black
+ADD NODE 7 "Clique 2" White
+ADD NODE 8 "Clique 3" Black
+ADD NODE 9 "Clique 4" White
+ADD EDGE 0 1 2 UP
+ADD EDGE 1 2 1 DOWN
+ADD EDGE 2 3 4 CLOCKWISE
+ADD EDGE 3 4 5 CLOCKWISE
+ADD EDGE 4 5 3 CLOCKWISE
+ADD EDGE 5 6 7 CLOCKWISE
+ADD EDGE 6 7 8 CLOCKWISE
+ADD EDGE 7 8 9 CLOCKWISE
+ADD EDGE 8 9 6 CLOCKWISE
+ADD EDGE 9 7 6 COUNTER_CLOCKWISE
+ADD EDGE 10 8 7 COUNTER_CLOCKWISE
+ADD EDGE 11 9 8 COUNTER_CLOCKWISE
+ADD EDGE 12 6 9 COUNTER_CLOCKWISE
+ADD EDGE 13 6 8 DIAGONAL
+ADD EDGE 14 8 6 DIAGONAL
+ADD EDGE 15 7 9 DIAGONAL
+ADD EDGE 16 9 7 DIAGONAL
+
+GET PARAMETERS
+
+// all-to-all queries with different minimum distance
+STARTPOINTS ()-->{1,-}()
+ENDPOINTS ()-->{1,-}()
+PAIRS ()-->{1,-}()
+STARTPOINTS ()-->{2,-}()
+ENDPOINTS ()-->{2,-}()
+PAIRS ()-->{2,-}()
+STARTPOINTS ()-->{3,-}()
+ENDPOINTS ()-->{3,-}()
+PAIRS ()-->{3,-}()
+STARTPOINTS ()-->{4,-}()
+ENDPOINTS ()-->{4,-}()
+PAIRS ()-->{4,-}()
+
+// even length
+STARTPOINTS () [-->()-->()]{1,-} ()
+ENDPOINTS () [-->()-->()]{1,-} ()
+PAIRS () [-->()-->()]{1,-} ()
+
+// node labels will restrict the results
+STARTPOINTS (White) [-->(White)]{1,-} (White)
+ENDPOINTS (White) [-->(White)]{1,-} (White)
+PAIRS (White) [-->(White)]{1,-} (White)
+STARTPOINTS (Black) [-->(White)]{1,-} (White)
+ENDPOINTS (Black) [-->(White)]{1,-} (White)
+PAIRS (Black) [-->(White)]{1,-} (White)
+STARTPOINTS (White) [-->(White)]{2,-} (White)
+ENDPOINTS (White) [-->(White)]{2,-} (White)
+PAIRS (White) [-->(White)]{2,-} (White)
+STARTPOINTS (Black) [-->(White)]{2,-} (White)
+ENDPOINTS (Black) [-->(White)]{2,-} (White)
+PAIRS (Black) [-->(White)]{2,-} (White)
+EXIT

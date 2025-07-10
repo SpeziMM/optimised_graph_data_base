@@ -1,0 +1,33 @@
+// create graph
+PARAMETERS 6 7
+ADD NODE 0 "Parking Lot" Start
+ADD NODE 1 "Hills"
+ADD NODE 2 "West Mountain"
+ADD NODE 3 "East Mountain"
+ADD NODE 4 "Grove"
+ADD NODE 5 "Forest"
+ADD EDGE 0 0 2 SOUTH_TRAIL
+ADD EDGE 1 0 1 NORTH_TRAIL
+ADD EDGE 2 1 2 NORTH_TRAIL
+ADD EDGE 3 2 3 MOUNTAIN_TRAIL
+ADD EDGE 4 3 4 MOUNTAIN_TRAIL
+ADD EDGE 5 3 5 FOREST_TRAIL
+ADD EDGE 6 4 5 FOREST_TRAIL
+
+GET PARAMETERS
+
+// same startpoint and endpoint, but self-intersecting
+STARTPOINTS (Start)-->()-->()-MOUNTAIN_TRAIL->()-FOREST_TRAIL->()
+ENDPOINTS (Start)-->()-->()-MOUNTAIN_TRAIL->()-FOREST_TRAIL->()
+PAIRS (Start)-->()-->()-MOUNTAIN_TRAIL->()-FOREST_TRAIL->()
+
+// similar, but with variable length pattern
+STARTPOINTS (Start)-->{1,2}()-MOUNTAIN_TRAIL->()-FOREST_TRAIL->()
+ENDPOINTS (Start)-->{1,2}()-MOUNTAIN_TRAIL->()-FOREST_TRAIL->()
+PAIRS (Start)-->{1,2}()-MOUNTAIN_TRAIL->()-FOREST_TRAIL->()
+
+// shorter path, different end node
+STARTPOINTS (Start)-->{1,2}()-MOUNTAIN_TRAIL->()
+ENDPOINTS (Start)-->{1,2}()-MOUNTAIN_TRAIL->()
+PAIRS (Start)-->{1,2}()-MOUNTAIN_TRAIL->()
+EXIT

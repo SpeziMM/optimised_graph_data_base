@@ -1,0 +1,47 @@
+// output graph parameters
+{"num_nodes": 3, "num_edges": 3}
+{"id": 0, "value": "Mike", "labels": ["Person"]}
+{"id": 1, "value": "Mike's House", "labels": ["House"]}
+{"id": 2, "value": "Mike's Toothbrush", "labels": ["Object"]}
+{"id": 0, "source": 1, "target": 0, "label": "BELONGS_TO"}
+{"id": 1, "source": 2, "target": 0, "label": "BELONGS_TO"}
+{"id": 2, "source": 1, "target": 2, "label": "CONTAINS"}
+
+// some basic queries
+{"startpoints": [1]}
+{"endpoints": [0]}
+{"matches": [ {"start": 1, "end": 0, "distance": 1} ]}
+{"startpoints": [1, 2]}
+{"endpoints": [0]}
+{"matches": [ {"start": 1, "end": 0, "distance": 1}, {"start": 2, "end": 0, "distance": 1} ]}
+{"startpoints": [1]}
+{"endpoints": [2]}
+{"matches": [ {"start": 1, "end": 2, "distance": 1} ]}
+
+// queries with a single node are also valid
+{"startpoints": [0]}
+{"endpoints": [0]}
+{"matches": [ {"start": 0, "end": 0, "distance": 0} ]}
+{"startpoints": [0, 1, 2]}
+{"endpoints": [0, 1, 2]}
+{"matches": [ {"start": 0, "end": 0, "distance": 0}, {"start": 1, "end": 1, "distance": 0}, {"start": 2, "end": 2, "distance": 0} ]}
+
+// query all edges
+{"startpoints": [1, 2]}
+{"endpoints": [0, 2]}
+{"matches": [ {"start": 1, "end": 0, "distance": 1}, {"start": 1, "end": 2, "distance": 1}, {"start": 2, "end": 0, "distance": 1} ]}
+
+// check that parsing ignores whitespace
+{"startpoints": [1, 2]}
+
+// use some labels that don't exist
+{"startpoints": []}
+{"matches": []}
+{"endpoints": []}
+{"matches": []}
+
+// query some paths that don't exist
+{"startpoints": []}
+{"matches": []}
+{"endpoints": []}
+{"matches": []}

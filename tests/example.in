@@ -1,0 +1,26 @@
+// create graph
+PARAMETERS 9 9
+ADD NODE 0 "Germany" Country
+ADD NODE 1 "France" Country
+ADD NODE 2 "USA" Country
+ADD NODE 3 "Karlsruhe" City
+ADD NODE 4 "Paris" City
+ADD NODE 5 "New York" City
+ADD NODE 6 "KIT" Location
+ADD NODE 7 "Eiffel Tower" Location Attraction
+ADD NODE 8 "Statue of Liberty" Location Attraction
+ADD EDGE 0 4 1 CAPITOL_OF
+ADD EDGE 1 3 4 RAILWAY_LINE
+ADD EDGE 2 4 3 RAILWAY_LINE
+ADD EDGE 3 3 0 LOCATED_IN
+ADD EDGE 4 4 1 LOCATED_IN
+ADD EDGE 5 5 2 LOCATED_IN
+ADD EDGE 6 6 3 LOCATED_IN
+ADD EDGE 7 7 4 LOCATED_IN
+ADD EDGE 8 8 5 LOCATED_IN
+
+// queries
+GET PARAMETERS
+STARTPOINTS (Attraction)-->{1,2}()-LOCATED_IN->(Country)
+ENDPOINTS (Attraction)-->{1,2}()-LOCATED_IN->(Country)
+EXIT
