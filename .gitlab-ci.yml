@@ -1,0 +1,4 @@
+include:
+  - project: '${PIPELINE}'
+    file: 'final-ci.yml'
+
