@@ -117,7 +117,7 @@ pub fn parse_add_edge(input: String) -> (usize, usize, usize, String) {
     // bounds of the edge id in the input string
     let start_edge_id = 9;
     let end_edge_id = find_next_index_with_char(&input, start_edge_id, ' ');
-    
+
     // bounds of the source node id in the input string
     let start_source_id = end_edge_id + 1;
     let end_source_id = find_next_index_with_char(&input, start_source_id, ' ');
@@ -130,15 +130,21 @@ pub fn parse_add_edge(input: String) -> (usize, usize, usize, String) {
     let start_label = end_target_id + 1;
     let end_label = input.len() - 1;
 
-    let edge_id = input[start_edge_id..end_edge_id].parse().expect("parsing error");
-    let source_id = input[start_source_id..end_source_id].parse().expect("parsing error");
-    let target_id = input[start_target_id..end_target_id].parse().expect("parsing error");
+    let edge_id = input[start_edge_id..end_edge_id]
+        .parse()
+        .expect("parsing error");
+    let source_id = input[start_source_id..end_source_id]
+        .parse()
+        .expect("parsing error");
+    let target_id = input[start_target_id..end_target_id]
+        .parse()
+        .expect("parsing error");
     let label = input[start_label..end_label].to_string();
 
     (edge_id, source_id, target_id, label)
 }
 
-/// returns the index of the next occurrence of the character, panics if there is no occurrence after start_idx 
+/// returns the index of the next occurrence of the character, panics if there is no occurrence after start_idx
 fn find_next_index_with_char(string: &str, start_idx: usize, character: char) -> usize {
     string[start_idx..].find(character).unwrap() + start_idx
 }
@@ -177,7 +183,17 @@ mod unit_tests {
         );
         assert_eq!(
             parse_add_node("ADD NODE 2737935 \"b\" a b c label5 82\n".to_string()),
-            (2737935, "b".to_string(), vec!["a".to_string(), "b".to_string(), "c".to_string(), "label5".to_string(), "82".to_string()])
+            (
+                2737935,
+                "b".to_string(),
+                vec![
+                    "a".to_string(),
+                    "b".to_string(),
+                    "c".to_string(),
+                    "label5".to_string(),
+                    "82".to_string()
+                ]
+            )
         );
     }
 
@@ -188,8 +204,15 @@ mod unit_tests {
             (0, 1, 2, "abcd".to_string())
         );
         assert_eq!(
-            parse_add_edge("ADD EDGE 34785 2349085 9283745 hwuefihu83945uzhtwserodf8\n".to_string()),
-            (34785, 2349085, 9283745, "hwuefihu83945uzhtwserodf8".to_string())
+            parse_add_edge(
+                "ADD EDGE 34785 2349085 9283745 hwuefihu83945uzhtwserodf8\n".to_string()
+            ),
+            (
+                34785,
+                2349085,
+                9283745,
+                "hwuefihu83945uzhtwserodf8".to_string()
+            )
         );
     }
 }
