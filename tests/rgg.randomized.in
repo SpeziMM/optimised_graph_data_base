@@ -660,3 +660,4 @@ PAIRS ()-ESTUARY->{1,-}(Tavern)-RAMP->{1,-}(Cliff)-->{1,-}()
 STARTPOINTS ()-CORRIDOR->{1,-}(Cliff)-UNDERPASS->{1,-}(Woodland)-->{1,-}()
 ENDPOINTS ()-CORRIDOR->{1,-}(Cliff)-UNDERPASS->{1,-}(Woodland)-->{1,-}()
 PAIRS ()-CORRIDOR->{1,-}(Cliff)-UNDERPASS->{1,-}(Woodland)-->{1,-}()
+EXIT
