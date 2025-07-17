@@ -60,7 +60,7 @@ fn main() {
             input_parsing::Command::Pairs(pattern) => {
                 let result: Vec<(usize, usize, u32)> = todo!();
                 let _ = stdout.write(output_parsing::parse_pairs_results(result).as_bytes());
-            },
+            }
             input_parsing::Command::Exit => return,
         }
     }
