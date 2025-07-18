@@ -3,6 +3,7 @@ use std::io::{self, Write};
 mod graph;
 mod input_parsing;
 mod output_parsing;
+mod query;
 
 fn main() {
     let stdin = io::stdin();
@@ -60,7 +61,7 @@ fn main() {
             input_parsing::Command::Pairs(pattern) => {
                 let result: Vec<(usize, usize, u32)> = todo!();
                 let _ = stdout.write(output_parsing::parse_pairs_results(result).as_bytes());
-            },
+            }
             input_parsing::Command::Exit => return,
         }
     }
