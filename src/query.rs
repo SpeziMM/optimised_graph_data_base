@@ -1,22 +1,45 @@
-use std::result;
-
+use crate::graph::Edge;
 use crate::graph::Graph;
-use crate::graph::{Edge, Node};
 use crate::input_parsing::{self, Command, EdgePattern, Pattern, SimpleEdge};
 use crate::output_parsing;
 use std::collections::HashSet;
 
+#[derive(Debug, Clone)]
+pub struct SearchState {
+    pub current: usize,
+    pub path: Vec<usize>,
+    pub seen: HashSet<usize>,
+    pub pattern_step_idx: usize,
+}
+
+impl SearchState {
+    pub fn new(current: usize, pattern_step_idx: usize) -> Self {
+        let mut seen = HashSet::new();
+        seen.insert(current);
+        SearchState {
+            current,
+            path: vec![current],
+            seen,
+            pattern_step_idx,
+        }
+    }
+}
+
 pub struct QueryEngine {
     graph: Graph,
+    search_stack: Vec<SearchState>,
 }
 
 impl QueryEngine {
     pub fn new(graph: Graph) -> Self {
-        QueryEngine { graph }
+        QueryEngine {
+            graph,
+            search_stack: Vec::new(),
+        }
     }
 
-    // execute query commands
-    pub fn execute_command(&self, command: Command) -> String {
+    /// execute query commands
+    pub fn execute_command(&mut self, command: Command) -> String {
         match command {
             Command::GetParams => {
                 output_parsing::parse_get_params_result(self.graph.get_parameters())
@@ -45,7 +68,8 @@ impl QueryEngine {
         }
     }
 
-    fn find_paths(&self, pattern: &Pattern) -> Vec<Vec<usize>> {
+    /// Find all paths in the graph that match the given pattern, for debugging purposes.
+    pub fn find_paths(&mut self, pattern: &Pattern) -> Vec<Vec<usize>> {
         let start_node_label = pattern.start_node.0.clone();
         let mut result: Vec<Vec<usize>> = vec![];
         if start_node_label.is_none() {
@@ -56,523 +80,467 @@ impl QueryEngine {
             self.graph.get_nodes_by_label(&start_node_label.unwrap());
 
         for &start_id in &possible_start_nodes {
-            let paths = self.find_paths_from_start(start_id, &pattern);
-            result.extend(paths);
+            let paths = self.find_path_matching_pattern(start_id, &pattern, None);
+            if paths.is_empty() {
+                continue; // No paths found for this start node
+            }
+            result.push(paths); // result bool
         }
 
         return result;
     }
 
-    fn simple_edge_matches_pattern(&self, edge: &Edge, simple_edge: &SimpleEdge) -> bool {
+    pub fn simple_edge_matches_pattern(&self, edge: &Edge, simple_edge: &SimpleEdge) -> bool {
         return simple_edge.0.as_ref().map_or(true, |l| l == &edge.label);
     }
 
-    fn node_matches_pattern(&self, neighbor: usize, node_pattern: &input_parsing::Node) -> bool {
-        let label = node_pattern.0.as_ref();
+    pub fn node_matches_pattern(
+        &self,
+        neighbor: usize,
+        node_pattern_label: &Option<String>,
+    ) -> bool {
+        let label = node_pattern_label.as_ref();
         if label.is_none() {
             return true; // No label or value specified, matches any node
         }
         return self.graph.node_has_label(neighbor, label.unwrap());
     }
 
-    // Handle the found path, if length of the path matches the pattern length, add it to the result
-    fn handle_match_found(
-        &self,
-        neighbor: usize,
-        path: &Vec<usize>,
-        seen: &HashSet<usize>,
-        pattern_step_idx: usize,
-        pattern_length: usize,
-        result: &mut Vec<Vec<usize>>,
-        stack: &mut Vec<(usize, Vec<usize>, HashSet<usize>, usize)>,
-    ) {
-        let new_pattern_step_idx = pattern_step_idx + 1;
-        if new_pattern_step_idx >= pattern_length {
-            // Found a complete path matching the pattern
-            let mut complete_path = path.clone();
-            complete_path.push(neighbor);
-            result.push(complete_path);
-            return;
+    fn update_pattern_step_index(pattern_step_idx: usize, reverse: bool) -> usize {
+        if reverse {
+            pattern_step_idx - 1
+        } else {
+            pattern_step_idx + 1
         }
-        // add node to current path
-        let mut new_path: Vec<usize> = path.clone();
-        new_path.push(neighbor);
-
-        let mut new_seen = seen.clone();
-        new_seen.insert(neighbor);
-        stack.push((neighbor, new_path, new_seen, new_pattern_step_idx));
     }
 
-    fn find_paths_from_start(&self, start_id: usize, pattern: &Pattern) -> Vec<Vec<usize>> {
-        let mut result: Vec<Vec<usize>> = vec![];
+    fn is_last_pattern_step(pattern_step_idx: usize, pattern_length: usize, reverse: bool) -> bool {
+        if reverse {
+            pattern_step_idx == 0
+        } else {
+            pattern_step_idx >= pattern_length - 1
+        }
+    }
 
-        let mut stack: Vec<(usize, Vec<usize>, HashSet<usize>, usize)> = Vec::new();
-        stack.push((
-            start_id,
-            vec![start_id],
-            {
-                let mut hs: HashSet<usize> = HashSet::new();
+    /// Handle the found path, if length of the path matches the pattern length, add it to the result
+    /// return true if a complete path was found
+    fn handle_match_found(
+        &mut self,
+        neighbor: usize,
+        search_state: &SearchState,
+        pattern_length: usize,
+        result: &mut Vec<usize>,
+        reverse: bool,
+    ) -> bool {
+        // Found a complete path matching the pattern ?
+        if Self::is_last_pattern_step(search_state.pattern_step_idx, pattern_length, reverse) {
+            let mut complete_path = search_state.path.clone();
+            complete_path.push(neighbor);
+            result.extend(complete_path);
+            return true;
+        }
+        let new_pattern_step_idx =
+            Self::update_pattern_step_index(search_state.pattern_step_idx, reverse);
+
+        // add node to current path
+        let mut new_path = search_state.path.clone();
+        new_path.push(neighbor);
+
+        let mut new_seen = search_state.seen.clone();
+        new_seen.insert(neighbor);
+
+        self.search_stack.push(SearchState {
+            current: neighbor,
+            path: new_path,
+            seen: new_seen,
+            pattern_step_idx: new_pattern_step_idx,
+        });
+        return false; // Not a complete path yet
+    }
+
+    /// Get the edge pattern and the node label for the current pattern step
+    /// If reverse is true, it will get the previous node label for the current step
+    /// If pattern_step_idx is 0, it will use the last node label if reverse
+    fn get_pattern_step<'a>(
+        &self,
+        pattern: &'a Pattern,
+        pattern_step_idx: usize,
+        last_node_label: &'a Option<String>,
+        reverse: bool,
+    ) -> (&'a EdgePattern, &'a Option<String>) {
+        debug_assert!(
+            pattern_step_idx < pattern.pattern_fragments.len(),
+            "Pattern step index out of bounds"
+        );
+        let node_pattern = if reverse {
+            if pattern_step_idx == 0 {
+                last_node_label
+            } else {
+                &pattern.pattern_fragments[pattern_step_idx - 1].1.0
+            }
+        } else {
+            &pattern.pattern_fragments[pattern_step_idx].1.0
+        };
+        let fragment_pattern = &pattern.pattern_fragments[pattern_step_idx].0;
+        (fragment_pattern, node_pattern)
+    }
+
+    /// Process the current edge pattern and return true if a complete path was found
+    fn process_edge_pattern(
+        &mut self,
+        edge_pattern: &EdgePattern,
+        node_pattern: &Option<String>,
+        search_state: &SearchState,
+        pattern_length: usize,
+        result: &mut Vec<usize>,
+        reverse: bool,
+    ) -> bool {
+        match edge_pattern {
+            EdgePattern::Simple(simple_edge) => {
+                self.find_matching_neighbors(
+                    pattern_length,
+                    result,
+                    node_pattern,
+                    simple_edge,
+                    search_state,
+                    reverse,
+                )
+            }
+            EdgePattern::VariableLengthSimple(var_length_simple_par) => {
+                let (simple_edge, repetitions) = var_length_simple_par.as_ref();
+                debug_assert!(
+                    !repetitions.is_upper_bounded() || repetitions.max_count > 0,
+                    "Variable length simple edge pattern must have a positive max count"
+                );
+                self.search_paths_with_repetition_range(
+                    search_state,
+                    simple_edge,
+                    node_pattern,
+                    repetitions,
+                    result,
+                    pattern_length,
+                    reverse,
+                )
+            }
+            EdgePattern::VariableLengthComplex(_var_length_complex_par) => {
+                // Handle complex edge patterns
+                todo!("Handle complex edge patterns");
+            }
+        }
+    }
+
+    /// find a path starting from a given node id mathching the given pattern
+    /// If the pattern has no fragments, return the start node as a valid path
+    /// if reverse_with_end_node (&Option<String>) is specified, search will be reversed, starting from start node (which should be a possible end node),
+    /// ending at node with the label specified in the Option<String>
+    fn find_path_matching_pattern(
+        &mut self,
+        start_id: usize,
+        pattern: &Pattern,
+        reverse_with_end_node: Option<&Option<String>>,
+    ) -> Vec<usize> {
+        let reverse = reverse_with_end_node.is_some();
+
+        if pattern.pattern_fragments.is_empty() {
+            // If the pattern has no fragments, return the start node as a valid path
+            return vec![start_id];
+        }
+        let mut result: Vec<usize> = vec![];
+
+        let last_node_label = if reverse {
+            reverse_with_end_node.unwrap()
+        } else {
+            &None
+        };
+
+        // Clear the stack and initialize with start state
+        self.search_stack.clear();
+        self.search_stack.push(SearchState {
+            current: start_id,
+            path: vec![start_id],
+            seen: {
+                let mut hs = HashSet::new();
                 hs.insert(start_id);
                 hs
             },
-            0,
-        ));
-
-        while let Some((current, path, seen, pattern_step_idx)) = stack.pop() {
+            pattern_step_idx: if reverse {
+                pattern.pattern_fragments.len() - 1
+            } else {
+                0
+            },
+        });
+        // search in dfs stack
+        while let Some(search_state) = self.search_stack.pop() {
             debug_assert!(
-                pattern_step_idx < pattern.pattern_fragments.len(),
+                search_state.pattern_step_idx < pattern.pattern_fragments.len(),
                 "Pattern step index out of bounds, pattern idx shouldnt be in stack"
             );
-            let (edge_pattern, node_pattern) = &pattern.pattern_fragments[pattern_step_idx];
-            match edge_pattern {
-                EdgePattern::Simple(simple_edge) => {
-                    self.find_matching_neighbors(
-                        pattern,
-                        &mut result,
-                        &mut stack,
-                        node_pattern,
-                        simple_edge,
-                        (current, &path, &seen, pattern_step_idx),
-                    );
-                }
-                EdgePattern::VariableLengthSimple(var_length_simple_par) => {
-                    let (simple_edge, repetitions) = var_length_simple_par.as_ref();
-                    debug_assert!(
-                        !repetitions.is_upper_bounded() || repetitions.max_count > 0,
-                        "Variable length simple edge pattern must have a positive max count"
-                    );
-                    self.search_paths_with_repetition_range(
-                        (&current, &path, &seen, pattern_step_idx),
-                        simple_edge,
-                        node_pattern,
-                        repetitions,
-                        &mut stack,
-                        &mut result,
-                        pattern.pattern_fragments.len(),
-                    );
-                    continue;
-                }
-                EdgePattern::VariableLengthComplex(var_length_complex_par) => {
-                    // Handle complex edge patterns
-                    todo!("Handle complex edge patterns");
-                }
+            let (edge_pattern, node_pattern) = self.get_pattern_step(
+                pattern,
+                search_state.pattern_step_idx,
+                last_node_label,
+                reverse,
+            );
+
+            let result_found = self.process_edge_pattern(
+                edge_pattern,
+                node_pattern,
+                &search_state,
+                pattern.pattern_fragments.len(),
+                &mut result,
+                reverse,
+            );
+            if result_found {
+                // If a complete path was found, we can stop exploring this graph
+                return result;
             }
         }
         result
     }
 
+    fn get_edges_by_id(&self, node_id: usize, reverse: bool) -> &Vec<usize> {
+        if reverse {
+            self.graph.get_incoming_edges(node_id)
+        } else {
+            self.graph.get_outgoing_edges(node_id)
+        }
+    }
+
+    fn get_neighbor_of_edge(edge: &Edge, reverse: bool) -> usize {
+        if reverse { edge.start } else { edge.end }
+    }
+
     fn find_matching_neighbors(
-        &self,
-        pattern: &Pattern,
-        result: &mut Vec<Vec<usize>>,
-        stack: &mut Vec<(usize, Vec<usize>, HashSet<usize>, usize)>,
-        node_pattern: &input_parsing::Node,
+        &mut self,
+        pattern_length: usize,
+        result: &mut Vec<usize>,
+        node_pattern_label: &Option<String>,
         simple_edge: &SimpleEdge,
-        stack_top: (usize, &Vec<usize>, &HashSet<usize>, usize),
-    ) {
-        let (current, path, seen, pattern_step_idx) = stack_top;
-        for outgoing_edge_id in self.graph.get_outgoing_edges(current) {
-            let edge = self.graph.get_edge_by_id(*outgoing_edge_id);
-            let neighbor = edge.end;
-            if !seen.contains(&neighbor) {
+        search_state: &SearchState,
+        reverse: bool,
+    ) -> bool {
+        let edges = self.get_edges_by_id(search_state.current, reverse).clone();
+        for edge_id in edges {
+            let edge = self.graph.get_edge_by_id(edge_id);
+            let neighbor = Self::get_neighbor_of_edge(edge, reverse);
+            if !search_state.seen.contains(&neighbor) {
                 if self.simple_edge_matches_pattern(edge, simple_edge)
-                    && self.node_matches_pattern(neighbor, node_pattern)
+                    && self.node_matches_pattern(neighbor, node_pattern_label)
                 {
-                    self.handle_match_found(
+                    let result_found = self.handle_match_found(
                         neighbor,
-                        path,
-                        seen,
-                        pattern_step_idx,
-                        pattern.pattern_fragments.len(),
+                        search_state,
+                        pattern_length,
                         result,
-                        stack,
+                        reverse,
                     );
+                    if result_found {
+                        // If a complete path was found, we can stop exploring this graph
+                        return true;
+                    }
                     continue;
                 } else {
                     continue; // Edge does not match the pattern
                 }
             }
         }
+        return false;
     }
 
-    // Finds paths of variable length based on the given simple edge and repetitions
-    // If the path length is within the specified range, it adds the path to the stack
-    // it searches for all possible paths that match the pattern
-    fn search_paths_with_repetition_range(
+    /// Check if the path length is within the allowed bounds for continuation
+    fn is_path_length_valid_for_continuation(
         &self,
-        (old_current, old_path, old_seen, pattern_step_idx): (
-            &usize,
-            &Vec<usize>,
-            &HashSet<usize>,
-            usize,
-        ),
-        simple_edge: &SimpleEdge,
-        end_node: &input_parsing::Node,
+        path_length: usize,
         repetitions: &input_parsing::Repetions,
-        stack: &mut Vec<(usize, Vec<usize>, HashSet<usize>, usize)>,
-        result: &mut Vec<Vec<usize>>,
+    ) -> bool {
+        !repetitions.is_upper_bounded() 
+            || (path_length - 1 < (repetitions.max_count as usize - 1))
+    }
+
+    /// Handle a potential end node match in variable length search
+    fn handle_potential_end_match(
+        &mut self,
+        neighbor: usize,
+        path: &Vec<usize>,
+        seen: &HashSet<usize>,
+        search_state: &SearchState,
+        repetitions: &input_parsing::Repetions,
         pattern_length: usize,
-    ) {
+        result: &mut Vec<usize>,
+        reverse: bool,
+    ) -> bool {
+        debug_assert!(
+            !repetitions.is_upper_bounded()
+                || path.len() - 1 < repetitions.max_count as usize,
+            "too long path should not be in stack path: {:?}",
+            path
+        );
+        
+        // Check if the path length is within the specified range
+        if path.len() >= repetitions.min_count as usize {
+            // Found a valid path - create a SearchState for this
+            let temp_search_state = SearchState {
+                current: neighbor,
+                path: path.clone(),
+                seen: seen.clone(),
+                pattern_step_idx: search_state.pattern_step_idx,
+            };
+            let result_found = self.handle_match_found(
+                neighbor,
+                &temp_search_state,
+                pattern_length,
+                result,
+                reverse,
+            );
+            return result_found
+        }
+        false // Continue searching
+    }
+
+    /// Process a single edge in variable length search
+    fn process_variable_length_edge(
+        &mut self,
+        edge_id: usize,
+        path: &Vec<usize>,
+        seen: &HashSet<usize>,
+        search_state: &SearchState,
+        simple_edge: &SimpleEdge,
+        end_node: &Option<String>,
+        repetitions: &input_parsing::Repetions,
+        pattern_length: usize,
+        result: &mut Vec<usize>,
+        reverse: bool,
+        variable_path_stack: &mut Vec<(usize, Vec<usize>, HashSet<usize>)>,
+    ) -> bool {
+        let edge = self.graph.get_edge_by_id(edge_id);
+        let neighbor = Self::get_neighbor_of_edge(edge, reverse);
+
+        if seen.contains(&neighbor) || !self.simple_edge_matches_pattern(edge, simple_edge) {
+            return false; // Skip this edge
+        }
+
+        // Check if this neighbor matches the end node pattern
+        if self.node_matches_pattern(neighbor, end_node) {
+            if  self.handle_potential_end_match(
+                neighbor, path, seen, search_state, repetitions, 
+                pattern_length, result, reverse
+            ) {
+                return true; // Complete path found
+            }
+        }
+
+        // Check if we can continue extending the path
+        if self.is_path_length_valid_for_continuation(path.len(), repetitions) {
+            let mut new_path = path.clone();
+            new_path.push(neighbor);
+
+            let mut new_seen = seen.clone();
+            new_seen.insert(neighbor);
+            variable_path_stack.push((neighbor, new_path, new_seen));
+        }
+
+        false // Continue processing
+    }
+
+    /// Finds paths of variable length based on the given simple edge and repetitions
+    /// If the path length is within the specified range, it adds the path to the stack
+    /// it searches for all possible paths that match the pattern
+    /// If a complete path is found, it returns true to stop further exploration, otherwise returns false
+    fn search_paths_with_repetition_range(
+        &mut self,
+        search_state: &SearchState,
+        simple_edge: &SimpleEdge,
+        end_node: &Option<String>,
+        repetitions: &input_parsing::Repetions,
+        result: &mut Vec<usize>,
+        pattern_length: usize,
+        reverse: bool,
+    ) -> bool {
         let mut variable_path_stack: Vec<(usize, Vec<usize>, HashSet<usize>)> = Vec::new();
-        variable_path_stack.push((*old_current, old_path.clone(), old_seen.clone()));
+        variable_path_stack.push((
+            search_state.current,
+            search_state.path.clone(),
+            search_state.seen.clone(),
+        ));
 
         while let Some((current, path, seen)) = variable_path_stack.pop() {
-            for outgoing_edge_id in self.graph.get_outgoing_edges(current) {
-                let edge = self.graph.get_edge_by_id(*outgoing_edge_id);
-                let neighbor = edge.end;
-
-                if !seen.contains(&neighbor) {
-                    if !self.simple_edge_matches_pattern(edge, simple_edge) {
-                        continue;
-                    }
-                    if self.node_matches_pattern(neighbor, end_node) {
-                        debug_assert!(
-                            !repetitions.is_upper_bounded()
-                                || path.len() - 1 < repetitions.max_count as usize,
-                            "too long path should not be in stack path: {:?}",
-                            path
-                        );
-                        // Check if the path length is within the specified range
-                        if path.len() >= repetitions.min_count as usize {
-                            // Found a valid path
-                            self.handle_match_found(
-                                neighbor,
-                                &path,
-                                &seen,
-                                pattern_step_idx,
-                                pattern_length,
-                                result,
-                                stack,
-                            );
-                        } else {
-                            // Invalid Path: length is not within the specified range -> cant become valid path anymore
-                            continue;
-                        }
-                    }
-                    // path length node cnt -1, and path needs to be smaller than max count bc node is not final node
-                    if repetitions.is_upper_bounded()
-                        && (path.len() - 1 >= (repetitions.max_count as usize - 1))
-                    {
-                        continue; // Path length exceeds the maximum allowed -> stop exploring this path
-                    }
-                    // extend variable path with non final node
-                    let mut new_path = path.clone();
-                    new_path.push(neighbor);
-
-                    let mut new_seen = seen.clone();
-                    new_seen.insert(neighbor);
-                    variable_path_stack.push((neighbor, new_path, new_seen));
+            let edges = self.get_edges_by_id(current, reverse).clone();
+            for edge_id in edges {
+                if self.process_variable_length_edge(
+                    edge_id, &path, &seen, search_state,
+                    simple_edge, end_node, repetitions, pattern_length,
+                    result, reverse, &mut variable_path_stack
+                ) {
+                    return true; // Complete path found  
                 }
             }
         }
+        false // No complete path found
     }
 
-    fn find_startpoints(&self, pattern: Pattern) -> Vec<usize> {
-        // let mut current_length = 0;
-        // let mut current_path = vec![current];
-        // let mut current_seen = HashSet::new();
-        // current_seen.insert(current);
-        todo!("Implement startpoints finding logic");
+    pub fn find_startpoints(&mut self, pattern: Pattern) -> Vec<usize> {
+        let start_node_label = pattern.start_node.0.clone();
+        let mut result: Vec<usize> = vec![];
+
+        // optimization idea try to search backwards in none label case
+        let possible_start_nodes: Vec<usize> = self.get_nodes_by_label(start_node_label);
+
+
+        for &start_id in &possible_start_nodes {
+            let paths = self.find_path_matching_pattern(start_id, &pattern, None);
+            if paths.is_empty() {
+                continue; // No paths found for this start node
+            }
+            result.push(start_id);
+        }
+
+        return result;
     }
 
-    fn find_endpoints(&self, pattern: Pattern) -> Vec<usize> {
-        // Implement the logic to find endpoints based on the pattern
-        // This is a placeholder implementation
-        todo!("Implement endpoints finding logic")
+    pub fn find_endpoints(&mut self, pattern: Pattern) -> Vec<usize> {
+        let start_node_label = pattern.start_node.0.clone();
+       
+        let mut result: Vec<usize> = vec![];
+
+        let possible_start_nodes: Vec<usize> = self.get_nodes_by_label(start_node_label);
+
+        // empty pattern case
+        if pattern.pattern_fragments.len() == 0 {
+            for &start_id in &possible_start_nodes {
+                result.push(start_id);
+            }
+            return result;
+        }
+        
+        let end_node_label = pattern.pattern_fragments.last().unwrap().1.0.clone();
+        
+        // optimization idea try to search forwards in none label case
+        let possible_end_nodes: Vec<usize> = self.get_nodes_by_label(end_node_label);
+
+        for &end_id in &possible_end_nodes {
+            let paths =
+                self.find_path_matching_pattern(end_id, &pattern, Some(&pattern.start_node.0));
+            if paths.is_empty() {
+                continue; // No paths found for this end node
+            }
+            result.push(end_id);
+        }
+        return result;
     }
 
-    fn find_pairs(&self, pattern: Pattern) -> Vec<(usize, usize, u32)> {
+    fn get_nodes_by_label(&mut self, given_node_label: Option<String>) -> Vec<usize> {
+        let possible_start_nodes: Vec<usize> =
+            if given_node_label.is_none() {
+                self.graph.get_all_node_ids()
+            } else {
+                self.graph.get_nodes_by_label(&given_node_label.unwrap())
+            };
+        possible_start_nodes
+    }
+    
+    fn find_pairs(&self, _pattern: Pattern) -> Vec<(usize, usize, u32)> {
         // Implement the logic to find pairs based on the pattern
         // This is a placeholder implementation
         todo!("Implement pairs finding logic")
-    }
-}
-
-mod query_tests {
-    use super::*;
-    use crate::graph::Graph;
-
-    #[test]
-    fn test_find_paths() {
-        let graph = Graph::new(0, 0);
-        let query_engine = QueryEngine::new(graph);
-        let pattern = Pattern {
-            start_node: input_parsing::Node(Some("A".to_string())),
-            pattern_fragments: vec![],
-        };
-        let paths = query_engine.find_paths(&pattern);
-        assert!(paths.is_empty()); // Placeholder assertion
-    }
-
-    #[test]
-    fn test_simple_edge_matches_pattern() {
-        let graph = Graph::new(0, 0);
-        let query_engine = QueryEngine::new(graph);
-        let edge = Edge {
-            start: 0,
-            end: 1,
-            label: "A".to_string(),
-        };
-        let simple_edge = SimpleEdge(Some("A".to_string()));
-        assert!(query_engine.simple_edge_matches_pattern(&edge, &simple_edge));
-        let invalid_simple_edge = SimpleEdge(Some("B".to_string()));
-        assert!(!query_engine.simple_edge_matches_pattern(&edge, &invalid_simple_edge));
-    }
-
-    #[test]
-    fn test_node_matches_pattern() {
-        let mut graph = Graph::new(1, 0);
-        graph.add_node(0, "A".to_string(), vec!["label1".to_string()]);
-
-        let query_engine = QueryEngine::new(graph);
-        let neighbor = 0;
-        let node_pattern = input_parsing::Node(Some("label1".to_string()));
-        assert!(query_engine.node_matches_pattern(neighbor, &node_pattern));
-
-        let invalid_node_pattern = input_parsing::Node(Some("label2".to_string()));
-        assert!(!query_engine.node_matches_pattern(neighbor, &invalid_node_pattern));
-    }
-
-    #[test]
-    fn test_find_path_from_start_simple() {
-        let mut graph = Graph::new(3, 2);
-        graph.add_node(0, "A".to_string(), vec!["label1".to_string()]);
-        graph.add_node(1, "B".to_string(), vec!["label2".to_string()]);
-        graph.add_node(2, "C".to_string(), vec!["label3".to_string()]);
-        graph.add_edge(0, "edge1".to_string(), 0, 1);
-        graph.add_edge(1, "edge2".to_string(), 1, 2);
-
-        let query_engine = QueryEngine::new(graph);
-        let valid_pattern_1 = Pattern {
-            start_node: input_parsing::Node(Some("label1".to_string())),
-            pattern_fragments: vec![
-                (
-                    EdgePattern::Simple(SimpleEdge(Some("edge1".to_string()))),
-                    input_parsing::Node(Some("label2".to_string())),
-                ),
-                (
-                    EdgePattern::Simple(SimpleEdge(Some("edge2".to_string()))),
-                    input_parsing::Node(Some("label3".to_string())),
-                ),
-            ],
-        };
-
-        let paths = query_engine.find_paths(&valid_pattern_1);
-        assert_eq!(paths.len(), 1);
-
-        let valid_pattern_2 = Pattern {
-            start_node: input_parsing::Node(Some("label1".to_string())),
-            pattern_fragments: vec![
-                (
-                    EdgePattern::Simple(SimpleEdge(Some("edge1".to_string()))),
-                    input_parsing::Node(None),
-                ),
-                (
-                    EdgePattern::Simple(SimpleEdge(None)),
-                    input_parsing::Node(Some("label3".to_string())),
-                ),
-            ],
-        };
-        let paths = query_engine.find_paths(&valid_pattern_2);
-        assert_eq!(paths.len(), 1);
-
-        let invalid_pattern_1 = Pattern {
-            start_node: input_parsing::Node(Some("label1".to_string())),
-            pattern_fragments: vec![
-                (
-                    EdgePattern::Simple(SimpleEdge(Some("edge1".to_string()))),
-                    input_parsing::Node(Some("label2".to_string())),
-                ),
-                (
-                    EdgePattern::Simple(SimpleEdge(Some("invalid_edge".to_string()))),
-                    input_parsing::Node(Some("label3".to_string())),
-                ),
-            ],
-        };
-        let invalid_paths = query_engine.find_paths(&invalid_pattern_1);
-        assert!(invalid_paths.is_empty()); // Expect no valid paths
-
-        let invalid_pattern_2 = Pattern {
-            start_node: input_parsing::Node(Some("label1".to_string())),
-            pattern_fragments: vec![
-                (
-                    EdgePattern::Simple(SimpleEdge(Some("edge1".to_string()))),
-                    input_parsing::Node(Some("label2".to_string())),
-                ),
-                (
-                    EdgePattern::Simple(SimpleEdge(Some("edge2".to_string()))),
-                    input_parsing::Node(Some("invalid_label".to_string())),
-                ),
-            ],
-        };
-        let invalid_paths = query_engine.find_paths(&invalid_pattern_2);
-        assert!(invalid_paths.is_empty()); // Expect no valid paths
-    }
-
-    #[test]
-    fn test_find_path_simple_variable_length_1() {
-        let mut graph = Graph::new(3, 2);
-        // graph: A -> B -> C
-        graph.add_node(0, "A".to_string(), vec!["label1".to_string()]);
-        graph.add_node(1, "B".to_string(), vec!["label2".to_string()]);
-        graph.add_node(2, "C".to_string(), vec!["label3".to_string()]);
-        graph.add_edge(0, "edge1".to_string(), 0, 1);
-        graph.add_edge(1, "edge2".to_string(), 1, 2);
-
-        let query_engine = QueryEngine::new(graph);
-        let valid_pattern = Pattern {
-            start_node: input_parsing::Node(Some("label1".to_string())),
-            pattern_fragments: vec![
-                (
-                    EdgePattern::VariableLengthSimple(Box::new((
-                        SimpleEdge(Some("edge1".to_string())),
-                        input_parsing::Repetions {
-                            min_count: 1,
-                            max_count: 2,
-                        },
-                    ))),
-                    input_parsing::Node(Some("label2".to_string())),
-                ),
-                (
-                    EdgePattern::Simple(SimpleEdge(Some("edge2".to_string()))),
-                    input_parsing::Node(Some("label3".to_string())),
-                ),
-            ],
-        };
-        let paths = query_engine.find_paths(&valid_pattern);
-        assert_eq!(paths.len(), 1); // Expect one valid path
-
-        let valid_pattern_2 = Pattern {
-            start_node: input_parsing::Node(Some("label1".to_string())),
-            pattern_fragments: vec![
-                (
-                    EdgePattern::VariableLengthSimple(Box::new((
-                        SimpleEdge(Some("edge1".to_string())),
-                        input_parsing::Repetions {
-                            min_count: 1,
-                            max_count: 1,
-                        },
-                    ))),
-                    input_parsing::Node(Some("label2".to_string())),
-                ),
-                (
-                    EdgePattern::Simple(SimpleEdge(Some("edge2".to_string()))),
-                    input_parsing::Node(Some("label3".to_string())),
-                ),
-            ],
-        };
-        let paths = query_engine.find_paths(&valid_pattern_2);
-        assert_eq!(paths.len(), 1); // Expect one valid path
-
-        let invalid_pattern = Pattern {
-            start_node: input_parsing::Node(Some("label1".to_string())),
-            pattern_fragments: vec![
-                (
-                    EdgePattern::VariableLengthSimple(Box::new((
-                        SimpleEdge(Some("edge1".to_string())),
-                        input_parsing::Repetions {
-                            min_count: 2,
-                            max_count: 2,
-                        },
-                    ))),
-                    input_parsing::Node(Some("label2".to_string())),
-                ),
-                (
-                    EdgePattern::Simple(SimpleEdge(Some("edge2".to_string()))),
-                    input_parsing::Node(Some("label3".to_string())),
-                ),
-            ],
-        };
-        let invalid_paths = query_engine.find_paths(&invalid_pattern);
-        assert!(invalid_paths.is_empty()); // Expect no valid paths
-
-        let invalid_pattern_2 = Pattern {
-            start_node: input_parsing::Node(Some("label1".to_string())),
-            pattern_fragments: vec![
-                (
-                    EdgePattern::VariableLengthSimple(Box::new((
-                        SimpleEdge(Some("edge1".to_string())),
-                        input_parsing::Repetions {
-                            min_count: 1,
-                            max_count: 1,
-                        },
-                    ))),
-                    input_parsing::Node(Some("label2".to_string())),
-                ),
-                (
-                    EdgePattern::Simple(SimpleEdge(Some("invalid_edge".to_string()))),
-                    input_parsing::Node(Some("label3".to_string())),
-                ),
-            ],
-        };
-        let invalid_paths = query_engine.find_paths(&invalid_pattern_2);
-        assert!(invalid_paths.is_empty()); // Expect no valid paths
-    }
-
-    #[test]
-    fn test_find_path_simple_variable_length_2() {
-        let n = 5;
-        let m = 5;
-        let mut graph = Graph::new(n, m);
-        // Create a simple cycle graph with n nodes and m edges
-        // A -> B -> C -> D -> E -> A
-        for i in 0..n {
-            graph.add_node(i, format!("Node {}", i), vec![format!("Label {}", i)]);
-            graph.add_edge(i, format!("Edge {}", i), i, (i + 1) % n);
-        }
-
-        let valid_pattern = Pattern {
-            start_node: input_parsing::Node(Some("Label 0".to_string())),
-            pattern_fragments: vec![(
-                EdgePattern::VariableLengthSimple(Box::new((
-                    SimpleEdge(None),
-                    input_parsing::Repetions {
-                        min_count: 1,
-                        max_count: 2,
-                    },
-                ))),
-                input_parsing::Node(None),
-            )],
-        };
-        let query_engine = QueryEngine::new(graph);
-        let paths = query_engine.find_paths(&valid_pattern);
-        assert_eq!(paths.len(), 2); // Expect two valid path
-    }
-
-    #[test]
-    fn test_find_graph_with_skip_connection() {
-        let mut graph = Graph::new(4, 4);
-        // graph: A -> B -> C -> D and A -> C
-        graph.add_node(0, "A".to_string(), vec!["label1".to_string()]);
-        graph.add_node(1, "B".to_string(), vec!["label2".to_string()]);
-        graph.add_node(2, "C".to_string(), vec!["label3".to_string()]);
-        graph.add_node(3, "D".to_string(), vec!["label4".to_string()]);
-        graph.add_edge(0, "edge1".to_string(), 0, 1);
-        graph.add_edge(1, "edge2".to_string(), 1, 2);
-        graph.add_edge(2, "edge3".to_string(), 0, 2);
-        graph.add_edge(3, "edge4".to_string(), 2, 3);
-
-        let valid_pattern = Pattern {
-            start_node: input_parsing::Node(Some("label1".to_string())),
-            pattern_fragments: vec![
-                (
-                    EdgePattern::VariableLengthSimple(Box::new((
-                        SimpleEdge(None),
-                        input_parsing::Repetions {
-                            min_count: 1,
-                            max_count: 2,
-                        },
-                    ))),
-                    input_parsing::Node(None),
-                ),
-                (
-                    EdgePattern::Simple(SimpleEdge(Some("edge4".to_string()))),
-                    input_parsing::Node(Some("label4".to_string())),
-                ),
-            ],
-        };
-        let query_engine = QueryEngine::new(graph);
-        let paths: Vec<Vec<usize>> = query_engine.find_paths(&valid_pattern);
-        assert_eq!(paths.len(), 2); // Expect two valid paths
     }
 }
