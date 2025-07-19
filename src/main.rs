@@ -4,9 +4,11 @@ mod graph;
 mod input_parsing;
 mod output_parsing;
 mod query;
+mod search_engine;
 
 #[cfg(test)]
 mod query_tests;
+mod search_engine_test;
 
 fn main() {
     let stdin = io::stdin();
@@ -35,37 +37,18 @@ fn main() {
     }
 
     //Parse commands
+    let mut query_engine = query::QueryEngine::new(graph);
+    
     loop {
         let mut line: String = String::new();
         stdin.read_line(&mut line).unwrap();
         let command = input_parsing::parse_command(line);
-        match command {
-            input_parsing::Command::GetParams => {
-                let _ = stdout.write(
-                    output_parsing::parse_get_params_result(graph.get_parameters()).as_bytes(),
-                );
-            }
-            input_parsing::Command::GetNode(id) => {
-                let node = graph.get_node_by_id(id);
-                let _ = stdout.write(output_parsing::parse_get_node_results(id, node).as_bytes());
-            }
-            input_parsing::Command::GetEdge(id) => {
-                let edge = graph.get_edge_by_id(id);
-                let _ = stdout.write(output_parsing::parse_get_edge_results(id, edge).as_bytes());
-            }
-            input_parsing::Command::Startpoints(pattern) => {
-                let result: Vec<usize> = todo!();
-                let _ = stdout.write(output_parsing::parse_startpoints_results(result).as_bytes());
-            }
-            input_parsing::Command::Endpoints(pattern) => {
-                let result: Vec<usize> = todo!();
-                let _ = stdout.write(output_parsing::parse_endpoints_results(result).as_bytes());
-            }
-            input_parsing::Command::Pairs(pattern) => {
-                let result: Vec<(usize, usize, u32)> = todo!();
-                let _ = stdout.write(output_parsing::parse_pairs_results(result).as_bytes());
-            }
-            input_parsing::Command::Exit => return,
+        let response = query_engine.execute_command(command);
+        
+        if response.is_empty() {
+            return; // Exit command
         }
+        
+        let _ = stdout.write(response.as_bytes());
     }
 }
