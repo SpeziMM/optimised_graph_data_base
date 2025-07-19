@@ -3,6 +3,10 @@ use std::io::{self, Write};
 mod graph;
 mod input_parsing;
 mod output_parsing;
+mod query;
+
+#[cfg(test)]
+mod query_tests;
 
 fn main() {
     let stdin = io::stdin();
