@@ -285,6 +285,7 @@ fn test_find_graph_with_skip_connection() {
     assert_eq!(paths.len(), 1); // Expect a valid path
 }
 
+
 #[test]
 fn test_find_start_points_empty_pattern() {
     let graph = create_simple_graph();
@@ -313,6 +314,51 @@ fn test_find_start_point_variable_length_pattern() {
                 },
             ))),
             input_parsing::Node(None),
+        )],
+    };
+    let startpoints = query_engine.find_startpoints(pattern);
+    assert_eq!(startpoints.len(), 1); // Expect one startpoint
+    assert_eq!(startpoints[0], 0); // The startpoint should be the node with id 0
+}
+
+
+#[test]
+fn test_find_start_point_complex_variable_length_pattern() {
+    let graph = create_simple_graph();
+    let mut query_engine = QueryEngine::new(graph);
+    let pattern = Pattern {
+        start_node: input_parsing::Node(Some("label1".to_string())),
+        pattern_fragments: vec![(
+            EdgePattern::VariableLengthComplex(Box::new((
+                vec![(SimpleEdge(None), input_parsing::Node(None))],
+                input_parsing::Repetions {
+                    min_count: 1,
+                    max_count: 2,
+                },
+            ))),
+            input_parsing::Node(Some("label2".to_string())),
+        )],
+    };
+    let startpoints = query_engine.find_startpoints(pattern);
+    assert_eq!(startpoints.len(), 1); // Expect one startpoint
+    assert_eq!(startpoints[0], 0); // The startpoint should be the node with id 0
+}
+
+#[test]
+fn test_find_start_point_complex_variable_length_pattern_2() {
+    let graph = create_simple_graph();
+    let mut query_engine = QueryEngine::new(graph);
+    let pattern = Pattern {
+        start_node: input_parsing::Node(Some("label1".to_string())),
+        pattern_fragments: vec![(
+            EdgePattern::VariableLengthComplex(Box::new((
+                vec![(SimpleEdge(None), input_parsing::Node(None))],
+                input_parsing::Repetions {
+                    min_count: 1,
+                    max_count: 2,
+                },
+            ))),
+            input_parsing::Node(Some("label3".to_string())),
         )],
     };
     let startpoints = query_engine.find_startpoints(pattern);
@@ -369,6 +415,51 @@ fn test_find_endpoints_variable_length_pattern() {
     let endpoints = query_engine.find_endpoints(pattern);
     assert_eq!(endpoints.len(), 1); // Expect one endpoint
     assert_eq!(endpoints[0], 2); // The endpoint should be the last node
+}
+
+
+#[test]
+fn test_find_end_point_complex_variable_length_pattern() {
+    let graph = create_simple_graph();
+    let mut query_engine = QueryEngine::new(graph);
+    let pattern = Pattern {
+        start_node: input_parsing::Node(Some("label1".to_string())),
+        pattern_fragments: vec![(
+            EdgePattern::VariableLengthComplex(Box::new((
+                vec![(SimpleEdge(None), input_parsing::Node(None))],
+                input_parsing::Repetions {
+                    min_count: 1,
+                    max_count: 2,
+                },
+            ))),
+            input_parsing::Node(Some("label2".to_string())),
+        )],
+    };
+    let endpoints = query_engine.find_endpoints(pattern);
+    assert_eq!(endpoints.len(), 1); // Expect one startpoint
+    assert_eq!(endpoints[0], 1); // The startpoint should be the node with id 1
+}
+
+#[test]
+fn test_find_end_point_complex_variable_length_pattern_2() {
+    let graph = create_simple_graph();
+    let mut query_engine = QueryEngine::new(graph);
+    let pattern = Pattern {
+        start_node: input_parsing::Node(Some("label1".to_string())),
+        pattern_fragments: vec![(
+            EdgePattern::VariableLengthComplex(Box::new((
+                vec![(SimpleEdge(None), input_parsing::Node(None))],
+                input_parsing::Repetions {
+                    min_count: 1,
+                    max_count: 2,
+                },
+            ))),
+            input_parsing::Node(Some("label3".to_string())),
+        )],
+    };
+    let endpoints = query_engine.find_endpoints(pattern);
+    assert_eq!(endpoints.len(), 1); // Expect one endpoint
+    assert_eq!(endpoints[0], 2); // The endpoint should be the node with id 2
 }
 
 // Helper function to create a simple graph with structure: A -> B -> C
