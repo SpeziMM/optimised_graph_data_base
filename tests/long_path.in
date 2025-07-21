@@ -1,0 +1,156 @@
+// create graph
+PARAMETERS 9 8
+ADD NODE 0 "Village before the Forest" Start
+ADD NODE 1 "First Forest" Waypoint Forest
+ADD NODE 2 "First Camp" Waypoint Camp
+ADD NODE 3 "First Hill" Waypoint Hill
+ADD NODE 4 "Village within the Forest" Waypoint
+ADD NODE 5 "Second Hill" Waypoint Forest
+ADD NODE 6 "Second Camp" Waypoint Camp
+ADD NODE 7 "Second Forest" Waypoint Hill
+ADD NODE 8 "Village behind the Forest" End
+ADD EDGE 0 0 1 ROAD
+ADD EDGE 1 1 2 BRIDGE
+ADD EDGE 2 2 3 TRAIL
+ADD EDGE 3 3 4 PATH
+ADD EDGE 4 4 5 ROAD
+ADD EDGE 5 5 6 BRIDGE
+ADD EDGE 6 6 7 TRAIL
+ADD EDGE 7 7 8 PATH
+
+// output graph parameters
+GET PARAMETERS
+GET NODE 0
+GET NODE 1
+GET NODE 2
+GET NODE 3
+GET NODE 4
+GET NODE 5
+GET NODE 6
+GET NODE 7
+GET NODE 8
+GET EDGE 0
+GET EDGE 1
+GET EDGE 2
+GET EDGE 3
+GET EDGE 4
+GET EDGE 5
+GET EDGE 6
+GET EDGE 7
+
+// check path lengths in combination with variable length pattern
+STARTPOINTS (Start) [-->()-->()]{1,-} ()
+ENDPOINTS (Start) [-->()-->()]{1,-} ()
+PAIRS (Start) [-->()-->()]{1,-} ()
+STARTPOINTS (Start) [-->()-->()-->()]{1,-} ()
+ENDPOINTS (Start) [-->()-->()-->()]{1,-} ()
+PAIRS (Start) [-->()-->()-->()]{1,-} ()
+STARTPOINTS (Start) [-->()-->()-->()-->()]{1,-} ()
+ENDPOINTS (Start) [-->()-->()-->()-->()]{1,-} ()
+PAIRS (Start) [-->()-->()-->()-->()]{1,-} ()
+STARTPOINTS () [-->()-->()]{1,-} (End)
+ENDPOINTS () [-->()-->()]{1,-} (End)
+PAIRS () [-->()-->()]{1,-} (End)
+STARTPOINTS () [-->()-->()-->()]{1,-} (End)
+ENDPOINTS () [-->()-->()-->()]{1,-} (End)
+PAIRS () [-->()-->()-->()]{1,-} (End)
+STARTPOINTS () [-->()-->()-->()-->()]{1,-} (End)
+ENDPOINTS () [-->()-->()-->()-->()]{1,-} (End)
+PAIRS () [-->()-->()-->()-->()]{1,-} (End)
+STARTPOINTS (Start) [-->()-->()]{1,2} ()
+ENDPOINTS (Start) [-->()-->()]{1,2} ()
+PAIRS (Start) [-->()-->()]{1,2} ()
+STARTPOINTS (Start) [-->()-->()-->()]{1,2} ()
+ENDPOINTS (Start) [-->()-->()-->()]{1,2} ()
+PAIRS (Start) [-->()-->()-->()]{1,2} ()
+STARTPOINTS (Start) [-->()-->()-->()-->()]{1,2} ()
+ENDPOINTS (Start) [-->()-->()-->()-->()]{1,2} ()
+PAIRS (Start) [-->()-->()-->()-->()]{1,2} ()
+STARTPOINTS () [-->()-->()]{1,2} (End)
+ENDPOINTS () [-->()-->()]{1,2} (End)
+PAIRS () [-->()-->()]{1,2} (End)
+STARTPOINTS () [-->()-->()-->()]{1,2} (End)
+ENDPOINTS () [-->()-->()-->()]{1,2} (End)
+PAIRS () [-->()-->()-->()]{1,2} (End)
+STARTPOINTS () [-->()-->()-->()-->()]{1,2} (End)
+ENDPOINTS () [-->()-->()-->()-->()]{1,2} (End)
+PAIRS () [-->()-->()-->()-->()]{1,2} (End)
+STARTPOINTS (Start) [-->()-->()]{2,2} ()
+ENDPOINTS (Start) [-->()-->()]{2,2} ()
+PAIRS (Start) [-->()-->()]{2,2} ()
+STARTPOINTS (Start) [-->()-->()-->()]{2,2} ()
+ENDPOINTS (Start) [-->()-->()-->()]{2,2} ()
+PAIRS (Start) [-->()-->()-->()]{2,2} ()
+STARTPOINTS (Start) [-->()-->()-->()-->()]{2,2} ()
+ENDPOINTS (Start) [-->()-->()-->()-->()]{2,2} ()
+PAIRS (Start) [-->()-->()-->()-->()]{2,2} ()
+STARTPOINTS () [-->()-->()]{2,2} (End)
+ENDPOINTS () [-->()-->()]{2,2} (End)
+PAIRS () [-->()-->()]{2,2} (End)
+STARTPOINTS () [-->()-->()-->()]{2,2} (End)
+ENDPOINTS () [-->()-->()-->()]{2,2} (End)
+PAIRS () [-->()-->()-->()]{2,2} (End)
+STARTPOINTS () [-->()-->()-->()-->()]{2,2} (End)
+ENDPOINTS () [-->()-->()-->()-->()]{2,2} (End)
+PAIRS () [-->()-->()-->()-->()]{2,2} (End)
+STARTPOINTS (Start) [-->()-->()]{1,20} ()
+ENDPOINTS (Start) [-->()-->()]{1,20} ()
+PAIRS (Start) [-->()-->()]{1,20} ()
+STARTPOINTS (Start) [-->()-->()-->()]{1,20} ()
+ENDPOINTS (Start) [-->()-->()-->()]{1,20} ()
+PAIRS (Start) [-->()-->()-->()]{1,20} ()
+STARTPOINTS (Start) [-->()-->()-->()-->()]{1,20} ()
+ENDPOINTS (Start) [-->()-->()-->()-->()]{1,20} ()
+PAIRS (Start) [-->()-->()-->()-->()]{1,20} ()
+STARTPOINTS () [-->()-->()]{1,20} (End)
+ENDPOINTS () [-->()-->()]{1,20} (End)
+PAIRS () [-->()-->()]{1,20} (End)
+STARTPOINTS () [-->()-->()-->()]{1,20} (End)
+ENDPOINTS () [-->()-->()-->()]{1,20} (End)
+PAIRS () [-->()-->()-->()]{1,20} (End)
+STARTPOINTS () [-->()-->()-->()-->()]{1,20} (End)
+ENDPOINTS () [-->()-->()-->()-->()]{1,20} (End)
+PAIRS () [-->()-->()-->()-->()]{1,20} (End)
+
+// chain multiple variable length patterns
+STARTPOINTS (Start) [-ROAD->(A)]{1,-} (Forest) [-BRIDGE->(B)]{1,-} (Camp) [-TRAIL->(C)]{1,-} (Hill) [-PATH->(D)]{1,-} (Waypoint) [-ROAD->(E)]{1,-} (Forest) [-BRIDGE->(F)]{1,-} (Camp) [-TRAIL->(G)]{1,-} (Hill) [-PATH->(H)]{1,-} (End)
+ENDPOINTS (Start) [-ROAD->(A)]{1,-} (Forest) [-BRIDGE->(B)]{1,-} (Camp) [-TRAIL->(C)]{1,-} (Hill) [-PATH->(D)]{1,-} (Waypoint) [-ROAD->(E)]{1,-} (Forest) [-BRIDGE->(F)]{1,-} (Camp) [-TRAIL->(G)]{1,-} (Hill) [-PATH->(H)]{1,-} (End)
+PAIRS (Start) [-ROAD->(A)]{1,-} (Forest) [-BRIDGE->(B)]{1,-} (Camp) [-TRAIL->(C)]{1,-} (Hill) [-PATH->(D)]{1,-} (Waypoint) [-ROAD->(E)]{1,-} (Forest) [-BRIDGE->(F)]{1,-} (Camp) [-TRAIL->(G)]{1,-} (Hill) [-PATH->(H)]{1,-} (End)
+STARTPOINTS (Start) [-ROAD->(A)]{1,2} (Forest) [-BRIDGE->(B)]{1,2} (Camp) [-TRAIL->(C)]{1,2} (Hill) [-PATH->(D)]{1,2} (Waypoint) [-ROAD->(E)]{1,2} (Forest) [-BRIDGE->(F)]{1,2} (Camp) [-TRAIL->(G)]{1,2} (Hill) [-PATH->(H)]{1,2} (End)
+ENDPOINTS (Start) [-ROAD->(A)]{1,2} (Forest) [-BRIDGE->(B)]{1,2} (Camp) [-TRAIL->(C)]{1,2} (Hill) [-PATH->(D)]{1,2} (Waypoint) [-ROAD->(E)]{1,2} (Forest) [-BRIDGE->(F)]{1,2} (Camp) [-TRAIL->(G)]{1,2} (Hill) [-PATH->(H)]{1,2} (End)
+PAIRS (Start) [-ROAD->(A)]{1,2} (Forest) [-BRIDGE->(B)]{1,2} (Camp) [-TRAIL->(C)]{1,2} (Hill) [-PATH->(D)]{1,2} (Waypoint) [-ROAD->(E)]{1,2} (Forest) [-BRIDGE->(F)]{1,2} (Camp) [-TRAIL->(G)]{1,2} (Hill) [-PATH->(H)]{1,2} (End)
+STARTPOINTS (Start) [-ROAD->(A)]{1,1} (Forest) [-BRIDGE->(B)]{1,1} (Camp) [-TRAIL->(C)]{1,1} (Hill) [-PATH->(D)]{1,1} (Waypoint) [-ROAD->(E)]{1,1} (Forest) [-BRIDGE->(F)]{1,1} (Camp) [-TRAIL->(G)]{1,1} (Hill) [-PATH->(H)]{1,1} (End)
+ENDPOINTS (Start) [-ROAD->(A)]{1,1} (Forest) [-BRIDGE->(B)]{1,1} (Camp) [-TRAIL->(C)]{1,1} (Hill) [-PATH->(D)]{1,1} (Waypoint) [-ROAD->(E)]{1,1} (Forest) [-BRIDGE->(F)]{1,1} (Camp) [-TRAIL->(G)]{1,1} (Hill) [-PATH->(H)]{1,1} (End)
+PAIRS (Start) [-ROAD->(A)]{1,1} (Forest) [-BRIDGE->(B)]{1,1} (Camp) [-TRAIL->(C)]{1,1} (Hill) [-PATH->(D)]{1,1} (Waypoint) [-ROAD->(E)]{1,1} (Forest) [-BRIDGE->(F)]{1,1} (Camp) [-TRAIL->(G)]{1,1} (Hill) [-PATH->(H)]{1,1} (End)
+STARTPOINTS (Start) [-ROAD->(Forest)-BRIDGE->(B)]{1,-} (Camp) [-TRAIL->(Hill)-PATH->(D)]{1,-} (Waypoint) [-ROAD->(Forest)-BRIDGE->(F)]{1,-} (Camp) [-TRAIL->(Hill)-PATH->(H)]{1,-} (End)
+ENDPOINTS (Start) [-ROAD->(Forest)-BRIDGE->(B)]{1,-} (Camp) [-TRAIL->(Hill)-PATH->(D)]{1,-} (Waypoint) [-ROAD->(Forest)-BRIDGE->(F)]{1,-} (Camp) [-TRAIL->(Hill)-PATH->(H)]{1,-} (End)
+PAIRS (Start) [-ROAD->(Forest)-BRIDGE->(B)]{1,-} (Camp) [-TRAIL->(Hill)-PATH->(D)]{1,-} (Waypoint) [-ROAD->(Forest)-BRIDGE->(F)]{1,-} (Camp) [-TRAIL->(Hill)-PATH->(H)]{1,-} (End)
+STARTPOINTS (Start) [-ROAD->(Forest)-BRIDGE->(Camp)-TRAIL->(Hill)-PATH->(D)]{1,-} (Waypoint) [-ROAD->(Forest)-BRIDGE->(Camp)-TRAIL->(Hill)-PATH->(H)]{1,-} (End)
+ENDPOINTS (Start) [-ROAD->(Forest)-BRIDGE->(Camp)-TRAIL->(Hill)-PATH->(D)]{1,-} (Waypoint) [-ROAD->(Forest)-BRIDGE->(Camp)-TRAIL->(Hill)-PATH->(H)]{1,-} (End)
+PAIRS (Start) [-ROAD->(Forest)-BRIDGE->(Camp)-TRAIL->(Hill)-PATH->(D)]{1,-} (Waypoint) [-ROAD->(Forest)-BRIDGE->(Camp)-TRAIL->(Hill)-PATH->(H)]{1,-} (End)
+STARTPOINTS (Start) [-ROAD->(Forest)-BRIDGE->(Camp)-TRAIL->(Hill)-PATH->(Waypoint)]{1,-} ()
+ENDPOINTS (Start) [-ROAD->(Forest)-BRIDGE->(Camp)-TRAIL->(Hill)-PATH->(Waypoint)]{1,-} ()
+PAIRS (Start) [-ROAD->(Forest)-BRIDGE->(Camp)-TRAIL->(Hill)-PATH->(Waypoint)]{1,-} ()
+STARTPOINTS () [-ROAD->()]{1,-} () [-BRIDGE->()]{1,-} () [-TRAIL->()]{1,-} () [-PATH->()]{1,-} () [-ROAD->()]{1,-} () [-BRIDGE->()]{1,-} () [-TRAIL->()]{1,-} () [-PATH->()]{1,-} ()
+ENDPOINTS () [-ROAD->()]{1,-} () [-BRIDGE->()]{1,-} () [-TRAIL->()]{1,-} () [-PATH->()]{1,-} () [-ROAD->()]{1,-} () [-BRIDGE->()]{1,-} () [-TRAIL->()]{1,-} () [-PATH->()]{1,-} ()
+PAIRS () [-ROAD->()]{1,-} () [-BRIDGE->()]{1,-} () [-TRAIL->()]{1,-} () [-PATH->()]{1,-} () [-ROAD->()]{1,-} () [-BRIDGE->()]{1,-} () [-TRAIL->()]{1,-} () [-PATH->()]{1,-} ()
+STARTPOINTS () [-->(Waypoint)]{2,-} () [-->(Waypoint)]{2,-} () [-->(Waypoint)]{2,-} () [-->(Waypoint)]{2,-} ()
+ENDPOINTS () [-->(Waypoint)]{2,-} () [-->(Waypoint)]{2,-} () [-->(Waypoint)]{2,-} () [-->(Waypoint)]{2,-} ()
+PAIRS () [-->(Waypoint)]{2,-} () [-->(Waypoint)]{2,-} () [-->(Waypoint)]{2,-} () [-->(Waypoint)]{2,-} ()
+STARTPOINTS () [-->(Waypoint)]{1,-} () [-->(Waypoint)]{1,-} () [-->(Waypoint)]{1,-} () [-->(Waypoint)]{1,-} () [-->(Waypoint)]{1,-} () [-->(Waypoint)]{1,-} () [-->(Waypoint)]{1,-} () [-->(Waypoint)]{1,-} ()
+ENDPOINTS () [-->(Waypoint)]{1,-} () [-->(Waypoint)]{1,-} () [-->(Waypoint)]{1,-} () [-->(Waypoint)]{1,-} () [-->(Waypoint)]{1,-} () [-->(Waypoint)]{1,-} () [-->(Waypoint)]{1,-} () [-->(Waypoint)]{1,-} ()
+PAIRS () [-->(Waypoint)]{1,-} () [-->(Waypoint)]{1,-} () [-->(Waypoint)]{1,-} () [-->(Waypoint)]{1,-} () [-->(Waypoint)]{1,-} () [-->(Waypoint)]{1,-} () [-->(Waypoint)]{1,-} () [-->(Waypoint)]{1,-} ()
+STARTPOINTS () [-->(Waypoint)]{1,-} () [-->(Waypoint)]{1,-} () [-->(Waypoint)]{1,-} () [-->(Waypoint)]{1,-} () [-->(Waypoint)]{1,-} () [-->(Waypoint)]{1,-} () [-->(Waypoint)]{1,-} () [-->(Waypoint)]{1,-} () [-->(Waypoint)]{1,-} ()
+ENDPOINTS () [-->(Waypoint)]{1,-} () [-->(Waypoint)]{1,-} () [-->(Waypoint)]{1,-} () [-->(Waypoint)]{1,-} () [-->(Waypoint)]{1,-} () [-->(Waypoint)]{1,-} () [-->(Waypoint)]{1,-} () [-->(Waypoint)]{1,-} () [-->(Waypoint)]{1,-} ()
+PAIRS () [-->(Waypoint)]{1,-} () [-->(Waypoint)]{1,-} () [-->(Waypoint)]{1,-} () [-->(Waypoint)]{1,-} () [-->(Waypoint)]{1,-} () [-->(Waypoint)]{1,-} () [-->(Waypoint)]{1,-} () [-->(Waypoint)]{1,-} () [-->(Waypoint)]{1,-} ()
+STARTPOINTS () [-->(Camp)]{2,-} () [-->(Camp)]{1,-} () [-->(Camp)]{1,-} () [-->(Camp)]{1,-} ()
+ENDPOINTS () [-->(Camp)]{2,-} () [-->(Camp)]{1,-} () [-->(Camp)]{1,-} () [-->(Camp)]{1,-} ()
+PAIRS () [-->(Camp)]{2,-} () [-->(Camp)]{1,-} () [-->(Camp)]{1,-} () [-->(Camp)]{1,-} ()
+STARTPOINTS () [-->(Camp)]{2,-} () [-->(Camp)]{1,-} () [-->(Camp)]{1,-} () [-->(Camp)]{1,-} () [-->(Camp)]{1,-} ()
+ENDPOINTS () [-->(Camp)]{2,-} () [-->(Camp)]{1,-} () [-->(Camp)]{1,-} () [-->(Camp)]{1,-} () [-->(Camp)]{1,-} ()
+PAIRS () [-->(Camp)]{2,-} () [-->(Camp)]{1,-} () [-->(Camp)]{1,-} () [-->(Camp)]{1,-} () [-->(Camp)]{1,-} ()
+STARTPOINTS () [-->(Camp)]{3,-} () [-->(Camp)]{1,-} ()
+ENDPOINTS () [-->(Camp)]{3,-} () [-->(Camp)]{1,-} ()
+PAIRS () [-->(Camp)]{3,-} () [-->(Camp)]{1,-} ()
+
+EXIT
