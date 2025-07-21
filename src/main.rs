@@ -5,10 +5,12 @@ mod input_parsing;
 mod output_parsing;
 mod query;
 mod search_engine;
+mod search_helpers;
+mod variable_length_search;
 
 #[cfg(test)]
 mod query_tests;
-mod search_engine_test;
+mod search_helpers_test;
 
 fn main() {
     let stdin = io::stdin();

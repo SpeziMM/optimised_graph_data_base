@@ -1,7 +1,8 @@
 use crate::graph::Graph;
 use crate::input_parsing::{Command, Pattern};
 use crate::output_parsing;
-use crate::search_engine::{SearchConfig, SearchEngine};
+use crate::search_engine::SearchEngine;
+use crate::search_helpers::SearchConfig;
 
 pub struct QueryEngine {
     graph: Graph,
