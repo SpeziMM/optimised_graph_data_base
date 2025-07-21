@@ -32,7 +32,7 @@ impl<'a> VariableLengthSearch<'a> {
                 simple_edge,
                 repetitions,
                 node_pattern,
-                search_state,
+                search_state.pattern_step_idx,
                 config,
                 result,
                 &mut variable_stack,
@@ -50,7 +50,7 @@ impl<'a> VariableLengthSearch<'a> {
         simple_edge: &SimpleEdge,
         repetitions: &crate::input_parsing::Repetions,
         node_pattern: &Option<String>,
-        search_state: &SearchState,
+        search_state_pattern_idx: usize,
         config: &SearchConfig,
         result: &mut Vec<usize>,
         variable_stack: &mut Vec<VariablePathState>,
@@ -67,7 +67,7 @@ impl<'a> VariableLengthSearch<'a> {
                     neighbor,
                     node_pattern,
                     repetitions,
-                    search_state,
+                    search_state_pattern_idx,
                     config,
                     result,
                 ) {
@@ -103,7 +103,7 @@ impl<'a> VariableLengthSearch<'a> {
         neighbor: usize,
         node_pattern: &Option<String>,
         repetitions: &crate::input_parsing::Repetions,
-        search_state: &SearchState,
+        search_state_pattern_idx: usize,
         config: &SearchConfig,
         result: &mut Vec<usize>,
     ) -> bool {
@@ -116,7 +116,7 @@ impl<'a> VariableLengthSearch<'a> {
             return false;
         }
 
-        if self.is_final_pattern_step(search_state, config) {
+        if self.is_final_pattern_step(search_state_pattern_idx, config) {
             result.extend_from_slice(&path_state.path);
             result.push(neighbor);
             return true
@@ -125,17 +125,17 @@ impl<'a> VariableLengthSearch<'a> {
                 current: path_state.current,
                 path: path_state.path.clone(),
                 seen: path_state.seen.clone(),
-                pattern_step_idx: search_state.pattern_step_idx,
+                pattern_step_idx: search_state_pattern_idx
             };
-            self.add_to_main_search_stack(&tmp_search_state, neighbor, search_state.pattern_step_idx, config);
+            self.add_to_main_search_stack(&tmp_search_state, neighbor, search_state_pattern_idx, config);
             return false
         }
     }
 
     /// Check if this is the final pattern step
-    fn is_final_pattern_step(&self, search_state: &SearchState, config: &SearchConfig) -> bool {
+    fn is_final_pattern_step(&self, search_state_pattern_idx: usize, config: &SearchConfig) -> bool {
         let pattern_length = config.pattern.pattern_fragments.len();
-        SearchHelpers::is_pattern_complete(search_state.pattern_step_idx, pattern_length, config.reverse)
+        SearchHelpers::is_pattern_complete(search_state_pattern_idx, pattern_length, config.reverse)
     }
 
     /// Try to extend the variable path if within bounds
@@ -173,7 +173,7 @@ impl<'a> VariableLengthSearch<'a> {
                 fragments,
                 repetitions,
                 node_pattern,
-                search_state,
+                search_state.pattern_step_idx,
                 config,
                 result,
                 &mut variable_stack,
@@ -213,7 +213,7 @@ impl<'a> VariableLengthSearch<'a> {
         fragments: &Vec<(SimpleEdge, crate::input_parsing::Node)>,
         repetitions: &crate::input_parsing::Repetions,
         node_pattern: &Option<String>,
-        original_search_state: &SearchState,
+        search_state_pattern_idx: usize,
         config: &SearchConfig,
         result: &mut Vec<usize>,
         variable_stack: &mut Vec<(SearchState, usize)>,
@@ -234,7 +234,7 @@ impl<'a> VariableLengthSearch<'a> {
                 fragments,
                 repetitions,
                 node_pattern,
-                original_search_state,
+                search_state_pattern_idx,
                 config,
                 result,
                 variable_stack,
@@ -255,7 +255,7 @@ impl<'a> VariableLengthSearch<'a> {
         fragments: &Vec<(SimpleEdge, crate::input_parsing::Node)>,
         repetitions: &crate::input_parsing::Repetions,
         node_pattern: &Option<String>,
-        original_search_state: &SearchState,
+        search_state_pattern_idx: usize,
         config: &SearchConfig,
         result: &mut Vec<usize>,
         variable_stack: &mut Vec<(SearchState, usize)>,
@@ -275,7 +275,7 @@ impl<'a> VariableLengthSearch<'a> {
                 new_rep,
                 repetitions,
                 node_pattern,
-                original_search_state,
+                search_state_pattern_idx,
                 config,
                 result,
             ) {
@@ -326,7 +326,7 @@ impl<'a> VariableLengthSearch<'a> {
         new_rep: usize,
         repetitions: &crate::input_parsing::Repetions,
         node_pattern: &Option<String>,
-        original_search_state: &SearchState,
+        search_state_pattern_idx: usize,
         config: &SearchConfig,
         result: &mut Vec<usize>,
     ) -> bool {
@@ -336,7 +336,7 @@ impl<'a> VariableLengthSearch<'a> {
             return false;
         }
 
-        if self.is_final_pattern_step(original_search_state, config) {
+        if self.is_final_pattern_step(search_state_pattern_idx, config) {
             result.extend_from_slice(&variable_search_state.path);
             result.push(neighbor);
             true
@@ -344,7 +344,7 @@ impl<'a> VariableLengthSearch<'a> {
             self.add_to_main_search_stack(
                 variable_search_state,
                 neighbor,
-                original_search_state.pattern_step_idx,
+                search_state_pattern_idx,
                 config,
             );
             false
