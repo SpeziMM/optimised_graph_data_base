@@ -1,0 +1,180 @@
+{"startpoints": [3, 7]}
+{"endpoints": [4, 8]}
+{"matches": [{"distance": 1, "end": 4, "start": 3}, {"distance": 1, "end": 8, "start": 7}]}
+{"startpoints": []}
+{"endpoints": []}
+{"matches": []}
+{"startpoints": [3]}
+{"endpoints": [4]}
+{"matches": [{"distance": 1, "end": 4, "start": 3}]}
+{"startpoints": []}
+{"endpoints": []}
+{"matches": []}
+{"startpoints": [2, 6]}
+{"endpoints": [3, 7]}
+{"matches": [{"distance": 1, "end": 3, "start": 2}, {"distance": 1, "end": 7, "start": 6}]}
+{"startpoints": []}
+{"endpoints": []}
+{"matches": []}
+{"startpoints": [1, 5]}
+{"endpoints": [2, 6]}
+{"matches": [{"distance": 1, "end": 2, "start": 1}, {"distance": 1, "end": 6, "start": 5}]}
+{"startpoints": []}
+{"endpoints": []}
+{"matches": []}
+{"startpoints": [0, 4]}
+{"endpoints": [2, 6]}
+{"matches": [{"distance": 2, "end": 2, "start": 0}, {"distance": 2, "end": 6, "start": 4}]}
+{"startpoints": [2, 6]}
+{"endpoints": [3, 7]}
+{"matches": [{"distance": 1, "end": 3, "start": 2}, {"distance": 1, "end": 7, "start": 6}]}
+{"startpoints": [1]}
+{"endpoints": [4]}
+{"matches": [{"distance": 3, "end": 4, "start": 1}]}
+{"startpoints": [1, 5]}
+{"endpoints": [4, 8]}
+{"matches": [{"distance": 3, "end": 4, "start": 1}, {"distance": 3, "end": 8, "start": 5}]}
+{"startpoints": []}
+{"endpoints": []}
+{"matches": []}
+{"startpoints": [0, 4]}
+{"endpoints": [3, 7]}
+{"matches": [{"distance": 3, "end": 3, "start": 0}, {"distance": 3, "end": 7, "start": 4}]}
+{"startpoints": [3]}
+{"endpoints": [6]}
+{"matches": [{"distance": 3, "end": 6, "start": 3}]}
+{"startpoints": []}
+{"endpoints": []}
+{"matches": []}
+{"startpoints": [1, 5]}
+{"endpoints": [3, 7]}
+{"matches": [{"distance": 2, "end": 3, "start": 1}, {"distance": 2, "end": 7, "start": 5}]}
+{"startpoints": []}
+{"endpoints": []}
+{"matches": []}
+{"startpoints": [0]}
+{"endpoints": [6]}
+{"matches": [{"distance": 6, "end": 6, "start": 0}]}
+{"startpoints": []}
+{"endpoints": []}
+{"matches": []}
+{"startpoints": [1, 2, 3, 4, 5, 6, 7]}
+{"endpoints": [2, 3, 4, 5, 6, 7, 8]}
+{"matches": [{"distance": 1, "end": 2, "start": 1}, {"distance": 2, "end": 3, "start": 1}, {"distance": 1, "end": 3, "start": 2}, {"distance": 1, "end": 4, "start": 3}, {"distance": 1, "end": 5, "start": 4}, {"distance": 1, "end": 6, "start": 5}, {"distance": 2, "end": 7, "start": 5}, {"distance": 1, "end": 7, "start": 6}, {"distance": 1, "end": 8, "start": 7}]}
+{"startpoints": []}
+{"endpoints": []}
+{"matches": []}
+{"startpoints": [0, 4]}
+{"endpoints": [2, 6]}
+{"matches": [{"distance": 2, "end": 2, "start": 0}, {"distance": 2, "end": 6, "start": 4}]}
+{"startpoints": []}
+{"endpoints": []}
+{"matches": []}
+{"startpoints": [0, 1, 2, 3, 4, 5, 6]}
+{"endpoints": [1, 2, 3, 4, 5, 6, 7]}
+{"matches": [{"distance": 1, "end": 1, "start": 0}, {"distance": 1, "end": 2, "start": 1}, {"distance": 1, "end": 3, "start": 2}, {"distance": 1, "end": 4, "start": 3}, {"distance": 1, "end": 5, "start": 4}, {"distance": 1, "end": 6, "start": 5}, {"distance": 1, "end": 7, "start": 6}]}
+{"startpoints": []}
+{"endpoints": []}
+{"matches": []}
+{"startpoints": [0, 4]}
+{"endpoints": [2, 6]}
+{"matches": [{"distance": 2, "end": 2, "start": 0}, {"distance": 2, "end": 6, "start": 4}]}
+{"startpoints": []}
+{"endpoints": []}
+{"matches": []}
+{"startpoints": [3, 7]}
+{"endpoints": [4, 8]}
+{"matches": [{"distance": 1, "end": 4, "start": 3}, {"distance": 1, "end": 8, "start": 7}]}
+{"startpoints": []}
+{"endpoints": []}
+{"matches": []}
+{"startpoints": [3]}
+{"endpoints": [8]}
+{"matches": [{"distance": 5, "end": 8, "start": 3}]}
+{"startpoints": []}
+{"endpoints": []}
+{"matches": []}
+{"startpoints": [1]}
+{"endpoints": [8]}
+{"matches": [{"distance": 7, "end": 8, "start": 1}]}
+{"startpoints": []}
+{"endpoints": []}
+{"matches": []}
+{"startpoints": [0]}
+{"endpoints": [7]}
+{"matches": [{"distance": 7, "end": 7, "start": 0}]}
+{"startpoints": []}
+{"endpoints": []}
+{"matches": []}
+{"startpoints": [1]}
+{"endpoints": [7]}
+{"matches": [{"distance": 6, "end": 7, "start": 1}]}
+{"startpoints": []}
+{"endpoints": []}
+{"matches": []}
+{"startpoints": [0]}
+{"endpoints": [5]}
+{"matches": [{"distance": 5, "end": 5, "start": 0}]}
+{"startpoints": []}
+{"endpoints": []}
+{"matches": []}
+{"startpoints": [3]}
+{"endpoints": [5]}
+{"matches": [{"distance": 2, "end": 5, "start": 3}]}
+{"startpoints": [0, 4]}
+{"endpoints": [2, 6]}
+{"matches": [{"distance": 2, "end": 2, "start": 0}, {"distance": 2, "end": 6, "start": 4}]}
+{"startpoints": [0, 1, 2, 3, 4, 5]}
+{"endpoints": [2, 3, 4, 5, 6, 7]}
+{"matches": [{"distance": 2, "end": 2, "start": 0}, {"distance": 4, "end": 4, "start": 0}, {"distance": 2, "end": 3, "start": 1}, {"distance": 2, "end": 4, "start": 2}, {"distance": 2, "end": 5, "start": 3}, {"distance": 2, "end": 6, "start": 4}, {"distance": 2, "end": 7, "start": 5}]}
+{"startpoints": []}
+{"endpoints": []}
+{"matches": []}
+{"startpoints": [3]}
+{"endpoints": [6]}
+{"matches": [{"distance": 3, "end": 6, "start": 3}]}
+{"startpoints": []}
+{"endpoints": []}
+{"matches": []}
+{"startpoints": [0, 1, 2, 3, 4, 5]}
+{"endpoints": [2, 3, 4, 5, 6, 7]}
+{"matches": [{"distance": 2, "end": 2, "start": 0}, {"distance": 2, "end": 3, "start": 1}, {"distance": 4, "end": 5, "start": 1}, {"distance": 2, "end": 4, "start": 2}, {"distance": 2, "end": 5, "start": 3}, {"distance": 2, "end": 6, "start": 4}, {"distance": 2, "end": 7, "start": 5}]}
+{"startpoints": [6]}
+{"endpoints": [8]}
+{"matches": [{"distance": 2, "end": 8, "start": 6}]}
+{"startpoints": []}
+{"endpoints": []}
+{"matches": []}
+{"startpoints": [0, 4]}
+{"endpoints": [2, 6]}
+{"matches": [{"distance": 2, "end": 2, "start": 0}, {"distance": 2, "end": 6, "start": 4}]}
+{"startpoints": [0, 1, 2, 3, 4]}
+{"endpoints": [4, 5, 6, 7, 8]}
+{"matches": [{"distance": 4, "end": 4, "start": 0}, {"distance": 5, "end": 5, "start": 0}, {"distance": 6, "end": 6, "start": 0}, {"distance": 7, "end": 7, "start": 0}, {"distance": 8, "end": 8, "start": 0}, {"distance": 4, "end": 5, "start": 1}, {"distance": 5, "end": 6, "start": 1}, {"distance": 6, "end": 7, "start": 1}, {"distance": 7, "end": 8, "start": 1}, {"distance": 4, "end": 6, "start": 2}, {"distance": 5, "end": 7, "start": 2}, {"distance": 6, "end": 8, "start": 2}, {"distance": 4, "end": 7, "start": 3}, {"distance": 5, "end": 8, "start": 3}, {"distance": 4, "end": 8, "start": 4}]}
+{"startpoints": [0, 1, 2, 3, 4, 5]}
+{"endpoints": [3, 4, 5, 6, 7, 8]}
+{"matches": [{"distance": 3, "end": 3, "start": 0}, {"distance": 4, "end": 4, "start": 0}, {"distance": 5, "end": 5, "start": 0}, {"distance": 6, "end": 6, "start": 0}, {"distance": 7, "end": 7, "start": 0}, {"distance": 8, "end": 8, "start": 0}, {"distance": 2, "end": 3, "start": 1}, {"distance": 3, "end": 4, "start": 1}, {"distance": 4, "end": 5, "start": 1}, {"distance": 5, "end": 6, "start": 1}, {"distance": 6, "end": 7, "start": 1}, {"distance": 7, "end": 8, "start": 1}, {"distance": 5, "end": 7, "start": 2}, {"distance": 6, "end": 8, "start": 2}, {"distance": 4, "end": 7, "start": 3}, {"distance": 5, "end": 8, "start": 3}, {"distance": 3, "end": 7, "start": 4}, {"distance": 4, "end": 8, "start": 4}, {"distance": 2, "end": 7, "start": 5}, {"distance": 3, "end": 8, "start": 5}]}
+{"startpoints": [0, 1, 2, 3, 4]}
+{"endpoints": [4, 5, 6, 7, 8]}
+{"matches": [{"distance": 4, "end": 4, "start": 0}, {"distance": 5, "end": 5, "start": 0}, {"distance": 6, "end": 6, "start": 0}, {"distance": 7, "end": 7, "start": 0}, {"distance": 8, "end": 8, "start": 0}, {"distance": 4, "end": 5, "start": 1}, {"distance": 5, "end": 6, "start": 1}, {"distance": 6, "end": 7, "start": 1}, {"distance": 7, "end": 8, "start": 1}, {"distance": 4, "end": 6, "start": 2}, {"distance": 5, "end": 7, "start": 2}, {"distance": 6, "end": 8, "start": 2}, {"distance": 4, "end": 7, "start": 3}, {"distance": 5, "end": 8, "start": 3}, {"distance": 4, "end": 8, "start": 4}]}
+{"startpoints": [0, 1, 2, 3, 4, 5, 6, 7]}
+{"endpoints": [1, 2, 3, 4, 5, 6, 7, 8]}
+{"matches": [{"distance": 1, "end": 1, "start": 0}, {"distance": 2, "end": 2, "start": 0}, {"distance": 3, "end": 3, "start": 0}, {"distance": 4, "end": 4, "start": 0}, {"distance": 5, "end": 5, "start": 0}, {"distance": 6, "end": 6, "start": 0}, {"distance": 7, "end": 7, "start": 0}, {"distance": 8, "end": 8, "start": 0}, {"distance": 1, "end": 2, "start": 1}, {"distance": 2, "end": 3, "start": 1}, {"distance": 3, "end": 4, "start": 1}, {"distance": 4, "end": 5, "start": 1}, {"distance": 5, "end": 6, "start": 1}, {"distance": 6, "end": 7, "start": 1}, {"distance": 7, "end": 8, "start": 1}, {"distance": 1, "end": 3, "start": 2}, {"distance": 2, "end": 4, "start": 2}, {"distance": 3, "end": 5, "start": 2}, {"distance": 4, "end": 6, "start": 2}, {"distance": 5, "end": 7, "start": 2}, {"distance": 6, "end": 8, "start": 2}, {"distance": 1, "end": 4, "start": 3}, {"distance": 2, "end": 5, "start": 3}, {"distance": 3, "end": 6, "start": 3}, {"distance": 4, "end": 7, "start": 3}, {"distance": 5, "end": 8, "start": 3}, {"distance": 1, "end": 5, "start": 4}, {"distance": 2, "end": 6, "start": 4}, {"distance": 3, "end": 7, "start": 4}, {"distance": 4, "end": 8, "start": 4}, {"distance": 1, "end": 6, "start": 5}, {"distance": 2, "end": 7, "start": 5}, {"distance": 3, "end": 8, "start": 5}, {"distance": 1, "end": 7, "start": 6}, {"distance": 2, "end": 8, "start": 6}, {"distance": 1, "end": 8, "start": 7}]}
+{"startpoints": [0, 1, 2, 3, 4, 5]}
+{"endpoints": [3, 4, 5, 6, 7, 8]}
+{"matches": [{"distance": 3, "end": 3, "start": 0}, {"distance": 3, "end": 4, "start": 1}, {"distance": 3, "end": 5, "start": 2}, {"distance": 3, "end": 6, "start": 3}, {"distance": 3, "end": 7, "start": 4}, {"distance": 3, "end": 8, "start": 5}]}
+{"startpoints": [0, 1, 2, 3, 4, 5, 6, 7]}
+{"endpoints": [1, 2, 3, 4, 5, 6, 7, 8]}
+{"matches": [{"distance": 1, "end": 1, "start": 0}, {"distance": 2, "end": 2, "start": 0}, {"distance": 3, "end": 3, "start": 0}, {"distance": 4, "end": 4, "start": 0}, {"distance": 5, "end": 5, "start": 0}, {"distance": 6, "end": 6, "start": 0}, {"distance": 7, "end": 7, "start": 0}, {"distance": 8, "end": 8, "start": 0}, {"distance": 1, "end": 2, "start": 1}, {"distance": 2, "end": 3, "start": 1}, {"distance": 3, "end": 4, "start": 1}, {"distance": 4, "end": 5, "start": 1}, {"distance": 5, "end": 6, "start": 1}, {"distance": 6, "end": 7, "start": 1}, {"distance": 7, "end": 8, "start": 1}, {"distance": 1, "end": 3, "start": 2}, {"distance": 2, "end": 4, "start": 2}, {"distance": 3, "end": 5, "start": 2}, {"distance": 4, "end": 6, "start": 2}, {"distance": 5, "end": 7, "start": 2}, {"distance": 6, "end": 8, "start": 2}, {"distance": 1, "end": 4, "start": 3}, {"distance": 2, "end": 5, "start": 3}, {"distance": 3, "end": 6, "start": 3}, {"distance": 4, "end": 7, "start": 3}, {"distance": 5, "end": 8, "start": 3}, {"distance": 1, "end": 5, "start": 4}, {"distance": 2, "end": 6, "start": 4}, {"distance": 3, "end": 7, "start": 4}, {"distance": 4, "end": 8, "start": 4}, {"distance": 1, "end": 6, "start": 5}, {"distance": 2, "end": 7, "start": 5}, {"distance": 3, "end": 8, "start": 5}, {"distance": 1, "end": 7, "start": 6}, {"distance": 2, "end": 8, "start": 6}, {"distance": 1, "end": 8, "start": 7}]}
+{"startpoints": [0, 1, 2, 3, 4, 5, 6, 7]}
+{"endpoints": [1, 2, 3, 4, 5, 6, 7, 8]}
+{"matches": [{"distance": 1, "end": 1, "start": 0}, {"distance": 2, "end": 2, "start": 0}, {"distance": 3, "end": 3, "start": 0}, {"distance": 4, "end": 4, "start": 0}, {"distance": 5, "end": 5, "start": 0}, {"distance": 6, "end": 6, "start": 0}, {"distance": 7, "end": 7, "start": 0}, {"distance": 8, "end": 8, "start": 0}, {"distance": 1, "end": 2, "start": 1}, {"distance": 2, "end": 3, "start": 1}, {"distance": 3, "end": 4, "start": 1}, {"distance": 4, "end": 5, "start": 1}, {"distance": 5, "end": 6, "start": 1}, {"distance": 6, "end": 7, "start": 1}, {"distance": 7, "end": 8, "start": 1}, {"distance": 1, "end": 3, "start": 2}, {"distance": 2, "end": 4, "start": 2}, {"distance": 3, "end": 5, "start": 2}, {"distance": 4, "end": 6, "start": 2}, {"distance": 5, "end": 7, "start": 2}, {"distance": 6, "end": 8, "start": 2}, {"distance": 1, "end": 4, "start": 3}, {"distance": 2, "end": 5, "start": 3}, {"distance": 3, "end": 6, "start": 3}, {"distance": 4, "end": 7, "start": 3}, {"distance": 5, "end": 8, "start": 3}, {"distance": 1, "end": 5, "start": 4}, {"distance": 2, "end": 6, "start": 4}, {"distance": 3, "end": 7, "start": 4}, {"distance": 4, "end": 8, "start": 4}, {"distance": 1, "end": 6, "start": 5}, {"distance": 2, "end": 7, "start": 5}, {"distance": 3, "end": 8, "start": 5}, {"distance": 1, "end": 7, "start": 6}, {"distance": 2, "end": 8, "start": 6}, {"distance": 1, "end": 8, "start": 7}]}
+{"startpoints": [0, 1, 2, 3, 4, 5]}
+{"endpoints": [3, 4, 5, 6, 7, 8]}
+{"matches": [{"distance": 3, "end": 3, "start": 0}, {"distance": 4, "end": 4, "start": 0}, {"distance": 5, "end": 5, "start": 0}, {"distance": 6, "end": 6, "start": 0}, {"distance": 7, "end": 7, "start": 0}, {"distance": 8, "end": 8, "start": 0}, {"distance": 3, "end": 4, "start": 1}, {"distance": 4, "end": 5, "start": 1}, {"distance": 5, "end": 6, "start": 1}, {"distance": 6, "end": 7, "start": 1}, {"distance": 7, "end": 8, "start": 1}, {"distance": 3, "end": 5, "start": 2}, {"distance": 4, "end": 6, "start": 2}, {"distance": 5, "end": 7, "start": 2}, {"distance": 6, "end": 8, "start": 2}, {"distance": 3, "end": 6, "start": 3}, {"distance": 4, "end": 7, "start": 3}, {"distance": 5, "end": 8, "start": 3}, {"distance": 3, "end": 7, "start": 4}, {"distance": 4, "end": 8, "start": 4}, {"distance": 3, "end": 8, "start": 5}]}
+{"startpoints": [0, 1, 2, 3, 4]}
+{"endpoints": [4, 5, 6, 7, 8]}
+{"matches": [{"distance": 4, "end": 4, "start": 0}, {"distance": 4, "end": 5, "start": 1}, {"distance": 4, "end": 6, "start": 2}, {"distance": 4, "end": 7, "start": 3}, {"distance": 4, "end": 8, "start": 4}]}
+{"startpoints": [0, 1, 2, 3, 4, 5, 6, 7]}
+{"endpoints": [1, 2, 3, 4, 5, 6, 7, 8]}
+{"matches": [{"distance": 1, "end": 1, "start": 0}, {"distance": 2, "end": 2, "start": 0}, {"distance": 3, "end": 3, "start": 0}, {"distance": 4, "end": 4, "start": 0}, {"distance": 5, "end": 5, "start": 0}, {"distance": 6, "end": 6, "start": 0}, {"distance": 7, "end": 7, "start": 0}, {"distance": 8, "end": 8, "start": 0}, {"distance": 1, "end": 2, "start": 1}, {"distance": 2, "end": 3, "start": 1}, {"distance": 3, "end": 4, "start": 1}, {"distance": 4, "end": 5, "start": 1}, {"distance": 5, "end": 6, "start": 1}, {"distance": 6, "end": 7, "start": 1}, {"distance": 7, "end": 8, "start": 1}, {"distance": 1, "end": 3, "start": 2}, {"distance": 2, "end": 4, "start": 2}, {"distance": 3, "end": 5, "start": 2}, {"distance": 4, "end": 6, "start": 2}, {"distance": 5, "end": 7, "start": 2}, {"distance": 6, "end": 8, "start": 2}, {"distance": 1, "end": 4, "start": 3}, {"distance": 2, "end": 5, "start": 3}, {"distance": 3, "end": 6, "start": 3}, {"distance": 4, "end": 7, "start": 3}, {"distance": 5, "end": 8, "start": 3}, {"distance": 1, "end": 5, "start": 4}, {"distance": 2, "end": 6, "start": 4}, {"distance": 3, "end": 7, "start": 4}, {"distance": 4, "end": 8, "start": 4}, {"distance": 1, "end": 6, "start": 5}, {"distance": 2, "end": 7, "start": 5}, {"distance": 3, "end": 8, "start": 5}, {"distance": 1, "end": 7, "start": 6}, {"distance": 2, "end": 8, "start": 6}, {"distance": 1, "end": 8, "start": 7}]}

@@ -1,0 +1,134 @@
+// output graph parameters
+{"num_edges": 8, "num_nodes": 9}
+{"id": 0, "labels": ["Start"], "value": "Village before the Forest"}
+{"id": 1, "labels": ["Waypoint", "Forest"], "value": "First Forest"}
+{"id": 2, "labels": ["Waypoint", "Camp"], "value": "First Camp"}
+{"id": 3, "labels": ["Waypoint", "Hill"], "value": "First Hill"}
+{"id": 4, "labels": ["Waypoint"], "value": "Village within the Forest"}
+{"id": 5, "labels": ["Waypoint", "Forest"], "value": "Second Hill"}
+{"id": 6, "labels": ["Waypoint", "Camp"], "value": "Second Camp"}
+{"id": 7, "labels": ["Waypoint", "Hill"], "value": "Second Forest"}
+{"id": 8, "labels": ["End"], "value": "Village behind the Forest"}
+{"id": 0, "label": "ROAD", "source": 0, "target": 1}
+{"id": 1, "label": "BRIDGE", "source": 1, "target": 2}
+{"id": 2, "label": "TRAIL", "source": 2, "target": 3}
+{"id": 3, "label": "PATH", "source": 3, "target": 4}
+{"id": 4, "label": "ROAD", "source": 4, "target": 5}
+{"id": 5, "label": "BRIDGE", "source": 5, "target": 6}
+{"id": 6, "label": "TRAIL", "source": 6, "target": 7}
+{"id": 7, "label": "PATH", "source": 7, "target": 8}
+
+// check path lengths in combination with variable length pattern
+{"startpoints": [0]}
+{"endpoints": [2, 4, 6, 8]}
+{"matches": [{"distance": 2, "end": 2, "start": 0}, {"distance": 4, "end": 4, "start": 0}, {"distance": 6, "end": 6, "start": 0}, {"distance": 8, "end": 8, "start": 0}]}
+{"startpoints": [0]}
+{"endpoints": [3, 6]}
+{"matches": [{"distance": 3, "end": 3, "start": 0}, {"distance": 6, "end": 6, "start": 0}]}
+{"startpoints": [0]}
+{"endpoints": [4, 8]}
+{"matches": [{"distance": 4, "end": 4, "start": 0}, {"distance": 8, "end": 8, "start": 0}]}
+{"startpoints": [0, 2, 4, 6]}
+{"endpoints": [8]}
+{"matches": [{"distance": 8, "end": 8, "start": 0}, {"distance": 6, "end": 8, "start": 2}, {"distance": 4, "end": 8, "start": 4}, {"distance": 2, "end": 8, "start": 6}]}
+{"startpoints": [2, 5]}
+{"endpoints": [8]}
+{"matches": [{"distance": 6, "end": 8, "start": 2}, {"distance": 3, "end": 8, "start": 5}]}
+{"startpoints": [0, 4]}
+{"endpoints": [8]}
+{"matches": [{"distance": 8, "end": 8, "start": 0}, {"distance": 4, "end": 8, "start": 4}]}
+{"startpoints": [0]}
+{"endpoints": [2, 4]}
+{"matches": [{"distance": 2, "end": 2, "start": 0}, {"distance": 4, "end": 4, "start": 0}]}
+{"startpoints": [0]}
+{"endpoints": [3, 6]}
+{"matches": [{"distance": 3, "end": 3, "start": 0}, {"distance": 6, "end": 6, "start": 0}]}
+{"startpoints": [0]}
+{"endpoints": [4, 8]}
+{"matches": [{"distance": 4, "end": 4, "start": 0}, {"distance": 8, "end": 8, "start": 0}]}
+{"startpoints": [4, 6]}
+{"endpoints": [8]}
+{"matches": [{"distance": 4, "end": 8, "start": 4}, {"distance": 2, "end": 8, "start": 6}]}
+{"startpoints": [2, 5]}
+{"endpoints": [8]}
+{"matches": [{"distance": 6, "end": 8, "start": 2}, {"distance": 3, "end": 8, "start": 5}]}
+{"startpoints": [0, 4]}
+{"endpoints": [8]}
+{"matches": [{"distance": 8, "end": 8, "start": 0}, {"distance": 4, "end": 8, "start": 4}]}
+{"startpoints": [0]}
+{"endpoints": [4]}
+{"matches": [{"distance": 4, "end": 4, "start": 0}]}
+{"startpoints": [0]}
+{"endpoints": [6]}
+{"matches": [{"distance": 6, "end": 6, "start": 0}]}
+{"startpoints": [0]}
+{"endpoints": [8]}
+{"matches": [{"distance": 8, "end": 8, "start": 0}]}
+{"startpoints": [4]}
+{"endpoints": [8]}
+{"matches": [{"distance": 4, "end": 8, "start": 4}]}
+{"startpoints": [2]}
+{"endpoints": [8]}
+{"matches": [{"distance": 6, "end": 8, "start": 2}]}
+{"startpoints": [0]}
+{"endpoints": [8]}
+{"matches": [{"distance": 8, "end": 8, "start": 0}]}
+{"startpoints": [0]}
+{"endpoints": [2, 4, 6, 8]}
+{"matches": [{"distance": 2, "end": 2, "start": 0}, {"distance": 4, "end": 4, "start": 0}, {"distance": 6, "end": 6, "start": 0}, {"distance": 8, "end": 8, "start": 0}]}
+{"startpoints": [0]}
+{"endpoints": [3, 6]}
+{"matches": [{"distance": 3, "end": 3, "start": 0}, {"distance": 6, "end": 6, "start": 0}]}
+{"startpoints": [0]}
+{"endpoints": [4, 8]}
+{"matches": [{"distance": 4, "end": 4, "start": 0}, {"distance": 8, "end": 8, "start": 0}]}
+{"startpoints": [0, 2, 4, 6]}
+{"endpoints": [8]}
+{"matches": [{"distance": 8, "end": 8, "start": 0}, {"distance": 6, "end": 8, "start": 2}, {"distance": 4, "end": 8, "start": 4}, {"distance": 2, "end": 8, "start": 6}]}
+{"startpoints": [2, 5]}
+{"endpoints": [8]}
+{"matches": [{"distance": 6, "end": 8, "start": 2}, {"distance": 3, "end": 8, "start": 5}]}
+{"startpoints": [0, 4]}
+{"endpoints": [8]}
+{"matches": [{"distance": 8, "end": 8, "start": 0}, {"distance": 4, "end": 8, "start": 4}]}
+
+// chain multiple variable length patterns
+{"startpoints": [0]}
+{"endpoints": [8]}
+{"matches": [{"distance": 8, "end": 8, "start": 0}]}
+{"startpoints": [0]}
+{"endpoints": [8]}
+{"matches": [{"distance": 8, "end": 8, "start": 0}]}
+{"startpoints": [0]}
+{"endpoints": [8]}
+{"matches": [{"distance": 8, "end": 8, "start": 0}]}
+{"startpoints": [0]}
+{"endpoints": [8]}
+{"matches": [{"distance": 8, "end": 8, "start": 0}]}
+{"startpoints": [0]}
+{"endpoints": [8]}
+{"matches": [{"distance": 8, "end": 8, "start": 0}]}
+{"startpoints": [0]}
+{"endpoints": [4, 8]}
+{"matches": [{"distance": 4, "end": 4, "start": 0}, {"distance": 8, "end": 8, "start": 0}]}
+{"startpoints": [0]}
+{"endpoints": [8]}
+{"matches": [{"distance": 8, "end": 8, "start": 0}]}
+{"startpoints": [0]}
+{"endpoints": [8]}
+{"matches": [{"distance": 8, "end": 8, "start": 0}]}
+{"startpoints": [0]}
+{"endpoints": [8]}
+{"matches": [{"distance": 8, "end": 8, "start": 0}]}
+{"startpoints": []}
+{"endpoints": []}
+{"matches": []}
+{"startpoints": [1]}
+{"endpoints": [6, 7]}
+{"matches": [{"distance": 5, "end": 6, "start": 1}, {"distance": 6, "end": 7, "start": 1}]}
+{"startpoints": [1]}
+{"endpoints": [7, 8]}
+{"matches": [{"distance": 6, "end": 7, "start": 1}, {"distance": 7, "end": 8, "start": 1}]}
+{"startpoints": []}
+{"endpoints": []}
+{"matches": []}
