@@ -419,7 +419,7 @@ mod unit_tests {
             })
         );
         assert_eq!(
-            parse_command("ENDPOINTS (Start)-EDGE->(Finish)".as_bytes()),
+            parse_command("ENDPOINTS (Start)-EDGE->(Finish)\n".as_bytes()),
             Command::Endpoints(Pattern {
                 start_node: Node(Some("Start".to_string())),
                 pattern_fragments: vec![(
@@ -429,7 +429,7 @@ mod unit_tests {
             })
         );
         assert_eq!(
-            parse_command("STARTPOINTS (Attraction)-->{1,2}()-LOCATED_IN->(Country)".as_bytes()),
+            parse_command("STARTPOINTS (Attraction)-->{1,2}()-LOCATED_IN->(Country)\n".as_bytes()),
             Command::Startpoints(Pattern {
                 start_node: Node(Some("Attraction".to_string())),
                 pattern_fragments: vec![
@@ -451,7 +451,7 @@ mod unit_tests {
             })
         );
         assert_eq!(
-            parse_command("PAIRS (Links)[-NACHBAR->()-->(Mitte)]{1,-}(Rechts)".as_bytes()),
+            parse_command("PAIRS (Links)[-NACHBAR->()-->(Mitte)]{1,-}(Rechts)\n".as_bytes()),
             Command::Pairs(Pattern {
                 start_node: Node(Some("Links".to_string())),
                 pattern_fragments: vec![(
@@ -467,6 +467,53 @@ mod unit_tests {
                     ))),
                     Node(Some("Rechts".to_string()))
                 )]
+            })
+        );
+        assert_eq!(
+            parse_command(
+                "ENDPOINTS (a)[-W->(b)-X->(c)]{23874,23875}(d)-Y->(e)[-Z->(f)]{823745,-}(g)\n"
+                    .as_bytes()
+            ),
+            Command::Endpoints(Pattern {
+                start_node: Node(Some("a".to_string())),
+                pattern_fragments: vec![
+                    (
+                        EdgePattern::VariableLengthComplex(Box::new((
+                            vec![
+                                (
+                                    SimpleEdge(Some("W".to_string())),
+                                    Node(Some("b".to_string()))
+                                ),
+                                (
+                                    SimpleEdge(Some("X".to_string())),
+                                    Node(Some("c".to_string()))
+                                )
+                            ],
+                            Repetions {
+                                min_count: 23874,
+                                max_count: 23875
+                            }
+                        ))),
+                        Node(Some("d".to_string()))
+                    ),
+                    (
+                        EdgePattern::Simple(SimpleEdge(Some("Y".to_string()))),
+                        Node(Some("e".to_string()))
+                    ),
+                    (
+                        EdgePattern::VariableLengthComplex(Box::new((
+                            vec![(
+                                SimpleEdge(Some("Z".to_string())),
+                                Node(Some("f".to_string()))
+                            )],
+                            Repetions {
+                                min_count: 823745,
+                                max_count: 0
+                            }
+                        ))),
+                        Node(Some("g".to_string()))
+                    )
+                ]
             })
         );
     }
