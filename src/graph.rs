@@ -119,7 +119,7 @@ impl Graph {
     pub fn get_incoming_edges(&self, id: usize) -> &Vec<usize> {
         &self.nodes[id].incoming_edges
     }
-    
+
     pub(crate) fn get_all_node_ids(&self) -> Vec<usize> {
         (0..self.nodes.len()).collect()
     }

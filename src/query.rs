@@ -55,12 +55,12 @@ impl QueryEngine {
                 reverse: false,
                 end_node_label: &None,
             };
-            
+
             if !search_engine.find_path(start_id, config).is_empty() {
                 result.push(start_id);
             }
         }
-        
+
         debug_assert!(result.is_sorted());
         result
     }
@@ -68,7 +68,7 @@ impl QueryEngine {
     /// Find all endpoints that match the given pattern
     pub fn find_endpoints(&mut self, pattern: Pattern) -> Vec<usize> {
         let start_nodes = self.get_candidate_nodes(&pattern.start_node.0);
-        
+
         // Handle empty pattern case
         if pattern.pattern_fragments.is_empty() {
             return start_nodes;
@@ -85,12 +85,12 @@ impl QueryEngine {
                 reverse: true,
                 end_node_label: &pattern.start_node.0,
             };
-            
+
             if !search_engine.find_path(end_id, config).is_empty() {
                 result.push(end_id);
             }
         }
-        
+
         debug_assert!(result.is_sorted());
         result
     }
@@ -115,7 +115,7 @@ impl QueryEngine {
                 reverse: false,
                 end_node_label: &None,
             };
-            
+
             let path = search_engine.find_path(start_id, config);
             if !path.is_empty() {
                 result.push(path);
@@ -128,5 +128,4 @@ impl QueryEngine {
     fn find_pairs(&self, _pattern: Pattern) -> Vec<(usize, usize, u32)> {
         todo!("Implement pairs finding logic")
     }
-
 }

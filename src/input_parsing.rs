@@ -139,15 +139,6 @@ pub fn parse_add_edge(input: String) -> (usize, usize, usize, String) {
     let target_id = input[start_target_id..end_target_id]
         .parse()
         .expect("parsing error");
-    let edge_id = input[start_edge_id..end_edge_id]
-        .parse()
-        .expect("parsing error");
-    let source_id = input[start_source_id..end_source_id]
-        .parse()
-        .expect("parsing error");
-    let target_id = input[start_target_id..end_target_id]
-        .parse()
-        .expect("parsing error");
     let label = input[start_label..end_label].to_string();
 
     (edge_id, source_id, target_id, label)
@@ -362,17 +353,6 @@ mod unit_tests {
                     "82".to_string()
                 ]
             )
-            (
-                2737935,
-                "b".to_string(),
-                vec![
-                    "a".to_string(),
-                    "b".to_string(),
-                    "c".to_string(),
-                    "label5".to_string(),
-                    "82".to_string()
-                ]
-            )
         );
     }
 
@@ -465,24 +445,19 @@ mod unit_tests {
             parse_command("PAIRS (Links)[-NACHBAR->()-->(Mitte)]{1,-}(Rechts)".to_string()),
             Command::Pairs(Pattern {
                 start_node: Node(Some("Links".to_string())),
-                pattern_fragments: vec![
-                    (
-                        EdgePattern::VariableLengthComplex(Box::new((
-                            vec![
-                                (
-                                    SimpleEdge(Some("NACHBAR".to_string())),
-                                    Node(None)
-                                ),
-                                (
-                                    SimpleEdge(None),
-                                    Node(Some("Mitte".to_string()))
-                                )
-                            ],
-                            Repetions { min_count: 1, max_count: 0 }
-                        ))),
-                        Node(Some("Rechts".to_string()))
-                    )
-                ]
+                pattern_fragments: vec![(
+                    EdgePattern::VariableLengthComplex(Box::new((
+                        vec![
+                            (SimpleEdge(Some("NACHBAR".to_string())), Node(None)),
+                            (SimpleEdge(None), Node(Some("Mitte".to_string())))
+                        ],
+                        Repetions {
+                            min_count: 1,
+                            max_count: 0
+                        }
+                    ))),
+                    Node(Some("Rechts".to_string()))
+                )]
             })
         );
     }

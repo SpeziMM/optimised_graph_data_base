@@ -3,7 +3,6 @@ use crate::graph::Graph;
 use crate::input_parsing::{self, EdgePattern, Pattern, SimpleEdge};
 use crate::query::QueryEngine;
 
-
 #[test]
 fn test_find_paths() {
     let graph = Graph::new(0, 0);
@@ -15,7 +14,6 @@ fn test_find_paths() {
     let paths = query_engine.find_paths(&pattern);
     assert!(paths.is_empty()); // Placeholder assertion
 }
-
 
 #[test]
 fn test_find_path_from_start_simple() {
@@ -258,7 +256,6 @@ fn test_find_graph_with_skip_connection() {
     assert_eq!(paths.len(), 1); // Expect a valid path
 }
 
-
 #[test]
 fn test_find_start_points_empty_pattern() {
     let graph = create_simple_graph();
@@ -293,7 +290,6 @@ fn test_find_start_point_variable_length_pattern() {
     assert_eq!(startpoints.len(), 1); // Expect one startpoint
     assert_eq!(startpoints[0], 0); // The startpoint should be the node with id 0
 }
-
 
 #[test]
 fn test_find_start_point_complex_variable_length_pattern() {
@@ -389,7 +385,6 @@ fn test_find_endpoints_variable_length_pattern() {
     assert_eq!(endpoints.len(), 1); // Expect one endpoint
     assert_eq!(endpoints[0], 2); // The endpoint should be the last node
 }
-
 
 #[test]
 fn test_find_end_point_complex_variable_length_pattern() {

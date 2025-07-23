@@ -40,17 +40,17 @@ fn main() {
 
     //Parse commands
     let mut query_engine = query::QueryEngine::new(graph);
-    
+
     loop {
         let mut line: String = String::new();
         stdin.read_line(&mut line).unwrap();
         let command = input_parsing::parse_command(line);
         let response = query_engine.execute_command(command);
-        
+
         if response.is_empty() {
             return; // Exit command
         }
-        
+
         let _ = stdout.write(response.as_bytes());
     }
 }
