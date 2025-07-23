@@ -1,7 +1,8 @@
 use crate::graph::Graph;
 use crate::input_parsing::{Command, Pattern};
 use crate::output_parsing;
-use crate::search_engine::SearchEngine;
+use crate::dfs_search_engine::DFSSearchEngine;
+use crate::bfs_search_engine::BFSSearchEngine;
 use crate::search_helpers::SearchConfig;
 
 pub struct QueryEngine {
@@ -47,7 +48,7 @@ impl QueryEngine {
     pub fn find_startpoints(&mut self, pattern: Pattern) -> Vec<usize> {
         let start_nodes = self.get_candidate_nodes(&pattern.start_node.0);
         let mut result = Vec::new();
-        let mut search_engine = SearchEngine::new(&self.graph);
+        let mut search_engine = DFSSearchEngine::new(&self.graph);
 
         for &start_id in &start_nodes {
             let config = SearchConfig {
@@ -77,7 +78,7 @@ impl QueryEngine {
         let end_node_label = &pattern.pattern_fragments.last().unwrap().1.0;
         let end_nodes = self.get_candidate_nodes(end_node_label);
         let mut result = Vec::new();
-        let mut search_engine = SearchEngine::new(&self.graph);
+        let mut search_engine = DFSSearchEngine::new(&self.graph);
 
         for &end_id in &end_nodes {
             let config = SearchConfig {
@@ -89,6 +90,26 @@ impl QueryEngine {
             if !search_engine.find_path(end_id, config).is_empty() {
                 result.push(end_id);
             }
+        }
+        
+        debug_assert!(result.is_sorted());
+        result
+    }
+
+    /// Placeholder for pairs finding logic
+    fn find_pairs(&self, pattern: Pattern) -> Vec<(usize, usize, usize)> {
+        let start_nodes = self.get_candidate_nodes(&pattern.start_node.0);
+        let mut result = Vec::new();
+        let mut search_engine = BFSSearchEngine::new(&self.graph);
+
+        for &start_id in &start_nodes {
+            let config = SearchConfig {
+                pattern: &pattern,
+                reverse: false,
+                end_node_label: &None,
+            };
+            
+            result.append(&mut search_engine.find_all_paths(start_id, config).iter().map(|path| (*path.first().unwrap(), *path.last().unwrap(), path.len())).collect::<Vec<(usize, usize, usize)>>()); 
         }
         
         debug_assert!(result.is_sorted());
@@ -107,7 +128,7 @@ impl QueryEngine {
     pub fn find_paths(&mut self, pattern: &Pattern) -> Vec<Vec<usize>> {
         let start_nodes = self.get_candidate_nodes(&pattern.start_node.0);
         let mut result = Vec::new();
-        let mut search_engine = SearchEngine::new(&self.graph);
+        let mut search_engine = DFSSearchEngine::new(&self.graph);
 
         for &start_id in &start_nodes {
             let config = SearchConfig {
@@ -123,10 +144,4 @@ impl QueryEngine {
         }
         result
     }
-
-    /// Placeholder for pairs finding logic
-    fn find_pairs(&self, _pattern: Pattern) -> Vec<(usize, usize, u32)> {
-        todo!("Implement pairs finding logic")
-    }
-
 }

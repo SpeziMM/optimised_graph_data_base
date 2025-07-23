@@ -1,16 +1,18 @@
+use std::collections::VecDeque;
+
 use crate::graph::Graph;
 use crate::input_parsing::SimpleEdge;
 use crate::search_helpers::{SearchState, VariablePathState, SearchConfig, SearchHelpers};
 
 /// Variable length pattern processing functionality
-pub struct VariableLengthSearch<'a> {
+pub struct VariableLengthBFSSearch<'a> {
     graph: &'a Graph,
-    search_stack: &'a mut Vec<SearchState>,
+    search_queue: &'a mut VecDeque<SearchState>,
 }
 
-impl<'a> VariableLengthSearch<'a> {
-    pub fn new(graph: &'a Graph, search_stack: &'a mut Vec<SearchState>) -> Self {
-        Self { graph, search_stack }
+impl<'a> VariableLengthBFSSearch<'a> {
+    pub fn new(graph: &'a Graph, search_queue: &'a mut VecDeque<SearchState>) -> Self {
+        Self { graph, search_queue: search_queue }
     }
 
     /// Process variable length simple edge pattern
@@ -21,13 +23,13 @@ impl<'a> VariableLengthSearch<'a> {
         node_pattern: &Option<String>,
         search_state: &SearchState,
         config: &SearchConfig,
-        result: &mut Vec<usize>,
-    ) -> bool {
-        let mut variable_stack = Vec::new();
-        variable_stack.push(VariablePathState::from_search_state(search_state));
+        result: &mut Vec<Vec<usize>>,
+    ) {
+        let mut variable_queue = VecDeque::new();
+        variable_queue.push_back(VariablePathState::from_search_state(search_state));
 
-        while let Some(path_state) = variable_stack.pop() {
-            if self.process_variable_path_state(
+        while let Some(path_state) = variable_queue.pop_front() {
+            self.process_variable_path_state(
                 &path_state,
                 simple_edge,
                 repetitions,
@@ -35,12 +37,9 @@ impl<'a> VariableLengthSearch<'a> {
                 search_state.pattern_step_idx,
                 config,
                 result,
-                &mut variable_stack,
-            ) {
-                return true;
-            }
+                &mut variable_queue,
+            )
         }
-        false
     }
 
     /// Process a single variable path state
@@ -52,9 +51,9 @@ impl<'a> VariableLengthSearch<'a> {
         node_pattern: &Option<String>,
         search_state_pattern_idx: usize,
         config: &SearchConfig,
-        result: &mut Vec<usize>,
-        variable_stack: &mut Vec<VariablePathState>,
-    ) -> bool {
+        result: &mut Vec<Vec<usize>>,
+        variable_queue: &mut VecDeque<VariablePathState>,
+    ) {
         let edges = SearchHelpers::get_edges(self.graph, path_state.current, config.reverse).clone();
         
         for edge_id in edges {
@@ -62,7 +61,7 @@ impl<'a> VariableLengthSearch<'a> {
             let neighbor = SearchHelpers::get_neighbor(edge, config.reverse);
 
             if self.is_valid_variable_neighbor(path_state, neighbor, edge, simple_edge) {
-                if self.try_complete_variable_pattern(
+                self.try_complete_variable_pattern(
                     path_state,
                     neighbor,
                     node_pattern,
@@ -70,19 +69,16 @@ impl<'a> VariableLengthSearch<'a> {
                     search_state_pattern_idx,
                     config,
                     result,
-                ) {
-                    return true; 
-                }
+                );
 
                 self.try_extend_variable_path(
                     path_state,
                     neighbor,
                     repetitions,
-                    variable_stack,
+                    variable_queue,
                 );
             }
         }
-        false
     }
 
     /// Check if a neighbor is valid for variable pattern processing
@@ -105,21 +101,22 @@ impl<'a> VariableLengthSearch<'a> {
         repetitions: &crate::input_parsing::Repetions,
         search_state_pattern_idx: usize,
         config: &SearchConfig,
-        result: &mut Vec<usize>,
-    ) -> bool {
+        result: &mut Vec<Vec<usize>>,
+    ) {
         if !SearchHelpers::node_matches_pattern(self.graph, neighbor, node_pattern) {
-            return false;
+            return;
         }
 
         let current_reps = path_state.path.len();
         if current_reps < repetitions.min_count as usize {
-            return false;
+            return;
         }
 
         if self.is_final_pattern_step(search_state_pattern_idx, config) {
-            result.extend_from_slice(&path_state.path);
-            result.push(neighbor);
-            return true
+            let mut new_path = Vec::new();
+            new_path.extend_from_slice(&path_state.path);
+            new_path.push(neighbor);
+            result.push(new_path);
         } else {
             let tmp_search_state = SearchState {
                 current: path_state.current,
@@ -127,8 +124,7 @@ impl<'a> VariableLengthSearch<'a> {
                 seen: path_state.seen.clone(),
                 pattern_step_idx: search_state_pattern_idx
             };
-            self.add_to_main_search_stack(&tmp_search_state, neighbor, search_state_pattern_idx, config);
-            return false
+            self.add_to_main_search_queue(&tmp_search_state, neighbor, search_state_pattern_idx, config);
         }
     }
 
@@ -144,11 +140,11 @@ impl<'a> VariableLengthSearch<'a> {
         path_state: &VariablePathState,
         neighbor: usize,
         repetitions: &crate::input_parsing::Repetions,
-        variable_stack: &mut Vec<VariablePathState>,
+        variable_queue: &mut VecDeque<VariablePathState>,
     ) {
         if SearchHelpers::can_extend_variable_path(path_state.path.len(), repetitions) {
             let extended_state = path_state.extend(neighbor);
-            variable_stack.push(extended_state);
+            variable_queue.push_back(extended_state);
         }
     }
 
@@ -160,14 +156,14 @@ impl<'a> VariableLengthSearch<'a> {
         node_pattern: &Option<String>,
         search_state: &SearchState,
         config: &SearchConfig,
-        result: &mut Vec<usize>,
-    ) -> bool {
-        let mut variable_stack = Vec::new();
+        result: &mut Vec<Vec<usize>>,
+    ) {
+        let mut variable_queue = VecDeque::new();
         let initial_state = self.create_initial_complex_state(search_state, fragments, config.reverse);
-        variable_stack.push((initial_state, 0)); // (state, repetition_count)
+        variable_queue.push_back((initial_state, 0)); // (state, repetition_count)
 
-        while let Some((variable_search_state, reps)) = variable_stack.pop() {
-            if self.process_complex_state(
+        while let Some((variable_search_state, reps)) = variable_queue.pop_front() {
+            self.process_complex_state(
                 &variable_search_state,
                 reps,
                 fragments,
@@ -176,12 +172,9 @@ impl<'a> VariableLengthSearch<'a> {
                 search_state.pattern_step_idx,
                 config,
                 result,
-                &mut variable_stack,
-            ) {
-                return true;
-            }
+                &mut variable_queue,
+            )
         }
-        false
     }
 
     /// Create initial state for complex pattern processing
@@ -215,9 +208,9 @@ impl<'a> VariableLengthSearch<'a> {
         node_pattern: &Option<String>,
         search_state_pattern_idx: usize,
         config: &SearchConfig,
-        result: &mut Vec<usize>,
-        variable_stack: &mut Vec<(SearchState, usize)>,
-    ) -> bool {
+        result: &mut Vec<Vec<usize>>,
+        variable_queue: &mut VecDeque<(SearchState, usize)>,
+    ) {
         let (neighbors, is_last_step) = self.get_complex_pattern_neighbors(
             variable_search_state,
             fragments,
@@ -226,7 +219,7 @@ impl<'a> VariableLengthSearch<'a> {
         );
 
         for neighbor in neighbors {
-            if self.process_complex_neighbor(
+            self.process_complex_neighbor(
                 neighbor,
                 variable_search_state,
                 reps,
@@ -237,12 +230,9 @@ impl<'a> VariableLengthSearch<'a> {
                 search_state_pattern_idx,
                 config,
                 result,
-                variable_stack,
-            ) {
-                return true;
-            }
+                variable_queue,
+            );
         }
-        false
     }
 
     /// Process a single neighbor in complex pattern
@@ -257,8 +247,8 @@ impl<'a> VariableLengthSearch<'a> {
         node_pattern: &Option<String>,
         search_state_pattern_idx: usize,
         config: &SearchConfig,
-        result: &mut Vec<usize>,
-        variable_stack: &mut Vec<(SearchState, usize)>,
+        result: &mut Vec<Vec<usize>>,
+        variable_queue: &mut VecDeque<(SearchState, usize)>,
     ) -> bool {
         let (new_rep, new_pattern_step_idx) = self.calculate_complex_step_progression(
             reps,
@@ -269,7 +259,7 @@ impl<'a> VariableLengthSearch<'a> {
         );
 
         if is_last_step {
-            if self.try_complete_complex_repetition(
+            self.try_complete_complex_repetition(
                 variable_search_state,
                 neighbor,
                 new_rep,
@@ -278,9 +268,7 @@ impl<'a> VariableLengthSearch<'a> {
                 search_state_pattern_idx,
                 config,
                 result,
-            ) {
-                return true;
-            }
+            )
         }
 
         self.try_extend_complex_path(
@@ -289,7 +277,7 @@ impl<'a> VariableLengthSearch<'a> {
             new_rep,
             new_pattern_step_idx,
             repetitions,
-            variable_stack,
+            variable_queue,
         );
 
         false
@@ -328,31 +316,31 @@ impl<'a> VariableLengthSearch<'a> {
         node_pattern: &Option<String>,
         search_state_pattern_idx: usize,
         config: &SearchConfig,
-        result: &mut Vec<usize>,
-    ) -> bool {
+        result: &mut Vec<Vec<usize>>,
+    ) {
         if new_rep < repetitions.min_count as usize 
             || !SearchHelpers::node_matches_pattern(self.graph, neighbor, node_pattern) 
         {
-            return false;
+            return;
         }
 
         if self.is_final_pattern_step(search_state_pattern_idx, config) {
-            result.extend_from_slice(&variable_search_state.path);
-            result.push(neighbor);
-            true
+            let mut new_path = Vec::new();
+            new_path.extend_from_slice(&variable_search_state.path);
+            new_path.push(neighbor);
+            result.push(new_path);
         } else {
-            self.add_to_main_search_stack(
+            self.add_to_main_search_queue(
                 variable_search_state,
                 neighbor,
                 search_state_pattern_idx,
                 config,
             );
-            false
         }
     }
 
-    /// Add complex pattern result to main search stack
-    fn add_to_main_search_stack(
+    /// Add complex pattern result to main search queue
+    fn add_to_main_search_queue(
         &mut self,
         variable_search_state: &SearchState,
         neighbor: usize,
@@ -370,7 +358,7 @@ impl<'a> VariableLengthSearch<'a> {
             next_overall_step,
         );
         
-        self.search_stack.push(new_state);
+        self.search_queue.push_back(new_state);
     }
 
 
@@ -382,7 +370,7 @@ impl<'a> VariableLengthSearch<'a> {
         new_rep: usize,
         new_pattern_step_idx: usize,
         repetitions: &crate::input_parsing::Repetions,
-        variable_stack: &mut Vec<(SearchState, usize)>,
+        variable_queue: &mut VecDeque<(SearchState, usize)>,
     ) {
         if SearchHelpers::can_extend_variable_path(new_rep, repetitions) {
             let new_search_state = SearchHelpers::create_extended_search_state(
@@ -390,7 +378,7 @@ impl<'a> VariableLengthSearch<'a> {
                 neighbor,
                 new_pattern_step_idx,
             );
-            variable_stack.push((new_search_state, new_rep));
+            variable_queue.push_back((new_search_state, new_rep));
         }
     }
 
