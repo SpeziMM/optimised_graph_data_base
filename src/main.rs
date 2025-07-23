@@ -1,19 +1,27 @@
-use std::io;
-
-mod input_parsing;
+use std::io::{self, Write};
 
 mod graph;
+mod input_parsing;
+mod output_parsing;
+mod query;
+mod search_engine;
+mod search_helpers;
+mod variable_length_search;
+
+#[cfg(test)]
+mod query_tests;
+mod search_helpers_test;
 
 fn main() {
     let stdin = io::stdin();
-    let stdout = io::stdout();
+    let mut stdout = io::stdout();
 
     //Parse parameters
     let mut parameter_line: String = String::new();
     stdin.read_line(&mut parameter_line).unwrap();
-    let (n,m) = input_parsing::parse_params(parameter_line);
+    let (n, m) = input_parsing::parse_params(parameter_line);
     let mut graph = graph::Graph::new(n, m);
-    
+
     //Parse nodes
     for _ in 0..n {
         let mut line: String = String::new();
@@ -21,7 +29,7 @@ fn main() {
         let (id, value, labels) = input_parsing::parse_add_node(line);
         graph.add_node(id, value, labels);
     }
-    
+
     //Parse edges
     for _ in 0..n {
         let mut line: String = String::new();
@@ -30,18 +38,19 @@ fn main() {
         graph.add_edge(id, label, start, end);
     }
 
+    //Parse commands
+    let mut query_engine = query::QueryEngine::new(graph);
+    
     loop {
         let mut line: String = String::new();
         stdin.read_line(&mut line).unwrap();
         let command = input_parsing::parse_command(line);
-        match command {
-            input_parsing::Command::GetParams => todo!(),
-            input_parsing::Command::GetNode(id) => todo!(),
-            input_parsing::Command::GetEdge(id) => todo!(),
-            input_parsing::Command::Startpoints(pattern) => todo!(),
-            input_parsing::Command::Endpoints(pattern) => todo!(),
-            input_parsing::Command::Pairs(pattern) => todo!(),
-            input_parsing::Command::Exit => return,
+        let response = query_engine.execute_command(command);
+        
+        if response.is_empty() {
+            return; // Exit command
         }
+        
+        let _ = stdout.write(response.as_bytes());
     }
 }

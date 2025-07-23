@@ -157,3 +157,4 @@ PAIRS ()-->{5,1000}()
 STARTPOINTS ()-->{1,1000}()
 ENDPOINTS ()-->{1,1000}()
 PAIRS ()-->{1,1000}()
+EXIT

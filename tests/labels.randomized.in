@@ -193,3 +193,4 @@ PAIRS ()-->{1,-}()
 STARTPOINTS ()-->{5,1000}()
 ENDPOINTS ()-->{5,1000}()
 PAIRS ()-->{5,1000}()
+EXIT
