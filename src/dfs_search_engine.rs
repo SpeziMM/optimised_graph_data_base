@@ -1,15 +1,15 @@
 use crate::graph::Graph;
 use crate::input_parsing::{EdgePattern, SimpleEdge};
 use crate::search_helpers::{SearchConfig, SearchHelpers, SearchState};
-use crate::variable_length_search::VariableLengthSearch;
+use crate::variable_length_dfs_search::VariableLengthDFSSearch;
 
 /// Reusable depth-first search engine
-pub struct SearchEngine<'a> {
+pub struct DFSSearchEngine<'a> {
     graph: &'a Graph,
     search_stack: Vec<SearchState>,
 }
 
-impl<'a> SearchEngine<'a> {
+impl<'a> DFSSearchEngine<'a> {
     pub fn new(graph: &'a Graph) -> Self {
         Self {
             graph,
@@ -82,7 +82,7 @@ impl<'a> SearchEngine<'a> {
             EdgePattern::VariableLengthSimple(var_length_par) => {
                 let (simple_edge, repetitions) = var_length_par.as_ref();
                 let mut variable_search =
-                    VariableLengthSearch::new(self.graph, &mut self.search_stack);
+                    VariableLengthDFSSearch::new(self.graph, &mut self.search_stack);
                 variable_search.process_variable_pattern(
                     simple_edge,
                     repetitions,
@@ -95,7 +95,7 @@ impl<'a> SearchEngine<'a> {
             EdgePattern::VariableLengthComplex(var_complex_par) => {
                 let (fragments, repetitions) = var_complex_par.as_ref();
                 let mut variable_search =
-                    VariableLengthSearch::new(self.graph, &mut self.search_stack);
+                    VariableLengthDFSSearch::new(self.graph, &mut self.search_stack);
                 variable_search.process_complex_pattern(
                     fragments,
                     repetitions,

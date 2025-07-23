@@ -1,12 +1,14 @@
 use std::io::{self, Write};
 
+mod bfs_search_engine;
+mod dfs_search_engine;
 mod graph;
 mod input_parsing;
 mod output_parsing;
 mod query;
-mod search_engine;
 mod search_helpers;
-mod variable_length_search;
+mod variable_length_bfs_search;
+mod variable_length_dfs_search;
 
 #[cfg(test)]
 mod query_tests;
@@ -39,7 +41,7 @@ fn main() {
     }
 
     //Parse commands
-    let mut query_engine = query::QueryEngine::new(graph);
+    let query_engine = query::QueryEngine::new(graph);
 
     loop {
         let mut line: String = String::new();

@@ -1,7 +1,8 @@
+use crate::bfs_search_engine::BFSSearchEngine;
+use crate::dfs_search_engine::DFSSearchEngine;
 use crate::graph::Graph;
 use crate::input_parsing::{Command, Pattern};
 use crate::output_parsing;
-use crate::search_engine::SearchEngine;
 use crate::search_helpers::SearchConfig;
 
 pub struct QueryEngine {
@@ -14,7 +15,7 @@ impl QueryEngine {
     }
 
     /// Execute query commands
-    pub fn execute_command(&mut self, command: Command) -> String {
+    pub fn execute_command(&self, command: Command) -> String {
         match command {
             Command::GetParams => {
                 output_parsing::parse_get_params_result(self.graph.get_parameters())
@@ -44,10 +45,10 @@ impl QueryEngine {
     }
 
     /// Find all startpoints that match the given pattern
-    pub fn find_startpoints(&mut self, pattern: Pattern) -> Vec<usize> {
+    pub fn find_startpoints(&self, pattern: Pattern) -> Vec<usize> {
         let start_nodes = self.get_candidate_nodes(&pattern.start_node.0);
         let mut result = Vec::new();
-        let mut search_engine = SearchEngine::new(&self.graph);
+        let mut search_engine = DFSSearchEngine::new(&self.graph);
 
         for &start_id in &start_nodes {
             let config = SearchConfig {
@@ -66,7 +67,7 @@ impl QueryEngine {
     }
 
     /// Find all endpoints that match the given pattern
-    pub fn find_endpoints(&mut self, pattern: Pattern) -> Vec<usize> {
+    pub fn find_endpoints(&self, pattern: Pattern) -> Vec<usize> {
         let start_nodes = self.get_candidate_nodes(&pattern.start_node.0);
 
         // Handle empty pattern case
@@ -77,7 +78,7 @@ impl QueryEngine {
         let end_node_label = &pattern.pattern_fragments.last().unwrap().1.0;
         let end_nodes = self.get_candidate_nodes(end_node_label);
         let mut result = Vec::new();
-        let mut search_engine = SearchEngine::new(&self.graph);
+        let mut search_engine = DFSSearchEngine::new(&self.graph);
 
         for &end_id in &end_nodes {
             let config = SearchConfig {
@@ -95,6 +96,34 @@ impl QueryEngine {
         result
     }
 
+    /// Placeholder for pairs finding logic
+    pub fn find_pairs(&self, pattern: Pattern) -> Vec<(usize, usize, usize)> {
+        let start_nodes = self.get_candidate_nodes(&pattern.start_node.0);
+        let mut result = Vec::new();
+        let mut search_engine = BFSSearchEngine::new(&self.graph);
+
+        for &start_id in &start_nodes {
+            let config = SearchConfig {
+                pattern: &pattern,
+                reverse: false,
+                end_node_label: &None,
+            };
+
+            result.append(
+                &mut search_engine
+                    .find_all_paths(start_id, config)
+                    .iter()
+                    .map(|path| (start_id, *path.last().unwrap(), path.len() - 1))
+                    .collect::<Vec<(usize, usize, usize)>>(),
+            );
+        }
+
+        for pair in result.clone() {
+            println!("({}, {}, {}", pair.0, pair.1, pair.2);
+        }
+        result
+    }
+
     /// Get candidate nodes based on label (or all nodes if no label)
     fn get_candidate_nodes(&self, node_label: &Option<String>) -> Vec<usize> {
         match node_label.as_ref() {
@@ -107,7 +136,7 @@ impl QueryEngine {
     pub fn find_paths(&mut self, pattern: &Pattern) -> Vec<Vec<usize>> {
         let start_nodes = self.get_candidate_nodes(&pattern.start_node.0);
         let mut result = Vec::new();
-        let mut search_engine = SearchEngine::new(&self.graph);
+        let mut search_engine = DFSSearchEngine::new(&self.graph);
 
         for &start_id in &start_nodes {
             let config = SearchConfig {
@@ -122,10 +151,5 @@ impl QueryEngine {
             }
         }
         result
-    }
-
-    /// Placeholder for pairs finding logic
-    fn find_pairs(&self, _pattern: Pattern) -> Vec<(usize, usize, u32)> {
-        todo!("Implement pairs finding logic")
     }
 }
