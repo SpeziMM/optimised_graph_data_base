@@ -1,8 +1,8 @@
+use crate::bfs_search_engine::BFSSearchEngine;
+use crate::dfs_search_engine::DFSSearchEngine;
 use crate::graph::Graph;
 use crate::input_parsing::{Command, Pattern};
 use crate::output_parsing;
-use crate::dfs_search_engine::DFSSearchEngine;
-use crate::bfs_search_engine::BFSSearchEngine;
 use crate::search_helpers::SearchConfig;
 
 pub struct QueryEngine {
@@ -15,7 +15,7 @@ impl QueryEngine {
     }
 
     /// Execute query commands
-    pub fn execute_command(&mut self, command: Command) -> String {
+    pub fn execute_command(&self, command: Command) -> String {
         match command {
             Command::GetParams => {
                 output_parsing::parse_get_params_result(self.graph.get_parameters())
@@ -45,7 +45,7 @@ impl QueryEngine {
     }
 
     /// Find all startpoints that match the given pattern
-    pub fn find_startpoints(&mut self, pattern: Pattern) -> Vec<usize> {
+    pub fn find_startpoints(&self, pattern: Pattern) -> Vec<usize> {
         let start_nodes = self.get_candidate_nodes(&pattern.start_node.0);
         let mut result = Vec::new();
         let mut search_engine = DFSSearchEngine::new(&self.graph);
@@ -56,20 +56,20 @@ impl QueryEngine {
                 reverse: false,
                 end_node_label: &None,
             };
-            
+
             if !search_engine.find_path(start_id, config).is_empty() {
                 result.push(start_id);
             }
         }
-        
+
         debug_assert!(result.is_sorted());
         result
     }
 
     /// Find all endpoints that match the given pattern
-    pub fn find_endpoints(&mut self, pattern: Pattern) -> Vec<usize> {
+    pub fn find_endpoints(&self, pattern: Pattern) -> Vec<usize> {
         let start_nodes = self.get_candidate_nodes(&pattern.start_node.0);
-        
+
         // Handle empty pattern case
         if pattern.pattern_fragments.is_empty() {
             return start_nodes;
@@ -86,18 +86,18 @@ impl QueryEngine {
                 reverse: true,
                 end_node_label: &pattern.start_node.0,
             };
-            
+
             if !search_engine.find_path(end_id, config).is_empty() {
                 result.push(end_id);
             }
         }
-        
+
         debug_assert!(result.is_sorted());
         result
     }
 
     /// Placeholder for pairs finding logic
-    fn find_pairs(&self, pattern: Pattern) -> Vec<(usize, usize, usize)> {
+    pub fn find_pairs(&self, pattern: Pattern) -> Vec<(usize, usize, usize)> {
         let start_nodes = self.get_candidate_nodes(&pattern.start_node.0);
         let mut result = Vec::new();
         let mut search_engine = BFSSearchEngine::new(&self.graph);
@@ -108,11 +108,19 @@ impl QueryEngine {
                 reverse: false,
                 end_node_label: &None,
             };
-            
-            result.append(&mut search_engine.find_all_paths(start_id, config).iter().map(|path| (*path.first().unwrap(), *path.last().unwrap(), path.len())).collect::<Vec<(usize, usize, usize)>>()); 
+
+            result.append(
+                &mut search_engine
+                    .find_all_paths(start_id, config)
+                    .iter()
+                    .map(|path| (start_id, *path.last().unwrap(), path.len() - 1))
+                    .collect::<Vec<(usize, usize, usize)>>(),
+            );
         }
-        
-        debug_assert!(result.is_sorted());
+
+        for pair in result.clone() {
+            println!("({}, {}, {}", pair.0, pair.1, pair.2);
+        }
         result
     }
 
@@ -136,7 +144,7 @@ impl QueryEngine {
                 reverse: false,
                 end_node_label: &None,
             };
-            
+
             let path = search_engine.find_path(start_id, config);
             if !path.is_empty() {
                 result.push(path);

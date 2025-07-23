@@ -1,8 +1,6 @@
-use crate::graph::Edge;
 use crate::graph::Graph;
 use crate::input_parsing::{self, EdgePattern, Pattern, SimpleEdge};
 use crate::query::QueryEngine;
-
 
 #[test]
 fn test_find_paths() {
@@ -15,7 +13,6 @@ fn test_find_paths() {
     let paths = query_engine.find_paths(&pattern);
     assert!(paths.is_empty()); // Placeholder assertion
 }
-
 
 #[test]
 fn test_find_path_from_start_simple() {
@@ -258,11 +255,10 @@ fn test_find_graph_with_skip_connection() {
     assert_eq!(paths.len(), 1); // Expect a valid path
 }
 
-
 #[test]
 fn test_find_start_points_empty_pattern() {
     let graph = create_simple_graph();
-    let mut query_engine = QueryEngine::new(graph);
+    let query_engine = QueryEngine::new(graph);
     let pattern = Pattern {
         start_node: input_parsing::Node(Some("label1".to_string())),
         pattern_fragments: vec![],
@@ -275,7 +271,7 @@ fn test_find_start_points_empty_pattern() {
 #[test]
 fn test_find_start_point_variable_length_pattern() {
     let graph = create_simple_graph();
-    let mut query_engine = QueryEngine::new(graph);
+    let query_engine = QueryEngine::new(graph);
     let pattern = Pattern {
         start_node: input_parsing::Node(Some("label1".to_string())),
         pattern_fragments: vec![(
@@ -294,11 +290,10 @@ fn test_find_start_point_variable_length_pattern() {
     assert_eq!(startpoints[0], 0); // The startpoint should be the node with id 0
 }
 
-
 #[test]
 fn test_find_start_point_complex_variable_length_pattern() {
     let graph = create_simple_graph();
-    let mut query_engine = QueryEngine::new(graph);
+    let query_engine = QueryEngine::new(graph);
     let pattern = Pattern {
         start_node: input_parsing::Node(Some("label1".to_string())),
         pattern_fragments: vec![(
@@ -320,7 +315,7 @@ fn test_find_start_point_complex_variable_length_pattern() {
 #[test]
 fn test_find_start_point_complex_variable_length_pattern_2() {
     let graph = create_simple_graph();
-    let mut query_engine = QueryEngine::new(graph);
+    let query_engine = QueryEngine::new(graph);
     let pattern = Pattern {
         start_node: input_parsing::Node(Some("label1".to_string())),
         pattern_fragments: vec![(
@@ -342,7 +337,7 @@ fn test_find_start_point_complex_variable_length_pattern_2() {
 #[test]
 fn test_find_endpoints_empty_pattern() {
     let graph = create_simple_graph();
-    let mut query_engine = QueryEngine::new(graph);
+    let query_engine = QueryEngine::new(graph);
     let pattern = Pattern {
         start_node: input_parsing::Node(Some("label1".to_string())),
         pattern_fragments: vec![],
@@ -355,7 +350,7 @@ fn test_find_endpoints_empty_pattern() {
 #[test]
 fn test_find_endpoints_with_pattern() {
     let graph = create_simple_graph();
-    let mut query_engine = QueryEngine::new(graph);
+    let query_engine = QueryEngine::new(graph);
     let pattern = Pattern {
         start_node: input_parsing::Node(Some("label1".to_string())),
         pattern_fragments: vec![(
@@ -371,7 +366,7 @@ fn test_find_endpoints_with_pattern() {
 #[test]
 fn test_find_endpoints_variable_length_pattern() {
     let graph = create_simple_graph();
-    let mut query_engine = QueryEngine::new(graph);
+    let query_engine = QueryEngine::new(graph);
     let pattern = Pattern {
         start_node: input_parsing::Node(Some("label1".to_string())),
         pattern_fragments: vec![(
@@ -390,11 +385,10 @@ fn test_find_endpoints_variable_length_pattern() {
     assert_eq!(endpoints[0], 2); // The endpoint should be the last node
 }
 
-
 #[test]
 fn test_find_end_point_complex_variable_length_pattern() {
     let graph = create_simple_graph();
-    let mut query_engine = QueryEngine::new(graph);
+    let query_engine = QueryEngine::new(graph);
     let pattern = Pattern {
         start_node: input_parsing::Node(Some("label1".to_string())),
         pattern_fragments: vec![(
@@ -409,14 +403,14 @@ fn test_find_end_point_complex_variable_length_pattern() {
         )],
     };
     let endpoints = query_engine.find_endpoints(pattern);
-    assert_eq!(endpoints.len(), 1); // Expect one startpoint
-    assert_eq!(endpoints[0], 1); // The startpoint should be the node with id 1
+    assert_eq!(endpoints.len(), 1); // Expect one endpoint
+    assert_eq!(endpoints[0], 1); // The endpoint should be the node with id 1
 }
 
 #[test]
 fn test_find_end_point_complex_variable_length_pattern_2() {
     let graph = create_simple_graph();
-    let mut query_engine = QueryEngine::new(graph);
+    let query_engine = QueryEngine::new(graph);
     let pattern = Pattern {
         start_node: input_parsing::Node(Some("label1".to_string())),
         pattern_fragments: vec![(
@@ -433,6 +427,136 @@ fn test_find_end_point_complex_variable_length_pattern_2() {
     let endpoints = query_engine.find_endpoints(pattern);
     assert_eq!(endpoints.len(), 1); // Expect one endpoint
     assert_eq!(endpoints[0], 2); // The endpoint should be the node with id 2
+}
+
+#[test]
+fn test_find_pairs_simple_example() {
+    let graph = create_simple_graph();
+    let query_engine = QueryEngine::new(graph);
+    //() --> ()
+    let pattern = Pattern {
+        start_node: input_parsing::Node(None),
+        pattern_fragments: vec![(
+            EdgePattern::Simple(SimpleEdge(None)),
+            input_parsing::Node(None),
+        )],
+    };
+    let pairs = query_engine.find_pairs(pattern);
+    assert_eq!(pairs.len(), 2);
+    assert!(pairs.contains(&(0, 1, 1)));
+    assert!(pairs.contains(&(1, 2, 1)));
+
+    let pattern_without_match = Pattern {
+        start_node: input_parsing::Node(Some("invalid".to_owned())),
+        pattern_fragments: vec![(
+            EdgePattern::Simple(SimpleEdge(None)),
+            input_parsing::Node(None),
+        )],
+    };
+    let empty_pairs = query_engine.find_pairs(pattern_without_match);
+    assert!(empty_pairs.is_empty());
+}
+
+#[test]
+fn test_find_pairs_simple_pattern() {
+    let graph = create_simple_graph();
+    let query_engine = QueryEngine::new(graph);
+    let pattern = Pattern {
+        start_node: input_parsing::Node(Some("label1".to_string())),
+        pattern_fragments: vec![
+            (
+                EdgePattern::Simple(SimpleEdge(None)),
+                input_parsing::Node(None),
+            ),
+            (
+                EdgePattern::Simple(SimpleEdge(None)),
+                input_parsing::Node(None),
+            ),
+        ],
+    };
+    let pairs = query_engine.find_pairs(pattern);
+    assert_eq!(pairs.len(), 1); // Expect one pair
+    assert_eq!(pairs[0], (0, 2, 2));
+}
+
+#[test]
+fn test_find_pairs_empty_pattern() {
+    let graph = create_simple_graph();
+    let query_engine = QueryEngine::new(graph);
+    let pattern = Pattern {
+        start_node: input_parsing::Node(Some("label1".to_string())),
+        pattern_fragments: vec![],
+    };
+    let pairs = query_engine.find_pairs(pattern);
+    assert_eq!(pairs.len(), 1); // Expect one endpoint
+    assert_eq!(pairs[0], (0, 0, 0)); // The endpoint should be the start node
+}
+
+#[test]
+fn test_find_pairs_simple_variable_length_pattern() {
+    let graph = create_simple_graph();
+    let query_engine = QueryEngine::new(graph);
+    //(label1) -->{1,2} ()
+    let pattern = Pattern {
+        start_node: input_parsing::Node(Some("label1".to_string())),
+        pattern_fragments: vec![(
+            EdgePattern::VariableLengthSimple(Box::new((
+                SimpleEdge(None),
+                input_parsing::Repetions {
+                    min_count: 1,
+                    max_count: 2,
+                },
+            ))),
+            input_parsing::Node(None),
+        )],
+    };
+    let pairs = query_engine.find_pairs(pattern);
+    assert_eq!(pairs.len(), 2); // Expect two pairs
+    assert!(pairs.contains(&(0, 1, 1)));
+    assert!(pairs.contains(&(0, 2, 2)));
+}
+
+#[test]
+fn test_find_pairs_complex_variable_length_pattern() {
+    let graph = create_simple_graph();
+    let query_engine = QueryEngine::new(graph);
+    //(label1) [-"edge1"->()]{1,2} ("label2")
+    let mut pattern = Pattern {
+        start_node: input_parsing::Node(Some("label1".to_string())),
+        pattern_fragments: vec![(
+            EdgePattern::VariableLengthComplex(Box::new((
+                vec![(
+                    SimpleEdge(Some("edge1".to_owned())),
+                    input_parsing::Node(None),
+                )],
+                input_parsing::Repetions {
+                    min_count: 1,
+                    max_count: 2,
+                },
+            ))),
+            input_parsing::Node(Some("label2".to_string())),
+        )],
+    };
+    let mut pairs = query_engine.find_pairs(pattern);
+    assert_eq!(pairs.len(), 1); // Expect one pair
+    assert_eq!(pairs[0], (0, 1, 1)); // The startpoint should be the node with id 1
+
+    pattern = Pattern {
+        start_node: input_parsing::Node(Some("label1".to_string())),
+        pattern_fragments: vec![(
+            EdgePattern::VariableLengthComplex(Box::new((
+                vec![(SimpleEdge(None), input_parsing::Node(None))],
+                input_parsing::Repetions {
+                    min_count: 1,
+                    max_count: 2,
+                },
+            ))),
+            input_parsing::Node(Some("label3".to_string())),
+        )],
+    };
+    pairs = query_engine.find_pairs(pattern);
+    assert_eq!(pairs.len(), 1); // Expect two pairs
+    assert_eq!(pairs[0], (0, 2, 2));
 }
 
 // Helper function to create a simple graph with structure: A -> B -> C

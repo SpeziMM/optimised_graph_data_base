@@ -1,5 +1,5 @@
 use crate::graph::{Edge, Graph};
-use crate::input_parsing::{SimpleEdge};
+use crate::input_parsing::SimpleEdge;
 use std::collections::HashSet;
 
 #[derive(Debug, Clone)]
@@ -45,10 +45,10 @@ impl SearchState {
     pub fn extend(&self, neighbor: usize, new_pattern_step_idx: usize) -> Self {
         let mut new_path = self.path.clone();
         new_path.push(neighbor);
-        
+
         let mut new_seen = self.seen.clone();
         new_seen.insert(neighbor);
-        
+
         SearchState {
             current: neighbor,
             path: new_path,
@@ -60,7 +60,11 @@ impl SearchState {
 
 impl VariablePathState {
     pub fn new(current: usize, path: Vec<usize>, seen: HashSet<usize>) -> Self {
-        VariablePathState { current, path, seen }
+        VariablePathState {
+            current,
+            path,
+            seen,
+        }
     }
 
     pub fn from_search_state(search_state: &SearchState) -> Self {
@@ -74,10 +78,10 @@ impl VariablePathState {
     pub fn extend(&self, neighbor: usize) -> Self {
         let mut new_path = self.path.clone();
         new_path.push(neighbor);
-        
+
         let mut new_seen = self.seen.clone();
         new_seen.insert(neighbor);
-        
+
         VariablePathState::new(neighbor, new_path, new_seen)
     }
 }
@@ -114,8 +118,13 @@ impl SearchHelpers {
         simple_edge.0.as_ref().map_or(true, |l| l == &edge.label)
     }
 
-    pub fn node_matches_pattern(graph: &Graph, neighbor: usize, node_pattern: &Option<String>) -> bool {
-        node_pattern.as_ref()
+    pub fn node_matches_pattern(
+        graph: &Graph,
+        neighbor: usize,
+        node_pattern: &Option<String>,
+    ) -> bool {
+        node_pattern
+            .as_ref()
             .map_or(true, |label| graph.node_has_label(neighbor, label))
     }
 
@@ -152,10 +161,10 @@ impl SearchHelpers {
     ) -> SearchState {
         let mut new_path = base_state.path.clone();
         new_path.push(neighbor);
-        
+
         let mut new_seen = base_state.seen.clone();
         new_seen.insert(neighbor);
-        
+
         SearchState {
             current: neighbor,
             path: new_path,
@@ -181,7 +190,7 @@ impl SearchHelpers {
         } else {
             &fragments[step_idx].1.0
         };
-        
+
         (edge_pattern, node_pattern)
     }
 
@@ -190,15 +199,11 @@ impl SearchHelpers {
         fragments: &'b Vec<(SimpleEdge, crate::input_parsing::Node)>,
         reverse: bool,
     ) -> &'b Option<String> {
-        let pattern_node_idx = if reverse {
-            fragments.len() - 1
-        } else {
-            0
-        };
+        let pattern_node_idx = if reverse { fragments.len() - 1 } else { 0 };
         &fragments[pattern_node_idx].1.0
     }
 
-     /// Check if variable path can be extended
+    /// Check if variable path can be extended
     pub fn can_extend_variable_path(
         new_rep: usize,
         repetitions: &crate::input_parsing::Repetions,

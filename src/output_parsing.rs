@@ -70,7 +70,7 @@ pub fn parse_pairs_results(pairs: Vec<(usize, usize, usize)>) -> String {
 }
 
 /// Parses the elements of an array into a String.
-/// 
+///
 /// The resulting string looks like "[element0, element1, ...]"
 /// The function works for arrays with generic entries, the entries only need to implement ToString
 fn parse_array<T: ToString>(array: Vec<T>) -> String {
@@ -87,7 +87,7 @@ fn parse_array<T: ToString>(array: Vec<T>) -> String {
 }
 
 /// Parses the elements of an array of Strings into a String.
-/// 
+///
 /// This extra method's purpose is that you can save a to_string call when the elements of the array are already strings
 fn parse_array_of_strings(array: Vec<String>) -> String {
     let mut array_formated: String = "[".to_owned();
@@ -194,8 +194,8 @@ mod unit_tests {
     #[test]
     fn test_parse_pairs_results() {
         assert_eq!(
-            parse_pairs_results(vec![(0,1,2), (3,4,5)]),
-            "{\"matches\":[{\"start\":0,\"end\":1,\"distance\":2},{\"start\":3,\"end\":4,\"distance\":5}]}\n"  
+            parse_pairs_results(vec![(0, 1, 2), (3, 4, 5)]),
+            "{\"matches\":[{\"start\":0,\"end\":1,\"distance\":2},{\"start\":3,\"end\":4,\"distance\":5}]}\n"
         );
         assert_eq!(parse_pairs_results(vec![]), "{\"matches\":[]}\n")
     }

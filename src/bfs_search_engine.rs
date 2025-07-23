@@ -2,7 +2,7 @@ use std::collections::VecDeque;
 
 use crate::graph::Graph;
 use crate::input_parsing::{EdgePattern, SimpleEdge};
-use crate::search_helpers::{SearchState, SearchConfig, SearchHelpers};
+use crate::search_helpers::{SearchConfig, SearchHelpers, SearchState};
 use crate::variable_length_bfs_search::VariableLengthBFSSearch;
 
 /// Reusable depth-first search engine
@@ -40,13 +40,15 @@ impl<'a> BFSSearchEngine<'a> {
     }
 
     /// Initialize the search stack
-    fn initialize_search(&mut self, start_id: usize, pattern: &crate::input_parsing::Pattern, reverse: bool) {
+    fn initialize_search(
+        &mut self,
+        start_id: usize,
+        pattern: &crate::input_parsing::Pattern,
+        reverse: bool,
+    ) {
         self.search_queue.clear();
-        let initial_state = SearchState::create_initial(
-            start_id,
-            pattern.pattern_fragments.len(),
-            reverse,
-        );
+        let initial_state =
+            SearchState::create_initial(start_id, pattern.pattern_fragments.len(), reverse);
         self.search_queue.push_back(initial_state);
     }
 
@@ -59,7 +61,7 @@ impl<'a> BFSSearchEngine<'a> {
     ) {
         let pattern_step_idx = search_state.pattern_step_idx;
         let pattern_fragments = &config.pattern.pattern_fragments;
-        
+
         // Get the pattern information directly
         let edge_pattern = &pattern_fragments[pattern_step_idx].0;
         let node_pattern = if config.reverse {
@@ -75,17 +77,12 @@ impl<'a> BFSSearchEngine<'a> {
         // Process based on edge pattern type
         match edge_pattern {
             EdgePattern::Simple(simple_edge) => {
-                self.process_simple_pattern(
-                    simple_edge,
-                    node_pattern,
-                    search_state,
-                    config,
-                    result,
-                )
+                self.process_simple_pattern(simple_edge, node_pattern, search_state, config, result)
             }
             EdgePattern::VariableLengthSimple(var_length_par) => {
                 let (simple_edge, repetitions) = var_length_par.as_ref();
-                let mut variable_search = VariableLengthBFSSearch::new(self.graph, &mut self.search_queue);
+                let mut variable_search =
+                    VariableLengthBFSSearch::new(self.graph, &mut self.search_queue);
                 variable_search.process_variable_pattern(
                     simple_edge,
                     repetitions,
@@ -97,7 +94,8 @@ impl<'a> BFSSearchEngine<'a> {
             }
             EdgePattern::VariableLengthComplex(var_complex_par) => {
                 let (fragments, repetitions) = var_complex_par.as_ref();
-                let mut variable_search = VariableLengthBFSSearch::new(self.graph, &mut self.search_queue);
+                let mut variable_search =
+                    VariableLengthBFSSearch::new(self.graph, &mut self.search_queue);
                 variable_search.process_complex_pattern(
                     fragments,
                     repetitions,
@@ -154,11 +152,11 @@ impl<'a> BFSSearchEngine<'a> {
             new_path.extend_from_slice(&search_state.path);
             new_path.push(neighbor);
             result.push(new_path);
+            return;
         }
 
         let new_step_idx = SearchHelpers::update_pattern_step(pattern_step_idx, reverse);
         let new_state = search_state.extend(neighbor, new_step_idx);
         self.search_queue.push_back(new_state);
     }
-
 }
