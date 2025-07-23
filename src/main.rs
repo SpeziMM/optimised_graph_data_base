@@ -19,14 +19,14 @@ fn main() {
     //Parse parameters
     let mut parameter_line: String = String::new();
     stdin.read_line(&mut parameter_line).unwrap();
-    let (n, m) = input_parsing::parse_params(parameter_line);
+    let (n, m) = input_parsing::parse_params(parameter_line.as_bytes());
     let mut graph = graph::Graph::new(n, m);
 
     //Parse nodes
     for _ in 0..n {
         let mut line: String = String::new();
         stdin.read_line(&mut line).unwrap();
-        let (id, value, labels) = input_parsing::parse_add_node(line);
+        let (id, value, labels) = input_parsing::parse_add_node(line.as_bytes());
         graph.add_node(id, value, labels);
     }
 
@@ -34,7 +34,7 @@ fn main() {
     for _ in 0..n {
         let mut line: String = String::new();
         stdin.read_line(&mut line).unwrap();
-        let (id, start, end, label) = input_parsing::parse_add_edge(line);
+        let (id, start, end, label) = input_parsing::parse_add_edge(line.as_bytes());
         graph.add_edge(id, label, start, end);
     }
 
@@ -44,7 +44,7 @@ fn main() {
     loop {
         let mut line: String = String::new();
         stdin.read_line(&mut line).unwrap();
-        let command = input_parsing::parse_command(line);
+        let command = input_parsing::parse_command(line.as_bytes());
         let response = query_engine.execute_command(command);
 
         if response.is_empty() {

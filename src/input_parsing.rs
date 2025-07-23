@@ -55,118 +55,107 @@ impl Repetions {
 }
 
 /// parsing the "PARAMETERS" command, returns a tuple of (number_nodes, number_edges)
-pub fn parse_params(input: String) -> (usize, usize) {
+pub fn parse_params(input: &[u8]) -> (usize, usize) {
     // bounds of the first number (number of nodes) in the input string
     let start_nodes = 11;
-    let end_nodes = find_next_index_with_char(input.as_bytes(), start_nodes, ' ' as u8);
+    let end_nodes = find_next_index_with_char(input, start_nodes, ' ');
 
     // bounds of the second number (number of edges) in the input string
     let start_edges = end_nodes + 1;
     let end_edges = input.len() - 1;
 
-    let num_nodes = input[start_nodes..end_nodes]
-        .parse()
-        .expect("parsing error");
-    let num_edges = input[start_edges..end_edges]
-        .parse()
-        .expect("parsing error");
+    let num_nodes = parse_usize(input, start_nodes, end_nodes);
+    let num_edges = parse_usize(input, start_edges, end_edges);
 
     (num_nodes, num_edges)
 }
 
 /// parsing the "ADD NODE" command, returns a tuple of (node id, value, labels)
-pub fn parse_add_node(input: String) -> (usize, String, Vec<String>) {
+pub fn parse_add_node(input: &[u8]) -> (usize, String, Vec<String>) {
     // bounds of the id in the input string
     let start_id = 9;
-    let end_id = find_next_index_with_char(input.as_bytes(), start_id, ' ' as u8);
+    let end_id = find_next_index_with_char(input, start_id, ' ');
 
     // bounds of the value in the input string
     let start_value = end_id + 2;
-    let end_value = find_next_index_with_char(input.as_bytes(), start_value, '"' as u8);
+    let end_value = find_next_index_with_char(input, start_value, '"');
 
+    let id = parse_usize(input, start_id, end_id);
+    let value = slice_to_string(&input[start_value..end_value]);
     let mut labels = Vec::new();
 
-    let mut start_label = std::cmp::min(end_value + 2, input.len() - 1);
+    let mut start_label = end_value + 2;
 
-    loop {
-        match input[start_label..]
-            .find(' ')
-            .or_else(|| input[start_label..].find('\n'))
-        {
-            None => break,
-            Some(found_idx) => {
-                if found_idx == 0 {
-                    break;
-                }
-
-                let end_label = start_label + found_idx;
-                labels.push(input[start_label..end_label].to_string());
-                start_label = end_label + 1;
-            }
-        }
+    if start_label >= input.len() - 1 {
+        return (id, value, labels);
     }
 
-    let id = input[start_id..end_id].parse().expect("parsing error");
-    let value = input[start_value..end_value].to_string();
+    loop {
+        let end_label = std::cmp::min(
+            find_next_index_with_char(input, start_label, ' '),
+            find_next_index_with_char(input, start_label, '\n'),
+        );
+
+        if start_label == end_label {
+            break;
+        }
+
+        labels.push(slice_to_string(&input[start_label..end_label]));
+        start_label = end_label + 1;
+    }
 
     (id, value, labels)
 }
 
 /// parsing the "ADD EDGE" command, returns a tuple of (edge id, source node id, target node id, label)
-pub fn parse_add_edge(input: String) -> (usize, usize, usize, String) {
+pub fn parse_add_edge(input: &[u8]) -> (usize, usize, usize, String) {
     // bounds of the edge id in the input string
     let start_edge_id = 9;
-    let end_edge_id = find_next_index_with_char(input.as_bytes(), start_edge_id, ' ' as u8);
+    let end_edge_id = find_next_index_with_char(input, start_edge_id, ' ');
 
     // bounds of the source node id in the input string
     let start_source_id = end_edge_id + 1;
-    let end_source_id = find_next_index_with_char(input.as_bytes(), start_source_id, ' ' as u8);
+    let end_source_id = find_next_index_with_char(input, start_source_id, ' ');
 
     // bounds of the target node id in the input string
     let start_target_id = end_source_id + 1;
-    let end_target_id = find_next_index_with_char(input.as_bytes(), start_target_id, ' ' as u8);
+    let end_target_id = find_next_index_with_char(input, start_target_id, ' ');
 
     // bounds of the label in the input string
     let start_label = end_target_id + 1;
     let end_label = input.len() - 1;
 
-    let edge_id = input[start_edge_id..end_edge_id]
-        .parse()
-        .expect("parsing error");
-    let source_id = input[start_source_id..end_source_id]
-        .parse()
-        .expect("parsing error");
-    let target_id = input[start_target_id..end_target_id]
-        .parse()
-        .expect("parsing error");
-    let label = input[start_label..end_label].to_string();
+    let edge_id = parse_usize(input, start_edge_id, end_edge_id);
+    let source_id = parse_usize(input, start_source_id, end_source_id);
+    let target_id = parse_usize(input, start_target_id, end_target_id);
+    let label = slice_to_string(&input[start_label..end_label]);
 
     (edge_id, source_id, target_id, label)
 }
 
-/// returns the index of the next occurrence of the character, panics if there is no occurrence after start_idx
-fn find_next_index_with_char(string: &[u8], start_idx: usize, character: u8) -> usize {
+/// returns the index of the next occurrence of the character
+///
+/// returns input.len() if there is no occurrence after start_idx
+fn find_next_index_with_char(input: &[u8], start_idx: usize, character: char) -> usize {
     let mut result = start_idx;
-    for &c in string[start_idx..].iter() {
+    for &c in input[start_idx..].iter() {
         if c == character as u8 {
             return result;
         }
         result += 1;
     }
-    panic!("no matching char found");
+    input.len()
 }
 
 /// parse any non-setup command
-pub fn parse_command(input: String) -> Command {
-    let bytes = input.as_bytes();
-
-    if bytes[1] == 'X' as u8 {
+pub fn parse_command(input: &[u8]) -> Command {
+    if input[1] == 'X' as u8 {
         return Command::Exit;
     }
 
     // "GET" commands
-    if bytes[0] == 'G' as u8 {
-        if bytes[4] == 'P' as u8 {
+    if input[0] == 'G' as u8 {
+        if input[4] == 'P' as u8 {
             return Command::GetParams;
         }
 
@@ -174,20 +163,20 @@ pub fn parse_command(input: String) -> Command {
         let start_id = 9;
         let end_id = input.len() - 1;
 
-        let id = input[start_id..end_id].parse().expect("parsing error");
+        let id = parse_usize(input, start_id, end_id);
 
-        if bytes[4] == 'N' as u8 {
+        if input[4] == 'N' as u8 {
             return Command::GetNode(id);
         }
         return Command::GetEdge(id);
     }
 
-    if bytes[0] == 'S' as u8 {
-        Command::Startpoints(parse_pattern(bytes, 12))
-    } else if bytes[0] == 'E' as u8 {
-        Command::Endpoints(parse_pattern(bytes, 10))
+    if input[0] == 'S' as u8 {
+        Command::Startpoints(parse_pattern(input, 12))
+    } else if input[0] == 'E' as u8 {
+        Command::Endpoints(parse_pattern(input, 10))
     } else {
-        Command::Pairs(parse_pattern(bytes, 6))
+        Command::Pairs(parse_pattern(input, 6))
     }
 }
 
@@ -216,11 +205,8 @@ fn parse_node(input: &[u8], running_idx: &mut usize) -> Node {
         return Node(None);
     }
 
-    let end_label = find_next_index_with_char(input, *running_idx, ')' as u8);
-    let result = Node(Some(unsafe {
-        // SAFETY: we are only working with utf8 chars
-        String::from_utf8_unchecked(input[*running_idx + 1..end_label].to_vec())
-    }));
+    let end_label = find_next_index_with_char(input, *running_idx, ')');
+    let result = Node(Some(slice_to_string(&input[*running_idx + 1..end_label])));
     *running_idx = end_label + 1;
     result
 }
@@ -263,16 +249,14 @@ fn parse_simple_edge(input: &[u8], running_idx: &mut usize) -> SimpleEdge {
         return SimpleEdge(None);
     }
 
-    let end_label = find_next_index_with_char(input, *running_idx + 1, '-' as u8);
-    let result = SimpleEdge(Some(unsafe {
-        String::from_utf8_unchecked(input[*running_idx + 1..end_label].to_vec())
-    }));
+    let end_label = find_next_index_with_char(input, *running_idx + 1, '-');
+    let result = SimpleEdge(Some(slice_to_string(&input[*running_idx + 1..end_label])));
     *running_idx = end_label + 2;
     result
 }
 
 fn parse_repetitions(input: &[u8], running_idx: &mut usize) -> Repetions {
-    let comma_pos = find_next_index_with_char(input, *running_idx, ',' as u8);
+    let comma_pos = find_next_index_with_char(input, *running_idx, ',');
 
     let min_reps = parse_u32(input, *running_idx + 1, comma_pos);
 
@@ -283,7 +267,7 @@ fn parse_repetitions(input: &[u8], running_idx: &mut usize) -> Repetions {
             max_count: 0,
         }
     } else {
-        let end_bracket_pos = find_next_index_with_char(input, comma_pos, '}' as u8);
+        let end_bracket_pos = find_next_index_with_char(input, comma_pos, '}');
 
         let max_reps = parse_u32(input, comma_pos + 1, end_bracket_pos);
 
@@ -295,7 +279,7 @@ fn parse_repetitions(input: &[u8], running_idx: &mut usize) -> Repetions {
     }
 }
 
-/// parses a section of a u8 slice to a number
+/// parses a section of a u8 slice to a u32 number
 ///
 /// the section is [from, to)
 ///
@@ -313,15 +297,42 @@ fn parse_u32(input: &[u8], from: usize, to: usize) -> u32 {
     result
 }
 
+/// parses a section of a u8 slice to a usize number
+///
+/// the section is [from, to)
+///
+/// the u8s are interpreted as utf8 chars
+///
+/// does not check whether the chars represent numbers
+fn parse_usize(input: &[u8], from: usize, to: usize) -> usize {
+    let mut result = 0;
+    let mut idx = from;
+
+    while idx < to {
+        result = result * 10 + input[idx] as usize - 48;
+        idx += 1;
+    }
+    result
+}
+
+/// create an owned String from a u8 slice
+fn slice_to_string(slice: &[u8]) -> String {
+    unsafe {
+        // SAFETY: we are only working with utf8 chars
+        str::from_utf8_unchecked(slice)
+    }
+    .to_owned()
+}
+
 #[cfg(test)]
 mod unit_tests {
     use super::*;
 
     #[test]
     fn test_parse_params() {
-        assert_eq!(parse_params("PARAMETERS 2 5\n".to_string()), (2, 5));
+        assert_eq!(parse_params("PARAMETERS 2 5\n".as_bytes()), (2, 5));
         assert_eq!(
-            parse_params("PARAMETERS 15 38294\n".to_string()),
+            parse_params("PARAMETERS 15 38294\n".as_bytes()),
             (15, 38294)
         );
     }
@@ -329,19 +340,19 @@ mod unit_tests {
     #[test]
     fn test_parse_add_node() {
         assert_eq!(
-            parse_add_node("ADD NODE 0 \"value\"\n".to_string()),
+            parse_add_node("ADD NODE 0 \"value\"\n".as_bytes()),
             (0, "value".to_string(), Vec::new())
         );
         assert_eq!(
-            parse_add_node("ADD NODE 0 \"value\" \n".to_string()),
+            parse_add_node("ADD NODE 0 \"value\" \n".as_bytes()),
             (0, "value".to_string(), Vec::new())
         );
         assert_eq!(
-            parse_add_node("ADD NODE 0 \"value\" label\n".to_string()),
+            parse_add_node("ADD NODE 0 \"value\" label\n".as_bytes()),
             (0, "value".to_string(), vec!["label".to_string()])
         );
         assert_eq!(
-            parse_add_node("ADD NODE 2737935 \"b\" a b c label5 82\n".to_string()),
+            parse_add_node("ADD NODE 2737935 \"b\" a b c label5 82\n".as_bytes()),
             (
                 2737935,
                 "b".to_string(),
@@ -359,13 +370,11 @@ mod unit_tests {
     #[test]
     fn test_parse_add_edge() {
         assert_eq!(
-            parse_add_edge("ADD EDGE 0 1 2 abcd\n".to_string()),
+            parse_add_edge("ADD EDGE 0 1 2 abcd\n".as_bytes()),
             (0, 1, 2, "abcd".to_string())
         );
         assert_eq!(
-            parse_add_edge(
-                "ADD EDGE 34785 2349085 9283745 hwuefihu83945uzhtwserodf8\n".to_string()
-            ),
+            parse_add_edge("ADD EDGE 34785 2349085 9283745 hwuefihu83945uzhtwserodf8\n".as_bytes()),
             (
                 34785,
                 2349085,
@@ -377,25 +386,25 @@ mod unit_tests {
 
     #[test]
     fn test_parse_command_simple() {
-        assert_eq!(parse_command("EXIT\n".to_string()), Command::Exit);
+        assert_eq!(parse_command("EXIT\n".as_bytes()), Command::Exit);
         assert_eq!(
-            parse_command("GET PARAMETERS\n".to_string()),
+            parse_command("GET PARAMETERS\n".as_bytes()),
             Command::GetParams
         );
         assert_eq!(
-            parse_command("GET NODE 0\n".to_string()),
+            parse_command("GET NODE 0\n".as_bytes()),
             Command::GetNode(0)
         );
         assert_eq!(
-            parse_command("GET NODE 7894392\n".to_string()),
+            parse_command("GET NODE 7894392\n".as_bytes()),
             Command::GetNode(7894392)
         );
         assert_eq!(
-            parse_command("GET EDGE 1\n".to_string()),
+            parse_command("GET EDGE 1\n".as_bytes()),
             Command::GetEdge(1)
         );
         assert_eq!(
-            parse_command("GET EDGE 89123743\n".to_string()),
+            parse_command("GET EDGE 89123743\n".as_bytes()),
             Command::GetEdge(89123743)
         );
     }
@@ -403,14 +412,14 @@ mod unit_tests {
     #[test]
     fn test_parse_command_with_pattern() {
         assert_eq!(
-            parse_command("PAIRS ()-->()\n".to_string()),
+            parse_command("PAIRS ()-->()\n".as_bytes()),
             Command::Pairs(Pattern {
                 start_node: Node(None),
                 pattern_fragments: vec![(EdgePattern::Simple(SimpleEdge(None)), Node(None))]
             })
         );
         assert_eq!(
-            parse_command("ENDPOINTS (Start)-EDGE->(Finish)".to_string()),
+            parse_command("ENDPOINTS (Start)-EDGE->(Finish)".as_bytes()),
             Command::Endpoints(Pattern {
                 start_node: Node(Some("Start".to_string())),
                 pattern_fragments: vec![(
@@ -420,7 +429,7 @@ mod unit_tests {
             })
         );
         assert_eq!(
-            parse_command("STARTPOINTS (Attraction)-->{1,2}()-LOCATED_IN->(Country)".to_string()),
+            parse_command("STARTPOINTS (Attraction)-->{1,2}()-LOCATED_IN->(Country)".as_bytes()),
             Command::Startpoints(Pattern {
                 start_node: Node(Some("Attraction".to_string())),
                 pattern_fragments: vec![
@@ -442,7 +451,7 @@ mod unit_tests {
             })
         );
         assert_eq!(
-            parse_command("PAIRS (Links)[-NACHBAR->()-->(Mitte)]{1,-}(Rechts)".to_string()),
+            parse_command("PAIRS (Links)[-NACHBAR->()-->(Mitte)]{1,-}(Rechts)".as_bytes()),
             Command::Pairs(Pattern {
                 start_node: Node(Some("Links".to_string())),
                 pattern_fragments: vec![(
