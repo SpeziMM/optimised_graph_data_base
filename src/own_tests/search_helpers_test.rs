@@ -1,6 +1,6 @@
 use crate::graph::{Edge, Graph};
+use crate::helpers::search_helpers::SearchHelpers;
 use crate::input_parsing::{Node, SimpleEdge};
-use crate::search_helpers::SearchHelpers;
 
 #[test]
 fn test_simple_edge_matches_pattern() {

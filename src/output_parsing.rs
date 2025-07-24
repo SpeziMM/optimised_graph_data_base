@@ -52,7 +52,7 @@ pub fn parse_endpoints_results(endpoints: Vec<usize>) -> String {
 }
 
 /// Parses the results of a pairs query
-pub fn parse_pairs_results(pairs: Vec<(usize, usize, u32)>) -> String {
+pub fn parse_pairs_results(pairs: Vec<(usize, usize, usize)>) -> String {
     let pairs_formatted = parse_array_of_strings(
         pairs
             .iter()
