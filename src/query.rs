@@ -1,9 +1,9 @@
 use crate::bfs_search_engine::BFSSearchEngine;
 use crate::dfs_search_engine::DFSSearchEngine;
 use crate::graph::Graph;
+use crate::helpers::search_helpers::SearchConfig;
 use crate::input_parsing::{Command, Pattern};
 use crate::output_parsing;
-use crate::search_helpers::SearchConfig;
 
 pub struct QueryEngine {
     graph: Graph,

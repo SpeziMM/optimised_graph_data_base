@@ -1,6 +1,6 @@
 use crate::graph::Graph;
+use crate::helpers::search_helpers::{SearchConfig, SearchHelpers, SearchState};
 use crate::input_parsing::{EdgePattern, SimpleEdge};
-use crate::search_helpers::{SearchConfig, SearchHelpers, SearchState};
 use crate::variable_length_dfs_search::VariableLengthDFSSearch;
 
 /// Reusable depth-first search engine

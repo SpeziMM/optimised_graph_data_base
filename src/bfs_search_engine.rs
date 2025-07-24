@@ -1,8 +1,8 @@
 use std::collections::VecDeque;
 
 use crate::graph::Graph;
+use crate::helpers::search_helpers::{SearchConfig, SearchHelpers, SearchState};
 use crate::input_parsing::{EdgePattern, SimpleEdge};
-use crate::search_helpers::{SearchConfig, SearchHelpers, SearchState};
 use crate::variable_length_bfs_search::VariableLengthBFSSearch;
 
 /// Reusable depth-first search engine

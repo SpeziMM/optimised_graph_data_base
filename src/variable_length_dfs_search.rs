@@ -1,6 +1,7 @@
 use crate::graph::Graph;
+use crate::helpers::search_helpers::{SearchConfig, SearchHelpers, SearchState, VariablePathState};
+use crate::helpers::variable_search_helpers::VariableSearchHelpers;
 use crate::input_parsing::SimpleEdge;
-use crate::search_helpers::{SearchConfig, SearchHelpers, SearchState, VariablePathState};
 
 /// Variable length pattern processing functionality
 pub struct VariableLengthDFSSearch<'a> {
@@ -78,7 +79,12 @@ impl<'a> VariableLengthDFSSearch<'a> {
                     return true;
                 }
 
-                self.try_extend_variable_path(path_state, neighbor, repetitions, variable_stack);
+                self.try_extend_path(
+                    path_state.path.len(),
+                    repetitions,
+                    || path_state.extend(neighbor),
+                    variable_stack,
+                );
             }
         }
         false
@@ -97,6 +103,47 @@ impl<'a> VariableLengthDFSSearch<'a> {
     }
 
     /// Try to complete the variable pattern with the current neighbor
+    fn try_complete_pattern(
+        &mut self,
+        current_state: &SearchState,
+        neighbor: usize,
+        current_reps: usize,
+        node_pattern: &Option<String>,
+        repetitions: &crate::input_parsing::Repetions,
+        search_state_pattern_idx: usize,
+        config: &SearchConfig,
+        result: &mut Vec<usize>,
+    ) -> bool {
+        // Use common validation
+        if !VariableSearchHelpers::validate_pattern_completion(
+            self.graph,
+            neighbor,
+            current_reps,
+            node_pattern,
+            repetitions,
+        ) {
+            return false;
+        }
+
+        // If this is the final pattern step, complete the search
+        if VariableSearchHelpers::is_final_pattern_step(search_state_pattern_idx, config) {
+            let completed_path =
+                VariableSearchHelpers::create_completed_path(&current_state.path, neighbor);
+            result.extend_from_slice(&completed_path);
+            return true;
+        } else {
+            // Add to main search stack for next pattern step
+            self.add_to_main_search_stack(
+                current_state,
+                neighbor,
+                search_state_pattern_idx,
+                config,
+            );
+            return false;
+        }
+    }
+
+    /// Try to complete the variable pattern with the current neighbor (simple version)
     fn try_complete_variable_pattern(
         &mut self,
         path_state: &VariablePathState,
@@ -107,57 +154,36 @@ impl<'a> VariableLengthDFSSearch<'a> {
         config: &SearchConfig,
         result: &mut Vec<usize>,
     ) -> bool {
-        if !SearchHelpers::node_matches_pattern(self.graph, neighbor, node_pattern) {
-            return false;
-        }
+        let tmp_search_state = SearchState {
+            current: path_state.current,
+            path: path_state.path.clone(),
+            seen: path_state.seen.clone(),
+            pattern_step_idx: search_state_pattern_idx,
+        };
 
-        let current_reps = path_state.path.len();
-        if current_reps < repetitions.min_count as usize {
-            return false;
-        }
-
-        if self.is_final_pattern_step(search_state_pattern_idx, config) {
-            result.extend_from_slice(&path_state.path);
-            result.push(neighbor);
-            return true;
-        } else {
-            let tmp_search_state = SearchState {
-                current: path_state.current,
-                path: path_state.path.clone(),
-                seen: path_state.seen.clone(),
-                pattern_step_idx: search_state_pattern_idx,
-            };
-            self.add_to_main_search_stack(
-                &tmp_search_state,
-                neighbor,
-                search_state_pattern_idx,
-                config,
-            );
-            return false;
-        }
+        self.try_complete_pattern(
+            &tmp_search_state,
+            neighbor,
+            path_state.path.len(),
+            node_pattern,
+            repetitions,
+            search_state_pattern_idx,
+            config,
+            result,
+        )
     }
 
-    /// Check if this is the final pattern step
-    fn is_final_pattern_step(
+    /// Try to extend path if within bounds (unified extension method)
+    fn try_extend_path<T>(
         &self,
-        search_state_pattern_idx: usize,
-        config: &SearchConfig,
-    ) -> bool {
-        let pattern_length = config.pattern.pattern_fragments.len();
-        SearchHelpers::is_pattern_complete(search_state_pattern_idx, pattern_length, config.reverse)
-    }
-
-    /// Try to extend the variable path if within bounds
-    fn try_extend_variable_path(
-        &self,
-        path_state: &VariablePathState,
-        neighbor: usize,
+        current_len: usize,
         repetitions: &crate::input_parsing::Repetions,
-        variable_stack: &mut Vec<VariablePathState>,
+        state_creator: impl FnOnce() -> T,
+        stack: &mut Vec<T>,
     ) {
-        if SearchHelpers::can_extend_variable_path(path_state.path.len(), repetitions) {
-            let extended_state = path_state.extend(neighbor);
-            variable_stack.push(extended_state);
+        if VariableSearchHelpers::should_extend_path(current_len, repetitions) {
+            let extended_state = state_creator();
+            stack.push(extended_state);
         }
     }
 
@@ -266,21 +292,22 @@ impl<'a> VariableLengthDFSSearch<'a> {
         result: &mut Vec<usize>,
         variable_stack: &mut Vec<(SearchState, usize)>,
     ) -> bool {
-        let (new_rep, new_pattern_step_idx) = self.calculate_complex_step_progression(
-            reps,
-            is_last_step,
-            variable_search_state.pattern_step_idx,
-            fragments.len(),
-            config.reverse,
-        );
+        let (new_rep, new_pattern_step_idx) =
+            VariableSearchHelpers::calculate_complex_step_progression(
+                reps,
+                is_last_step,
+                variable_search_state.pattern_step_idx,
+                fragments.len(),
+                config.reverse,
+            );
 
         if is_last_step {
-            if self.try_complete_complex_repetition(
+            if self.try_complete_pattern(
                 variable_search_state,
                 neighbor,
                 new_rep,
-                repetitions,
                 node_pattern,
+                repetitions,
                 search_state_pattern_idx,
                 config,
                 result,
@@ -289,68 +316,21 @@ impl<'a> VariableLengthDFSSearch<'a> {
             }
         }
 
-        self.try_extend_complex_path(
-            variable_search_state,
-            neighbor,
+        self.try_extend_path(
             new_rep,
-            new_pattern_step_idx,
             repetitions,
+            || {
+                let new_search_state = VariableSearchHelpers::create_extended_search_state(
+                    variable_search_state,
+                    neighbor,
+                    new_pattern_step_idx,
+                );
+                (new_search_state, new_rep)
+            },
             variable_stack,
         );
 
         false
-    }
-
-    /// Calculate step progression for complex patterns
-    fn calculate_complex_step_progression(
-        &self,
-        current_reps: usize,
-        is_last_step: bool,
-        current_step_idx: usize,
-        fragments_len: usize,
-        reverse: bool,
-    ) -> (usize, usize) {
-        if is_last_step {
-            let new_rep = current_reps + 1;
-            let reset_step_idx = if reverse { fragments_len - 1 } else { 0 };
-            (new_rep, reset_step_idx)
-        } else {
-            let new_step_idx = SearchHelpers::update_pattern_step(current_step_idx, reverse);
-            (current_reps, new_step_idx)
-        }
-    }
-
-    /// Try to complete complex repetition
-    fn try_complete_complex_repetition(
-        &mut self,
-        variable_search_state: &SearchState,
-        neighbor: usize,
-        new_rep: usize,
-        repetitions: &crate::input_parsing::Repetions,
-        node_pattern: &Option<String>,
-        search_state_pattern_idx: usize,
-        config: &SearchConfig,
-        result: &mut Vec<usize>,
-    ) -> bool {
-        if new_rep < repetitions.min_count as usize
-            || !SearchHelpers::node_matches_pattern(self.graph, neighbor, node_pattern)
-        {
-            return false;
-        }
-
-        if self.is_final_pattern_step(search_state_pattern_idx, config) {
-            result.extend_from_slice(&variable_search_state.path);
-            result.push(neighbor);
-            true
-        } else {
-            self.add_to_main_search_stack(
-                variable_search_state,
-                neighbor,
-                search_state_pattern_idx,
-                config,
-            );
-            false
-        }
     }
 
     /// Add complex pattern result to main search stack
@@ -364,33 +344,13 @@ impl<'a> VariableLengthDFSSearch<'a> {
         let next_overall_step =
             SearchHelpers::update_pattern_step(original_search_pattern_idx, config.reverse);
 
-        let new_state = SearchHelpers::create_extended_search_state(
+        let new_state = VariableSearchHelpers::create_extended_search_state(
             variable_search_state,
             neighbor,
             next_overall_step,
         );
 
         self.search_stack.push(new_state);
-    }
-
-    /// Try to extend complex pattern path
-    fn try_extend_complex_path(
-        &self,
-        variable_search_state: &SearchState,
-        neighbor: usize,
-        new_rep: usize,
-        new_pattern_step_idx: usize,
-        repetitions: &crate::input_parsing::Repetions,
-        variable_stack: &mut Vec<(SearchState, usize)>,
-    ) {
-        if SearchHelpers::can_extend_variable_path(new_rep, repetitions) {
-            let new_search_state = SearchHelpers::create_extended_search_state(
-                variable_search_state,
-                neighbor,
-                new_pattern_step_idx,
-            );
-            variable_stack.push((new_search_state, new_rep));
-        }
     }
 
     /// Get neighbors for complex pattern processing
@@ -404,7 +364,7 @@ impl<'a> VariableLengthDFSSearch<'a> {
         let step_idx = variable_search_state.pattern_step_idx;
         let is_last_step = SearchHelpers::is_pattern_complete(step_idx, fragments.len(), reverse);
 
-        let (edge_pattern, node_pattern) = SearchHelpers::get_current_step_patterns(
+        let (edge_pattern, node_pattern) = VariableSearchHelpers::get_current_step_patterns(
             fragments,
             step_idx,
             end_node_pattern,
@@ -443,7 +403,7 @@ impl<'a> VariableLengthDFSSearch<'a> {
         fragments: &Vec<(SimpleEdge, crate::input_parsing::Node)>,
         reverse: bool,
     ) {
-        let first_node_pattern = SearchHelpers::get_first_node_pattern(fragments, reverse);
+        let first_node_pattern = VariableSearchHelpers::get_first_node_pattern(fragments, reverse);
         let extra_neighbors = SearchHelpers::find_matching_neighbors(
             self.graph,
             variable_search_state,
