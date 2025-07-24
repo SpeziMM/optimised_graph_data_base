@@ -117,10 +117,6 @@ impl QueryEngine {
                     .collect::<Vec<(usize, usize, usize)>>(),
             );
         }
-
-        for pair in result.clone() {
-            println!("({}, {}, {}", pair.0, pair.1, pair.2);
-        }
         result
     }
 
