@@ -189,24 +189,29 @@ fn parse_pattern(input: &[u8], start_idx: usize) -> Pattern {
     };
 
     while running_idx < input.len() - 1 {
-        pattern.pattern_fragments.push((
-            parse_edge_pattern(input, &mut running_idx),
-            parse_node(input, &mut running_idx),
-        ));
+        skip_whitespaces(input, &mut running_idx);
+        let edge_pattern = parse_edge_pattern(input, &mut running_idx);
+        skip_whitespaces(input, &mut running_idx);
+        let node = parse_node(input, &mut running_idx);
+
+        pattern.pattern_fragments.push((edge_pattern, node));
     }
 
     pattern
 }
 
 fn parse_node(input: &[u8], running_idx: &mut usize) -> Node {
+    *running_idx += 1;
+    skip_whitespaces(input, running_idx);
+
     // node without a label
-    if input[*running_idx + 1] == ')' as u8 {
-        *running_idx += 2;
+    if input[*running_idx] == ')' as u8 {
+        *running_idx += 1;
         return Node(None);
     }
 
     let end_label = find_next_index_with_char(input, *running_idx, ')');
-    let result = Node(Some(slice_to_string(&input[*running_idx + 1..end_label])));
+    let result = Node(Some(slice_to_string(&input[*running_idx..end_label])));
     *running_idx = end_label + 1;
     result
 }
@@ -243,14 +248,17 @@ fn parse_edge_pattern(input: &[u8], running_idx: &mut usize) -> EdgePattern {
 }
 
 fn parse_simple_edge(input: &[u8], running_idx: &mut usize) -> SimpleEdge {
+    *running_idx += 1;
+    skip_whitespaces(input, running_idx);
+
     // no label
-    if input[*running_idx + 1] == '-' as u8 {
-        *running_idx += 3;
+    if input[*running_idx] == '-' as u8 {
+        *running_idx += 2;
         return SimpleEdge(None);
     }
 
-    let end_label = find_next_index_with_char(input, *running_idx + 1, '-');
-    let result = SimpleEdge(Some(slice_to_string(&input[*running_idx + 1..end_label])));
+    let end_label = find_next_index_with_char(input, *running_idx, '-');
+    let result = SimpleEdge(Some(slice_to_string(&input[*running_idx..end_label])));
     *running_idx = end_label + 2;
     result
 }
@@ -322,6 +330,12 @@ fn slice_to_string(slice: &[u8]) -> String {
         str::from_utf8_unchecked(slice)
     }
     .to_owned()
+}
+
+fn skip_whitespaces(input: &[u8], running_idx: &mut usize) {
+    while input[*running_idx] == ' ' as u8 {
+        *running_idx += 1;
+    }
 }
 
 #[cfg(test)]
