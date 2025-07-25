@@ -37,17 +37,13 @@ impl<'a> VariableLengthBFSSearch<'a> {
         while let Some((path_state, reps)) = variable_queue.pop_front() {
             let could_complete_pattern = reps >= repetitions.min_count as usize;
 
-            let seen = if reps > repetitions.min_count as usize {
-                &global_seen
-            } else {
-                &path_state.seen
-            };
+         
 
             let neighbors = {
                 VariableSearchHelpers::find_variable_neighbors(
                     self.graph,
                     path_state.current,
-                    seen, 
+                    &path_state.seen, 
                     edge_pattern,
                     config.reverse,
                 )
