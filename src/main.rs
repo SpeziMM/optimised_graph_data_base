@@ -1,4 +1,4 @@
-use std::io::{self, Write};
+use std::{io::{self, Write}};
 
 mod bfs_search_engine;
 mod dfs_search_engine;
@@ -59,5 +59,6 @@ fn main() {
         }
 
         let _ = stdout.write(response.as_bytes());
+        let _ = stdout.flush();
     }
 }
