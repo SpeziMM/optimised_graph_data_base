@@ -38,7 +38,7 @@ fn main() {
     }
 
     //Parse edges
-    for _ in 0..n {
+    for _ in 0..m {
         let mut line: String = String::new();
         stdin.read_line(&mut line).unwrap();
         let (id, start, end, label) = input_parsing::parse_add_edge(line.as_bytes());
