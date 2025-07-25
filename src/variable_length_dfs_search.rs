@@ -28,18 +28,29 @@ impl<'a> VariableLengthDFSSearch<'a> {
         result: &mut Vec<usize>,
     ) -> bool {
         let mut variable_stack: Vec<(VariablePathState, usize)> = Vec::new();
-        variable_stack.push((VariablePathState::from_search_state(search_state), 1));
+        let mut global_seen: std::collections::HashSet<usize> = std::collections::HashSet::new();
+        
+        // Initialize with the starting state
+        let initial_state = VariablePathState::from_search_state(search_state);
+        global_seen.insert(initial_state.current);
+        variable_stack.push((initial_state, 1));
 
         while let Some((path_state, reps)) = variable_stack.pop() {
             let could_complete_pattern = reps >= repetitions.min_count as usize;
 
-            for neighbor in VariableSearchHelpers::find_variable_neighbors(
-                self.graph,
-                path_state.current,
-                &path_state.seen,
-                edge_pattern,
-                config.reverse,
-            ) {
+            let neighbors = {
+                VariableSearchHelpers::find_variable_neighbors(
+                    self.graph,
+                    path_state.current,
+                    &global_seen,
+                    edge_pattern,
+                    config.reverse,
+                )
+            };
+
+            let mut new_states_to_add = Vec::new();
+
+            for neighbor in neighbors {
                 if could_complete_pattern
                     && SearchHelpers::node_matches_pattern(self.graph, neighbor, end_node_label)
                 {
@@ -67,6 +78,11 @@ impl<'a> VariableLengthDFSSearch<'a> {
                 let new_rep = reps + 1; // Increment reps
 
                 let new_path_state = path_state.extend(neighbor);
+                new_states_to_add.push((new_path_state, new_rep, neighbor));
+            }
+
+            for (new_path_state, new_rep, neighbor) in new_states_to_add {
+                global_seen.insert(neighbor);
                 variable_stack.push((new_path_state, new_rep));
             }
         }
@@ -112,14 +128,16 @@ impl<'a> VariableLengthDFSSearch<'a> {
         result: &mut Vec<usize>,
     ) -> bool {
         let mut variable_stack = Vec::new();
+        // Track (node_id, pattern_step_idx) pairs to prevent infinite loops
+        // across repetitions while allowing revisits in different pattern steps
+        let mut pattern_step_seen: std::collections::HashSet<(usize, usize)> = std::collections::HashSet::new();
+        
         let initial_state =
             VariableSearchHelpers::create_initial_complex_state(search_state, fragments, config.reverse);
+        pattern_step_seen.insert((initial_state.current, initial_state.pattern_step_idx));
         variable_stack.push((initial_state, 0)); // (state, repetition_count)
 
         while let Some((current_state, reps)) = variable_stack.pop() {
-            if current_state.current == 1 {
-                debug_assert!(!current_state.path.is_empty());
-            }
             let pattern_params = VariableSearchHelpers::get_complex_pattern_params(
                 &current_state,
                 fragments,
@@ -128,16 +146,26 @@ impl<'a> VariableLengthDFSSearch<'a> {
                 config,
             );
 
-         
-    
+            // Find neighbors but filter out those already seen at this pattern step
+            let neighbors = {
+                VariableSearchHelpers::find_variable_neighbors(
+                    self.graph,
+                    current_state.current,
+                    &current_state.seen, // Keep path-local seen for immediate cycle detection
+                    pattern_params.edge_pattern,
+                    config.reverse,
+                )
+            };
 
-            for neighbor in VariableSearchHelpers::find_variable_neighbors(
-                self.graph,
-                current_state.current,
-                &current_state.seen,
-                pattern_params.edge_pattern,
-                config.reverse,
-            ) {
+            let mut new_states_to_add = Vec::new();
+
+            for neighbor in neighbors {
+                // Check if this (node, pattern_step) combination has been seen before
+                let neighbor_pattern_key = (neighbor, pattern_params.new_pattern_step_idx);
+                if pattern_step_seen.contains(&neighbor_pattern_key) {
+                    continue; // Skip nodes we've already explored at this pattern step
+                }
+
                 if pattern_params.could_complete_pattern
                     && SearchHelpers::node_matches_pattern(self.graph, neighbor, end_node_pattern)
                 {
@@ -160,14 +188,18 @@ impl<'a> VariableLengthDFSSearch<'a> {
                 // normal neighbor processing add new new neigbor with new rep
                 if SearchHelpers::node_matches_pattern(self.graph, neighbor, pattern_params.node_pattern) {
                     let new_state = current_state.extend(neighbor, pattern_params.new_pattern_step_idx);
-                    variable_stack.push((new_state, pattern_params.new_rep));
+                    new_states_to_add.push((new_state, pattern_params.new_rep, neighbor_pattern_key));
                 }
+            }
+
+            // Add new states and mark pattern step combinations as seen
+            for (new_state, new_rep, pattern_key) in new_states_to_add {
+                pattern_step_seen.insert(pattern_key);
+                variable_stack.push((new_state, new_rep));
             }
         }
         false
     }
-
-  
 
     /// Add complex pattern result to main search stack
     fn add_to_main_search_stack(
