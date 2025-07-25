@@ -38,11 +38,17 @@ impl<'a> VariableLengthBFSSearch<'a> {
         while let Some((path_state, reps)) = variable_queue.pop_front() {
             let could_complete_pattern = reps >= repetitions.min_count as usize;
 
+            let seen = if reps > repetitions.min_count as usize {
+                &global_seen
+            } else {
+                &path_state.seen
+            };
+
             let neighbors = {
                 VariableSearchHelpers::find_variable_neighbors(
                     self.graph,
                     path_state.current,
-                    &global_seen, 
+                    seen, 
                     edge_pattern,
                     config.reverse,
                 )
@@ -147,9 +153,9 @@ impl<'a> VariableLengthBFSSearch<'a> {
             let mut new_states_to_add = Vec::new();
 
             for neighbor in neighbors {
-                // Check if this (node, pattern_step) combination has been seen before
+                // Check if this (node, pattern_step) combination has been seen before, only if path already has repetitions
                 let neighbor_pattern_key = (neighbor, pattern_params.new_pattern_step_idx);
-                if pattern_step_seen.contains(&neighbor_pattern_key) {
+                if reps > repetitions.min_count as usize && pattern_step_seen.contains(&neighbor_pattern_key) {
                     continue; // Skip nodes we've already explored at this pattern step
                 }
 

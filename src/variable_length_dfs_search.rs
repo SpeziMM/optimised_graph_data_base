@@ -29,6 +29,8 @@ impl<'a> VariableLengthDFSSearch<'a> {
     ) -> bool {
         let mut variable_stack: Vec<(VariablePathState, usize)> = Vec::new();
         let mut global_seen: std::collections::HashSet<usize> = std::collections::HashSet::new();
+
+        
         
         // Initialize with the starting state
         let initial_state = VariablePathState::from_search_state(search_state);
@@ -37,12 +39,16 @@ impl<'a> VariableLengthDFSSearch<'a> {
 
         while let Some((path_state, reps)) = variable_stack.pop() {
             let could_complete_pattern = reps >= repetitions.min_count as usize;
-
+            let seen = if reps > repetitions.min_count as usize {
+                &global_seen
+            } else {
+                &path_state.seen
+            };
             let neighbors = {
                 VariableSearchHelpers::find_variable_neighbors(
                     self.graph,
                     path_state.current,
-                    &global_seen,
+                    seen, 
                     edge_pattern,
                     config.reverse,
                 )
@@ -151,7 +157,7 @@ impl<'a> VariableLengthDFSSearch<'a> {
                 VariableSearchHelpers::find_variable_neighbors(
                     self.graph,
                     current_state.current,
-                    &current_state.seen, // Keep path-local seen for immediate cycle detection
+                    &current_state.seen, 
                     pattern_params.edge_pattern,
                     config.reverse,
                 )
@@ -160,9 +166,9 @@ impl<'a> VariableLengthDFSSearch<'a> {
             let mut new_states_to_add = Vec::new();
 
             for neighbor in neighbors {
-                // Check if this (node, pattern_step) combination has been seen before
+           
                 let neighbor_pattern_key = (neighbor, pattern_params.new_pattern_step_idx);
-                if pattern_step_seen.contains(&neighbor_pattern_key) {
+                if reps > repetitions.min_count as usize && pattern_step_seen.contains(&neighbor_pattern_key) {
                     continue; // Skip nodes we've already explored at this pattern step
                 }
 
