@@ -31,7 +31,8 @@ impl<'a> VariableLengthDFSSearch<'a> {
 
         // Initialize with the starting state
         let initial_state = VariablePathState::from_search_state(search_state);
-        let mut global_seen: std::collections::HashSet<usize> = initial_state.seen.clone();
+        let mut global_seen: std::collections::HashSet<usize> = std::collections::HashSet::new();
+        global_seen.insert(initial_state.current);
 
         variable_stack.push((initial_state, 1));
 

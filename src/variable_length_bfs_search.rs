@@ -30,15 +30,11 @@ impl<'a> VariableLengthBFSSearch<'a> {
         let mut variable_queue: VecDeque<(VariablePathState, usize)> = VecDeque::new();
         // Initialize with the starting state
         let initial_state = VariablePathState::from_search_state(search_state);
-        let mut global_seen: std::collections::HashSet<usize> = initial_state.seen.clone();
-
         variable_queue.push_back((initial_state, 1));
 
         while let Some((path_state, reps)) = variable_queue.pop_front() {
             let could_complete_pattern = reps >= repetitions.min_count as usize;
-
          
-
             let neighbors = {
                 VariableSearchHelpers::find_variable_neighbors(
                     self.graph,
@@ -49,7 +45,7 @@ impl<'a> VariableLengthBFSSearch<'a> {
                 )
             };
 
-            let mut new_states_to_add = Vec::new();
+            let mut new_states_to_add: Vec<(VariablePathState, usize)> = Vec::new();
 
             for neighbor in neighbors {
                 if could_complete_pattern
@@ -77,11 +73,10 @@ impl<'a> VariableLengthBFSSearch<'a> {
                 let new_rep = reps + 1; // Increment reps
 
                 let new_path_state = path_state.extend(neighbor);
-                new_states_to_add.push((new_path_state, new_rep, neighbor));
+                new_states_to_add.push((new_path_state, new_rep));
             }
 
-            for (new_path_state, new_rep, neighbor) in new_states_to_add {
-                global_seen.insert(neighbor);
+            for (new_path_state, new_rep) in new_states_to_add {
                 variable_queue.push_back((new_path_state, new_rep));
             }
         }
