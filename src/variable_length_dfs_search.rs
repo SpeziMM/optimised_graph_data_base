@@ -31,9 +31,7 @@ impl<'a> VariableLengthDFSSearch<'a> {
 
         // Initialize with the starting state
         let initial_state = VariablePathState::from_search_state(search_state);
-        let mut global_seen: std::collections::HashSet<usize> = std::collections::HashSet::new();
-        global_seen.insert(initial_state.current);
-
+        let mut global_seen: std::collections::HashSet<usize> = initial_state.seen.clone();
         variable_stack.push((initial_state, 1));
 
         while let Some((path_state, reps)) = variable_stack.pop() {
@@ -133,13 +131,9 @@ impl<'a> VariableLengthDFSSearch<'a> {
         result: &mut Vec<usize>,
     ) -> bool {
         let mut variable_stack = Vec::new();
-        // Track (node_id, pattern_step_idx) pairs to prevent infinite loops
-        // across repetitions while allowing revisits in different pattern steps
-        let mut pattern_step_seen: std::collections::HashSet<(usize, usize)> = std::collections::HashSet::new();
         
         let initial_state =
             VariableSearchHelpers::create_initial_complex_state(search_state, fragments, config.reverse);
-        pattern_step_seen.insert((initial_state.current, initial_state.pattern_step_idx));
         variable_stack.push((initial_state, 0)); // (state, repetition_count)
 
         while let Some((current_state, reps)) = variable_stack.pop() {
@@ -166,10 +160,7 @@ impl<'a> VariableLengthDFSSearch<'a> {
 
             for neighbor in neighbors {
            
-                let neighbor_pattern_key = (neighbor, pattern_params.new_pattern_step_idx);
-                // if reps > repetitions.min_count as usize && pattern_step_seen.contains(&neighbor_pattern_key) {
-                //     continue; // Skip nodes we've already explored at this pattern step
-                // }
+        
 
                 if pattern_params.could_complete_pattern
                     && SearchHelpers::node_matches_pattern(self.graph, neighbor, end_node_pattern)
@@ -193,13 +184,12 @@ impl<'a> VariableLengthDFSSearch<'a> {
                 // normal neighbor processing add new new neigbor with new rep
                 if SearchHelpers::node_matches_pattern(self.graph, neighbor, pattern_params.node_pattern) {
                     let new_state = current_state.extend(neighbor, pattern_params.new_pattern_step_idx);
-                    new_states_to_add.push((new_state, pattern_params.new_rep, neighbor_pattern_key));
+                    new_states_to_add.push((new_state, pattern_params.new_rep));
                 }
             }
 
             // Add new states and mark pattern step combinations as seen
-            for (new_state, new_rep, pattern_key) in new_states_to_add {
-                pattern_step_seen.insert(pattern_key);
+            for (new_state, new_rep) in new_states_to_add {
                 variable_stack.push((new_state, new_rep));
             }
         }
