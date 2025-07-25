@@ -39,7 +39,7 @@ impl<'a> VariableLengthDFSSearch<'a> {
         while let Some((path_state, reps)) = variable_stack.pop() {
             let could_complete_pattern = reps >= repetitions.min_count as usize;
             let seen = if reps > repetitions.min_count as usize {
-                &path_state.seen
+                &global_seen
             } else {
                 &path_state.seen
             };
@@ -167,9 +167,9 @@ impl<'a> VariableLengthDFSSearch<'a> {
             for neighbor in neighbors {
            
                 let neighbor_pattern_key = (neighbor, pattern_params.new_pattern_step_idx);
-                if reps > repetitions.min_count as usize && pattern_step_seen.contains(&neighbor_pattern_key) {
-                    continue; // Skip nodes we've already explored at this pattern step
-                }
+                // if reps > repetitions.min_count as usize && pattern_step_seen.contains(&neighbor_pattern_key) {
+                //     continue; // Skip nodes we've already explored at this pattern step
+                // }
 
                 if pattern_params.could_complete_pattern
                     && SearchHelpers::node_matches_pattern(self.graph, neighbor, end_node_pattern)
