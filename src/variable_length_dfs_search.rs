@@ -28,13 +28,11 @@ impl<'a> VariableLengthDFSSearch<'a> {
         result: &mut Vec<usize>,
     ) -> bool {
         let mut variable_stack: Vec<(VariablePathState, usize)> = Vec::new();
-        let mut global_seen: std::collections::HashSet<usize> = std::collections::HashSet::new();
 
-        
-        
         // Initialize with the starting state
         let initial_state = VariablePathState::from_search_state(search_state);
-        global_seen.insert(initial_state.current);
+        let mut global_seen: std::collections::HashSet<usize> = initial_state.seen.clone();
+
         variable_stack.push((initial_state, 1));
 
         while let Some((path_state, reps)) = variable_stack.pop() {

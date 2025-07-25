@@ -28,11 +28,10 @@ impl<'a> VariableLengthBFSSearch<'a> {
         result: &mut Vec<Vec<usize>>,
     ) {
         let mut variable_queue: VecDeque<(VariablePathState, usize)> = VecDeque::new();
-        let mut global_seen: std::collections::HashSet<usize> = std::collections::HashSet::new();
-        
         // Initialize with the starting state
         let initial_state = VariablePathState::from_search_state(search_state);
-        global_seen.insert(initial_state.current);
+        let mut global_seen: std::collections::HashSet<usize> = initial_state.seen.clone();
+
         variable_queue.push_back((initial_state, 1));
 
         while let Some((path_state, reps)) = variable_queue.pop_front() {
