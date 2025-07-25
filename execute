@@ -1,3 +1,4 @@
 #! /bin/sh
 
 # TODO: modify this script to execute the application
+cargo run
