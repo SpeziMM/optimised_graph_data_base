@@ -1,4 +1,5 @@
 use crate::{
+    graph::{Graph},
     helpers::search_helpers::{SearchConfig, SearchHelpers, SearchState},
     input_parsing::SimpleEdge,
 };
@@ -10,21 +11,26 @@ impl VariableSearchHelpers {
     pub fn get_current_step_patterns<'b>(
         fragments: &'b Vec<(SimpleEdge, crate::input_parsing::Node)>,
         step_idx: usize,
-        end_node_pattern: &'b Option<String>,
         reverse: bool,
     ) -> (&'b SimpleEdge, &'b Option<String>) {
-        let edge_pattern = &fragments[step_idx].0;
-        let node_pattern = if reverse {
-            if step_idx == 0 {
-                end_node_pattern
+        let is_last_step = SearchHelpers::is_pattern_complete(step_idx, fragments.len(), reverse);
+        if is_last_step {
+            let node_pattern = &fragments[fragments.len() - 1].1.0;
+            let edge_pattern = if reverse {
+                &fragments[0].0
             } else {
-                &fragments[step_idx - 1].1.0
-            }
+                &fragments[fragments.len() - 1].0
+            };
+            return (edge_pattern, node_pattern);
         } else {
-            &fragments[step_idx].1.0
+            let edge_pattern = &fragments[step_idx].0;
+            let node_pattern = if reverse {
+                &fragments[step_idx - 1].1.0
+            } else {
+                &fragments[step_idx].1.0
+            };
+            return (edge_pattern, node_pattern);
         };
-
-        (edge_pattern, node_pattern)
     }
 
     /// Check if this is the final pattern step
@@ -33,13 +39,20 @@ impl VariableSearchHelpers {
         SearchHelpers::is_pattern_complete(search_state_pattern_idx, pattern_length, config.reverse)
     }
 
-    /// Get the first node pattern in fragments
-    pub fn get_first_node_pattern<'b>(
-        fragments: &'b Vec<(SimpleEdge, crate::input_parsing::Node)>,
+      /// Create initial state for complex pattern processing
+    pub fn create_initial_complex_state(
+        search_state: &SearchState,
+        fragments: &Vec<(SimpleEdge, crate::input_parsing::Node)>,
         reverse: bool,
-    ) -> &'b Option<String> {
-        let pattern_node_idx = if reverse { fragments.len() - 1 } else { 0 };
-        &fragments[pattern_node_idx].1.0
+    ) -> SearchState {
+        let initial_pattern_step = if reverse { fragments.len() - 1 } else { 0 };
+        SearchState {
+
+            current: search_state.current,
+            path: search_state.path.clone(),
+            seen: search_state.seen.clone(),
+            pattern_step_idx: initial_pattern_step,
+        }
     }
 
     /// Create an extended search state
@@ -87,37 +100,86 @@ impl VariableSearchHelpers {
         }
     }
 
-    /// Common pattern validation (used by both DFS and BFS)
-    pub fn validate_pattern_completion(
-        graph: &crate::graph::Graph,
-        neighbor: usize,
-        current_reps: usize,
-        node_pattern: &Option<String>,
-        repetitions: &crate::input_parsing::Repetions,
-    ) -> bool {
-        // Check node pattern first
-        if !SearchHelpers::node_matches_pattern(graph, neighbor, node_pattern) {
-            return false;
-        }
+    /// Find neighbors that match the pattern criteria
+    pub fn find_variable_neighbors<'a>(
+        graph: &'a Graph,
+        current: usize,
+        seen: &'a std::collections::HashSet<usize>,
+        simple_edge: &'a SimpleEdge,
+        reverse: bool,
+    ) -> impl Iterator<Item = usize> + 'a {
+        let edges = SearchHelpers::get_edges(graph, current, reverse);
 
-        // Check minimum repetitions
-        current_reps >= repetitions.min_count as usize
+        let iter = edges.iter().filter_map(move |&edge_id| {
+            let edge = graph.get_edge_by_id(edge_id);
+            let neighbor = SearchHelpers::get_neighbor(edge, reverse);
+
+            if !seen.contains(&neighbor) && SearchHelpers::edge_matches_pattern(edge, simple_edge) {
+                Some(neighbor)
+            } else {
+                None
+            }
+        });
+        iter
     }
 
-    /// Common path creation logic (used by both DFS and BFS)
-    pub fn create_completed_path(base_path: &[usize], neighbor: usize) -> Vec<usize> {
+    pub fn get_completed_path(base_path: &[usize], neighbor: usize) -> Vec<usize> {
         let mut new_path = Vec::new();
         new_path.extend_from_slice(base_path);
         new_path.push(neighbor);
         new_path
     }
 
-    /// Generic extension validation
-    pub fn should_extend_path(
-        current_len: usize,
+    /// Analyze complex pattern state and calculate progression
+    pub fn get_complex_pattern_params<'a>(
+        current_state: &SearchState,
+        fragments: &'a Vec<(SimpleEdge, crate::input_parsing::Node)>,
         repetitions: &crate::input_parsing::Repetions,
-    ) -> bool {
-        Self::can_extend_variable_path(current_len, repetitions)
-    }
+        reps: usize,
+        config: &SearchConfig,
+    ) -> ComplexPatternParams<'a> {
+        let is_last_step: bool = SearchHelpers::is_pattern_complete(
+            current_state.pattern_step_idx,
+            fragments.len(),
+            config.reverse,
+        );
 
+        
+        let (edge_pattern, node_pattern) = Self::get_current_step_patterns(
+            fragments,
+            current_state.pattern_step_idx,
+            config.reverse,
+        );
+        let (new_rep, new_pattern_step_idx) = Self::calculate_complex_step_progression(
+            reps,
+            is_last_step,
+            current_state.pattern_step_idx,
+            fragments.len(),
+            config.reverse,
+        );
+        
+        let could_complete_pattern = is_last_step && (new_rep >= repetitions.min_count as usize);
+
+
+       
+        ComplexPatternParams {
+            is_last_step,
+            edge_pattern,
+            node_pattern,
+            could_complete_pattern,
+            new_rep,
+            new_pattern_step_idx,
+        }
+    }
+       
+}
+
+/// Analysis result for complex pattern processing
+pub struct ComplexPatternParams<'a> {
+    pub is_last_step: bool,
+    pub edge_pattern: &'a SimpleEdge,
+    pub node_pattern: &'a Option<String>,
+    pub could_complete_pattern: bool,
+    pub new_rep: usize,
+    pub new_pattern_step_idx: usize,
 }

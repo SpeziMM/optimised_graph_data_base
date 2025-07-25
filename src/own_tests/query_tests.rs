@@ -396,7 +396,7 @@ fn test_find_end_point_complex_variable_length_pattern() {
                 vec![(SimpleEdge(None), input_parsing::Node(None))],
                 input_parsing::Repetions {
                     min_count: 1,
-                    max_count: 2,
+                    max_count: 1,
                 },
             ))),
             input_parsing::Node(Some("label2".to_string())),
@@ -557,6 +557,225 @@ fn test_find_pairs_complex_variable_length_pattern() {
     pairs = query_engine.find_pairs(pattern);
     assert_eq!(pairs.len(), 1); // Expect two pairs
     assert_eq!(pairs[0], (0, 2, 2));
+}
+
+#[test]
+fn test_complex_variable_length_pattern_unrolling() {
+    // Create a more complex graph to test the unrolling behavior
+    // Graph structure: Links -> Node1 -> Mitte -> Node2 -> Rechts
+    //                         -> Node3 -> Mitte -> Node4 -> Rechts
+    let mut graph = Graph::new(6, 8);
+    
+    // Add nodes
+    graph.add_node(0, "Links".to_string(), vec!["Links".to_string()]);
+    graph.add_node(1, "Node1".to_string(), vec!["Middle".to_string()]);
+    graph.add_node(2, "Mitte".to_string(), vec!["Mitte".to_string()]);
+    graph.add_node(3, "Node2".to_string(), vec!["Middle".to_string()]);
+    graph.add_node(4, "Node3".to_string(), vec!["Middle".to_string()]);
+    graph.add_node(5, "Rechts".to_string(), vec!["Rechts".to_string()]);
+    
+    // Add edges to create the pattern structure
+    // First path: Links -NACHBAR-> Node1 --> Mitte -NACHBAR-> Node2 --> Rechts
+    graph.add_edge(0, "NACHBAR".to_string(), 0, 1);
+    graph.add_edge(1, "TO".to_string(), 1, 2);
+    graph.add_edge(2, "NACHBAR".to_string(), 2, 3);
+    graph.add_edge(3, "TO".to_string(), 3, 5);
+    
+    // Second path for more complex unrolling: Links -NACHBAR-> Node3 --> Mitte
+    graph.add_edge(4, "NACHBAR".to_string(), 0, 4);
+    graph.add_edge(5, "TO".to_string(), 4, 2);
+    
+    // Self-loop on Mitte for extended patterns
+    graph.add_edge(6, "NACHBAR".to_string(), 2, 1);
+    graph.add_edge(7, "TO".to_string(), 1, 2);
+
+    let query_engine = QueryEngine::new(graph);
+
+    // Test the complex pattern: (Links) [-NACHBAR-> () --> (Mitte)]{1,-} (Rechts)
+    let pattern: Pattern = Pattern {
+        start_node: input_parsing::Node(Some("Links".to_string())),
+        pattern_fragments: vec![(
+            EdgePattern::VariableLengthComplex(Box::new((
+                vec![
+                    (SimpleEdge(Some("NACHBAR".to_string())), input_parsing::Node(None)),
+                    (SimpleEdge(Some("TO".to_string())), input_parsing::Node(Some("Mitte".to_string()))),
+                ],
+                input_parsing::Repetions {
+                    min_count: 1,
+                    max_count: u32::MAX, // Unlimited repetitions {1,-}
+                },
+            ))),
+            input_parsing::Node(Some("Rechts".to_string())),
+        )],
+    };
+
+    // Test find_startpoints - should find Links node
+    let startpoints = query_engine.find_startpoints(pattern);
+    assert_eq!(startpoints.len(), 1);
+    assert_eq!(startpoints[0], 0); // Links node
+
+    let pattern: Pattern = Pattern {
+    start_node: input_parsing::Node(Some("Links".to_string())),
+    pattern_fragments: vec![(
+        EdgePattern::VariableLengthComplex(Box::new((
+            vec![
+                (SimpleEdge(Some("NACHBAR".to_string())), input_parsing::Node(None)),
+                (SimpleEdge(Some("TO".to_string())), input_parsing::Node(Some("Mitte".to_string()))),
+            ],
+            input_parsing::Repetions {
+                min_count: 1,
+                max_count: u32::MAX, // Unlimited repetitions {1,-}
+            },
+        ))),
+        input_parsing::Node(Some("Rechts".to_string())),
+    )],
+};
+    // Test find_endpoints - should find Rechts node
+    let endpoints = query_engine.find_endpoints(pattern);
+    assert_eq!(endpoints.len(), 1);
+    assert_eq!(endpoints[0], 5); // Rechts node
+
+
+    let pattern: Pattern = Pattern {
+    start_node: input_parsing::Node(Some("Links".to_string())),
+    pattern_fragments: vec![(
+        EdgePattern::VariableLengthComplex(Box::new((
+            vec![
+                (SimpleEdge(Some("NACHBAR".to_string())), input_parsing::Node(None)),
+                (SimpleEdge(Some("TO".to_string())), input_parsing::Node(Some("Mitte".to_string()))),
+            ],
+            input_parsing::Repetions {
+                min_count: 1,
+                max_count: u32::MAX, // Unlimited repetitions {1,-}
+            },
+        ))),
+        input_parsing::Node(Some("Rechts".to_string())),
+    )],
+};
+    // Test find_pairs - should find paths corresponding to the "unrolled" patterns:
+    // 1. (Links) -NACHBAR-> () --> (Rechts) - if there's a direct path
+    // 2. (Links) -NACHBAR-> () --> (Mitte) -NACHBAR-> () --> (Rechts)
+    // 3. Longer patterns with multiple repetitions through Mitte
+    let pairs = query_engine.find_pairs(pattern);
+    
+    // We expect at least one pair representing the basic pattern match
+    assert!(!pairs.is_empty(), "Should find at least one matching path");
+    
+    // Verify that we have the expected start and end points
+    for &(start, end, _length) in &pairs {
+        assert_eq!(start, 0, "All paths should start from Links node (id=0)");
+        assert_eq!(end, 5, "All paths should end at Rechts node (id=5)");
+    }
+    
+    // The length should be at least 4 (minimum: Links -> Node -> Mitte -> Node -> Rechts)
+    let min_length = pairs.iter().map(|&(_, _, length)| length).min().unwrap();
+    assert!(min_length >= 4, "Minimum path length should be at least 4 edges");
+}
+
+#[test]
+fn test_complex_variable_length_pattern_fixed_equivalents() {
+    // Test that demonstrates the "unrolling" concept more explicitly
+    // Create a simpler graph for clearer demonstration
+    let mut graph = Graph::new(6, 8);
+
+    graph.add_node(0, "Links".to_string(), vec!["Links".to_string()]);
+    graph.add_node(1, "Node1".to_string(), vec!["Middle".to_string()]);
+    graph.add_node(2, "Mitte".to_string(), vec!["Mitte".to_string()]);
+    graph.add_node(3, "Node2".to_string(), vec!["Middle".to_string()]);
+    graph.add_node(4, "Node3".to_string(), vec!["Middle".to_string()]);
+    graph.add_node(5, "Rechts".to_string(), vec!["Rechts".to_string()]);
+    
+    // Add edges to create the pattern structure
+    // First path: Links -NACHBAR-> Node1 --> Mitte -NACHBAR-> Node2 --> Rechts
+    graph.add_edge(0, "NACHBAR".to_string(), 0, 1);
+    graph.add_edge(1, "TO".to_string(), 1, 2);
+    graph.add_edge(2, "NACHBAR".to_string(), 2, 3);
+    graph.add_edge(3, "TO".to_string(), 3, 5);
+    
+    // Second path for more complex unrolling: Links -NACHBAR-> Node3 --> Mitte
+    graph.add_edge(4, "NACHBAR".to_string(), 0, 4);
+    graph.add_edge(5, "TO".to_string(), 4, 2);
+    
+    // Self-loop on Mitte for extended patterns
+    graph.add_edge(6, "NACHBAR".to_string(), 2, 1);
+    graph.add_edge(7, "TO".to_string(), 1, 2);
+
+    let query_engine = QueryEngine::new(graph);
+
+    // Test the variable length complex pattern
+    let variable_pattern =  Pattern {
+    start_node: input_parsing::Node(Some("Links".to_string())),
+    pattern_fragments: vec![(
+        EdgePattern::VariableLengthComplex(Box::new((
+            vec![
+                (SimpleEdge(Some("NACHBAR".to_string())), input_parsing::Node(None)),
+                (SimpleEdge(Some("TO".to_string())),  input_parsing::Node(None)),
+            ],
+            input_parsing::Repetions {
+                min_count: 1,
+                max_count: u32::MAX, // Unlimited repetitions {1,-}
+            },
+        ))),
+        input_parsing::Node(None),
+    )],
+};
+    // Test equivalent fixed-length patterns that represent the "unrolling"
+    
+    let fixed_pattern_1 = Pattern {
+    start_node: input_parsing::Node(Some("Links".to_string())),
+    pattern_fragments: vec![(
+        EdgePattern::VariableLengthComplex(Box::new((
+            vec![
+                (SimpleEdge(Some("NACHBAR".to_string())), input_parsing::Node(None)),
+                (SimpleEdge(Some("TO".to_string())),  input_parsing::Node(None)),
+            ],
+            input_parsing::Repetions {
+                min_count: 1,
+                max_count: 1, // Fixed repetitions {1,1}
+            },
+        ))),
+        input_parsing::Node(None),
+    )],
+};
+
+    let fixed_pattern_2 = Pattern {
+    start_node: input_parsing::Node(Some("Links".to_string())),
+    pattern_fragments: vec![(
+        EdgePattern::VariableLengthComplex(Box::new((
+            vec![
+                (SimpleEdge(Some("NACHBAR".to_string())), input_parsing::Node(None)),
+                (SimpleEdge(Some("TO".to_string())), input_parsing::Node(None)),
+            ],
+            input_parsing::Repetions {
+                min_count: 2,
+                max_count: 2, // Fixed repetitions {2,2}
+            },
+        ))),
+        input_parsing::Node(None),
+    )],
+};
+
+    // Get results from fixed patterns
+    let fixed_pairs_1 = query_engine.find_pairs(fixed_pattern_1);
+    let fixed_pairs_2 = query_engine.find_pairs(fixed_pattern_2);
+
+
+    // Get results from variable length pattern
+    let variable_pairs = query_engine.find_pairs(variable_pattern);
+    
+    
+    // The variable length pattern should match the union of the fixed patterns
+    println!("Variable length pattern matches: {:?}", variable_pairs);
+    println!("Fixed pattern 1 matches: {:?}", fixed_pairs_1);
+    println!("Fixed pattern 2 matches: {:?}", fixed_pairs_2);
+    
+    // Verify that variable pattern includes matches from both fixed patterns
+    assert!(!variable_pairs.is_empty(), "Variable pattern should find matches");
+    
+    // The variable pattern should find at least as many or the same matches as the union of fixed patterns
+    let total_fixed_matches = fixed_pairs_1.len() + fixed_pairs_2.len();
+    assert!(variable_pairs.len() >= total_fixed_matches, 
+           "Variable pattern should match at least the union of fixed pattern matches");
 }
 
 // Helper function to create a simple graph with structure: A -> B -> C

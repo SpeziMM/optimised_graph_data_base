@@ -60,25 +60,22 @@ impl<'a> DFSSearchEngine<'a> {
         result: &mut Vec<usize>,
     ) -> bool {
         let pattern_step_idx = search_state.pattern_step_idx;
-        let pattern_fragments = &config.pattern.pattern_fragments;
+        let pattern_fragments: &Vec<(EdgePattern, crate::input_parsing::Node)> = &config.pattern.pattern_fragments;
 
         // Get the pattern information directly
         let edge_pattern = &pattern_fragments[pattern_step_idx].0;
-        let node_pattern = if config.reverse {
-            if pattern_step_idx == 0 {
-                config.end_node_label
-            } else {
-                &pattern_fragments[pattern_step_idx - 1].1.0
-            }
-        } else {
-            &pattern_fragments[pattern_step_idx].1.0
-        };
+        let end_node_label = SearchHelpers::get_end_node_label(&pattern_fragments, pattern_step_idx, config);
+
 
         // Process based on edge pattern type
         match edge_pattern {
-            EdgePattern::Simple(simple_edge) => {
-                self.process_simple_pattern(simple_edge, node_pattern, search_state, config, result)
-            }
+            EdgePattern::Simple(simple_edge) => self.process_simple_pattern(
+                simple_edge,
+                end_node_label,
+                search_state,
+                config,
+                result,
+            ),
             EdgePattern::VariableLengthSimple(var_length_par) => {
                 let (simple_edge, repetitions) = var_length_par.as_ref();
                 let mut variable_search =
@@ -86,7 +83,7 @@ impl<'a> DFSSearchEngine<'a> {
                 variable_search.process_variable_pattern(
                     simple_edge,
                     repetitions,
-                    node_pattern,
+                    end_node_label,
                     search_state,
                     config,
                     result,
@@ -99,7 +96,7 @@ impl<'a> DFSSearchEngine<'a> {
                 variable_search.process_complex_pattern(
                     fragments,
                     repetitions,
-                    node_pattern,
+                    end_node_label,
                     search_state,
                     config,
                     result,

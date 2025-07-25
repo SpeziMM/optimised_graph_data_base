@@ -117,6 +117,7 @@ impl QueryEngine {
                     .collect::<Vec<(usize, usize, usize)>>(),
             );
         }
+        result.dedup();
         result
     }
 

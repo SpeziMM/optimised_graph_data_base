@@ -1,5 +1,5 @@
 use crate::graph::{Edge, Graph};
-use crate::input_parsing::SimpleEdge;
+use crate::input_parsing::{EdgePattern, SimpleEdge};
 use std::collections::HashSet;
 
 #[derive(Debug, Clone)]
@@ -127,6 +127,35 @@ impl SearchHelpers {
             .as_ref()
             .map_or(true, |label| graph.node_has_label(neighbor, label))
     }
+    pub fn get_end_node_label<'a>(
+        pattern_fragments: &'a Vec<(EdgePattern, crate::input_parsing::Node)> ,
+        pattern_step_idx: usize,
+        config: &'a SearchConfig,
+    ) -> &'a Option<String> {
+        if config.reverse {
+            if pattern_step_idx == 0 {
+                config.end_node_label
+            } else {
+                &pattern_fragments[pattern_step_idx - 1].1.0
+            }
+        } else {
+            &pattern_fragments[pattern_step_idx].1.0
+        }
+    }
+    
+
+    pub fn is_valid_neighbor(
+        neighbor: usize,
+        edge: &Edge,
+        seen: &HashSet<usize>,
+        simple_edge: &SimpleEdge,
+        node_pattern: &Option<String>,
+        graph: &Graph,
+    ) -> bool {
+        !seen.contains(&neighbor)
+            && Self::edge_matches_pattern(edge, simple_edge)
+            && Self::node_matches_pattern(graph, neighbor, node_pattern)
+    }
 
     /// Find neighbors that match the pattern criteria
     pub fn find_matching_neighbors(
@@ -143,15 +172,17 @@ impl SearchHelpers {
             let edge = graph.get_edge_by_id(edge_id);
             let neighbor = Self::get_neighbor(edge, reverse);
 
-            if !search_state.seen.contains(&neighbor)
-                && Self::edge_matches_pattern(edge, simple_edge)
-                && Self::node_matches_pattern(graph, neighbor, node_pattern)
-            {
+            if Self::is_valid_neighbor(
+                neighbor,
+                edge,
+                &search_state.seen,
+                simple_edge,
+                node_pattern,
+                graph,
+            ) {
                 neighbors.push(neighbor);
             }
         }
         neighbors
     }
 }
-
-
