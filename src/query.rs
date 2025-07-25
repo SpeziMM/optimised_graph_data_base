@@ -1,3 +1,6 @@
+use std::collections::{BTreeSet, HashMap, HashSet};
+use std::path;
+
 use crate::bfs_search_engine::BFSSearchEngine;
 use crate::dfs_search_engine::DFSSearchEngine;
 use crate::graph::Graph;
@@ -103,19 +106,28 @@ impl QueryEngine {
         let mut search_engine = BFSSearchEngine::new(&self.graph);
 
         for &start_id in &start_nodes {
+            let mut end_nodes: HashSet<usize> = HashSet::new();
+            let mut lengths: HashMap<usize, usize> = HashMap::new();
             let config = SearchConfig {
                 pattern: &pattern,
                 reverse: false,
                 end_node_label: &None,
             };
 
-            result.append(
-                &mut search_engine
-                    .find_all_paths(start_id, config)
-                    .iter()
-                    .map(|path| (start_id, *path.last().unwrap(), path.len() - 1))
-                    .collect::<Vec<(usize, usize, usize)>>(),
-            );
+            let paths = search_engine
+                    .find_all_paths(start_id, config);
+
+            for path in &paths {
+                let last_node = path.last().unwrap();
+                if !end_nodes.contains(last_node) {
+                    end_nodes.insert(*last_node);
+                    lengths.insert(*last_node, path.len() - 1);
+                } else if path.len() - 1 < *lengths.get(last_node).unwrap() {
+                    lengths.insert(*last_node, path.len() - 1);
+                }
+            }
+
+            result.append(&mut lengths.iter().enumerate().map(|(_, (node, length))| (start_id, *node, *length)).collect());            
         }
         result.dedup();
         result

@@ -560,6 +560,38 @@ fn test_find_pairs_complex_variable_length_pattern() {
 }
 
 #[test]
+fn test_pairs_finds_only_shortest_path() {
+    //0 -> 1 -> 2
+    //       <-
+    let mut graph = Graph::new(3, 3);
+    graph.add_node(0, "v".to_owned(), vec!["label0".to_owned()]);
+    graph.add_node(1, "v".to_owned(), vec!["label1".to_owned()]);
+    graph.add_node(2, "v".to_owned(), vec!["label2".to_owned()]);
+    graph.add_edge(0, "label".to_owned(), 0, 1);
+    graph.add_edge(1, "label".to_owned(),1,2);
+    graph.add_edge(2, "label".to_owned(),2,1);
+
+    let query_engine = QueryEngine::new(graph);
+    //(label0) -->{1,-} (label1)
+    let mut pattern = Pattern {
+        start_node: input_parsing::Node(Some("label0".to_string())),
+        pattern_fragments: vec![(
+            EdgePattern::VariableLengthComplex(Box::new((
+                vec![(
+                    SimpleEdge(None),
+                    input_parsing::Node(None),
+                )],
+                input_parsing::Repetions {
+                    min_count: 1,
+                    max_count:100,
+                },
+            ))),
+            input_parsing::Node(Some("label1".to_string())),
+        )],
+    };
+}
+
+#[test]
 fn test_complex_variable_length_pattern_unrolling() {
     // Create a more complex graph to test the unrolling behavior
     // Graph structure: Links -> Node1 -> Mitte -> Node2 -> Rechts
