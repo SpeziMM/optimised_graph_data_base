@@ -39,7 +39,7 @@ impl<'a> VariableLengthDFSSearch<'a> {
         while let Some((path_state, reps)) = variable_stack.pop() {
             let could_complete_pattern = reps >= repetitions.min_count as usize;
             let seen = if reps > repetitions.min_count as usize {
-                &global_seen
+                &path_state.seen
             } else {
                 &path_state.seen
             };
