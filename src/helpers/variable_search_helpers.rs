@@ -49,7 +49,7 @@ impl VariableSearchHelpers {
         SearchState {
 
             current: search_state.current,
-            path: search_state.path.clone(),
+            length: search_state.length,
             seen: search_state.seen.clone(),
             pattern_step_idx: initial_pattern_step,
         }
@@ -61,15 +61,12 @@ impl VariableSearchHelpers {
         neighbor: usize,
         new_pattern_step_idx: usize,
     ) -> SearchState {
-        let mut new_path = base_state.path.clone();
-        new_path.push(neighbor);
-
         let mut new_seen = base_state.seen.clone();
         new_seen.insert(neighbor);
 
         SearchState {
             current: neighbor,
-            path: new_path,
+            length: base_state.length + 1,
             seen: new_seen,
             pattern_step_idx: new_pattern_step_idx,
         }

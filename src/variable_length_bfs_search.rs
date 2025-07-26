@@ -25,7 +25,7 @@ impl<'a> VariableLengthBFSSearch<'a> {
         end_node_label: &Option<String>,
         search_state: &SearchState,
         config: &SearchConfig,
-        result: &mut Vec<Vec<usize>>,
+        result: &mut Vec<(usize, usize)>,
     ) {
         let mut variable_queue: VecDeque<(VariablePathState, usize)> = VecDeque::new();
         // Initialize with the starting state
@@ -54,7 +54,7 @@ impl<'a> VariableLengthBFSSearch<'a> {
                     let search_state = SearchState {
                         current: path_state.current,
                         pattern_step_idx: search_state.pattern_step_idx,
-                        path: path_state.path.clone(),
+                        length: path_state.length,
                         seen: path_state.seen.clone(),
                     };
                     self.complete_pattern(
@@ -88,13 +88,11 @@ impl<'a> VariableLengthBFSSearch<'a> {
         neighbor: usize,
         search_state_pattern_idx: usize,
         config: &SearchConfig,
-        result: &mut Vec<Vec<usize>>,
+        result: &mut Vec<(usize, usize)>,
     ) {
         // If this is the final pattern step, add to results
         if VariableSearchHelpers::is_final_pattern_step(search_state_pattern_idx, config) {
-            let completed_path =
-                VariableSearchHelpers::get_completed_path(&current_state.path, neighbor);
-            result.push(completed_path);
+            result.push((neighbor, current_state.length + 1));
             return;
         }
         // Add to main search queue for next pattern step
@@ -108,7 +106,7 @@ impl<'a> VariableLengthBFSSearch<'a> {
         end_node_label: &Option<String>,
         search_state: &SearchState,
         config: &SearchConfig,
-        result: &mut Vec<Vec<usize>>,
+        result: &mut Vec<(usize, usize)>,
     ) {
         let mut variable_queue = VecDeque::new();
         

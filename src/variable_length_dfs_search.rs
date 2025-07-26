@@ -25,7 +25,6 @@ impl<'a> VariableLengthDFSSearch<'a> {
         end_node_label: &Option<String>,
         search_state: &SearchState,
         config: &SearchConfig,
-        result: &mut Vec<usize>,
     ) -> bool {
         let mut variable_stack: Vec<(VariablePathState, usize)> = Vec::new();
 
@@ -60,7 +59,7 @@ impl<'a> VariableLengthDFSSearch<'a> {
                     let search_state = SearchState {
                         current: path_state.current,
                         pattern_step_idx: search_state.pattern_step_idx,
-                        path: path_state.path.clone(),
+                        length: path_state.length,
                         seen: path_state.seen.clone(),
                     };
                     if self.complete_pattern(
@@ -68,7 +67,6 @@ impl<'a> VariableLengthDFSSearch<'a> {
                         neighbor,
                         search_state.pattern_step_idx,
                         config,
-                        result,
                     ) {
                         return true;
                     }
@@ -100,13 +98,9 @@ impl<'a> VariableLengthDFSSearch<'a> {
         neighbor: usize,
         search_state_pattern_idx: usize,
         config: &SearchConfig,
-        result: &mut Vec<usize>,
     ) -> bool {
         // If this is the final pattern step, complete the search
         if VariableSearchHelpers::is_final_pattern_step(search_state_pattern_idx, config) {
-            let completed_path =
-                VariableSearchHelpers::get_completed_path(&current_state.path, neighbor);
-            result.extend_from_slice(&completed_path);
             return true;
         } else {
             // Add to main search stack for next pattern step
@@ -128,7 +122,6 @@ impl<'a> VariableLengthDFSSearch<'a> {
         end_node_pattern: &Option<String>,
         search_state: &SearchState,
         config: &SearchConfig,
-        result: &mut Vec<usize>,
     ) -> bool {
         let mut variable_stack = Vec::new();
         
@@ -169,8 +162,7 @@ impl<'a> VariableLengthDFSSearch<'a> {
                         &current_state,
                         neighbor,
                         search_state.pattern_step_idx,
-                        config,
-                        result,
+                        config
                     ) {
                         return true;
                     }
