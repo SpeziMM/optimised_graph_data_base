@@ -188,11 +188,13 @@ fn parse_pattern(input: &[u8], start_idx: usize) -> Pattern {
         pattern_fragments: Vec::new(),
     };
 
+    skip_whitespaces(input, &mut running_idx);
+
     while running_idx < input.len() - 1 {
-        skip_whitespaces(input, &mut running_idx);
         let edge_pattern = parse_edge_pattern(input, &mut running_idx);
         skip_whitespaces(input, &mut running_idx);
         let node = parse_node(input, &mut running_idx);
+        skip_whitespaces(input, &mut running_idx);
 
         pattern.pattern_fragments.push((edge_pattern, node));
     }
@@ -491,7 +493,7 @@ mod unit_tests {
         );
         assert_eq!(
             parse_command(
-                "ENDPOINTS (a) [-W-> (b) -X-> (c)] {23874,23875}(d) -Y->(e) [-Z->(f)]{823745,-} (g)\n"
+                "ENDPOINTS (a) [ -W-> (b) -X-> (c) ] {23874,23875} (d) -Y-> (e) [ -Z-> (f) ] {823745,-} (g) \n"
                     .as_bytes()
             ),
             Command::Endpoints(Pattern {

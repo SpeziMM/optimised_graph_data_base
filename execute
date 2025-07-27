@@ -1,4 +1,4 @@
 #! /bin/sh
 
 # TODO: modify this script to execute the application
-cargo run
+./target/release/effcpp_final_2025
