@@ -220,6 +220,7 @@ fn parse_edge_pattern(input: &[u8], running_idx: &mut usize) -> EdgePattern {
     // simple edge or variable length simple
     if input[*running_idx] == '-' as u8 {
         let simple_edge = parse_simple_edge(input, running_idx);
+        skip_whitespaces(input, running_idx);
 
         // variable length
         if input[*running_idx] == '{' as u8 {
@@ -233,13 +234,18 @@ fn parse_edge_pattern(input: &[u8], running_idx: &mut usize) -> EdgePattern {
     } else {
         let mut pattern_fragments = Vec::new();
         *running_idx += 1;
+        skip_whitespaces(input, running_idx);
         while input[*running_idx] == '-' as u8 {
+            let simple_edge = parse_simple_edge(input, running_idx);
+            skip_whitespaces(input, running_idx);
             pattern_fragments.push((
-                parse_simple_edge(input, running_idx),
+                simple_edge,
                 parse_node(input, running_idx),
             ));
+            skip_whitespaces(input, running_idx);
         }
         *running_idx += 1;
+        skip_whitespaces(input, running_idx);
         EdgePattern::VariableLengthComplex(Box::new((
             pattern_fragments,
             parse_repetitions(input, running_idx),
@@ -485,7 +491,7 @@ mod unit_tests {
         );
         assert_eq!(
             parse_command(
-                "ENDPOINTS (a)[-W->(b)-X->(c)]{23874,23875}(d)-Y->(e)[-Z->(f)]{823745,-}(g)\n"
+                "ENDPOINTS (a) [-W-> (b) -X-> (c)] {23874,23875}(d) -Y->(e) [-Z->(f)]{823745,-} (g)\n"
                     .as_bytes()
             ),
             Command::Endpoints(Pattern {
