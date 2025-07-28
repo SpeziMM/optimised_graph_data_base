@@ -5,7 +5,7 @@ use std::collections::HashSet;
 #[derive(Debug, Clone)]
 pub struct SearchState {
     pub current: usize,
-    pub path: Vec<usize>,
+    pub length: usize,
     pub seen: HashSet<usize>,
     pub pattern_step_idx: usize,
 }
@@ -13,7 +13,7 @@ pub struct SearchState {
 #[derive(Debug, Clone)]
 pub struct VariablePathState {
     pub current: usize,
-    pub path: Vec<usize>,
+    pub length: usize,
     pub seen: HashSet<usize>,
 }
 
@@ -31,7 +31,7 @@ impl SearchState {
         seen.insert(current);
         SearchState {
             current,
-            path: vec![current],
+            length: 0,
             seen,
             pattern_step_idx,
         }
@@ -43,15 +43,12 @@ impl SearchState {
     }
 
     pub fn extend(&self, neighbor: usize, new_pattern_step_idx: usize) -> Self {
-        let mut new_path = self.path.clone();
-        new_path.push(neighbor);
-
         let mut new_seen = self.seen.clone();
         new_seen.insert(neighbor);
 
         SearchState {
             current: neighbor,
-            path: new_path,
+            length: self.length + 1,
             seen: new_seen,
             pattern_step_idx: new_pattern_step_idx,
         }
@@ -59,10 +56,10 @@ impl SearchState {
 }
 
 impl VariablePathState {
-    pub fn new(current: usize, path: Vec<usize>, seen: HashSet<usize>) -> Self {
+    pub fn new(current: usize, length: usize, seen: HashSet<usize>) -> Self {
         VariablePathState {
             current,
-            path,
+            length,
             seen,
         }
     }
@@ -70,19 +67,16 @@ impl VariablePathState {
     pub fn from_search_state(search_state: &SearchState) -> Self {
         VariablePathState {
             current: search_state.current,
-            path: search_state.path.clone(),
+            length: search_state.length,
             seen: search_state.seen.clone(),
         }
     }
 
     pub fn extend(&self, neighbor: usize) -> Self {
-        let mut new_path = self.path.clone();
-        new_path.push(neighbor);
-
         let mut new_seen = self.seen.clone();
         new_seen.insert(neighbor);
 
-        VariablePathState::new(neighbor, new_path, new_seen)
+        VariablePathState::new(neighbor, self.length + 1, new_seen)
     }
 }
 

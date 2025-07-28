@@ -20,9 +20,9 @@ impl<'a> BFSSearchEngine<'a> {
     }
 
     /// Find a single path matching the pattern
-    pub fn find_all_paths(&mut self, start_id: usize, config: SearchConfig) -> Vec<Vec<usize>> {
+    pub fn find_all_paths(&mut self, start_id: usize, config: SearchConfig) -> Vec<(usize, usize)> {
         if config.pattern.pattern_fragments.is_empty() {
-            return vec![vec![start_id]];
+            return vec![(start_id, 0)];
         }
 
         self.initialize_search(start_id, config.pattern, config.reverse);
@@ -30,7 +30,7 @@ impl<'a> BFSSearchEngine<'a> {
     }
 
     /// Execute depth-first search with the given configuration
-    fn execute_search(&mut self, config: SearchConfig) -> Vec<Vec<usize>> {
+    fn execute_search(&mut self, config: SearchConfig) -> Vec<(usize, usize)> {
         let mut result = Vec::new();
 
         while let Some(search_state) = self.search_queue.pop_front() {
@@ -57,7 +57,7 @@ impl<'a> BFSSearchEngine<'a> {
         &mut self,
         search_state: &SearchState,
         config: &SearchConfig,
-        result: &mut Vec<Vec<usize>>,
+        result: &mut Vec<(usize, usize)>,
     ) {
         let pattern_step_idx = search_state.pattern_step_idx;
         let pattern_fragments = &config.pattern.pattern_fragments;
@@ -112,7 +112,7 @@ impl<'a> BFSSearchEngine<'a> {
         node_pattern: &Option<String>,
         search_state: &SearchState,
         config: &SearchConfig,
-        result: &mut Vec<Vec<usize>>,
+        result: &mut Vec<(usize, usize)>,
     ) {
         let neighbors = SearchHelpers::find_matching_neighbors(
             self.graph,
@@ -142,13 +142,10 @@ impl<'a> BFSSearchEngine<'a> {
         pattern_length: usize,
         pattern_step_idx: usize,
         reverse: bool,
-        result: &mut Vec<Vec<usize>>,
+        result: &mut Vec<(usize, usize)>,
     ) {
         if SearchHelpers::is_pattern_complete(pattern_step_idx, pattern_length, reverse) {
-            let mut new_path = Vec::new();
-            new_path.extend_from_slice(&search_state.path);
-            new_path.push(neighbor);
-            result.push(new_path);
+            result.push((neighbor, search_state.length + 1));
             return;
         }
 
