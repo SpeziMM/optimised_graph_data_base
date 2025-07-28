@@ -120,13 +120,6 @@ impl VariableSearchHelpers {
         iter
     }
 
-    pub fn get_completed_path(base_path: &[usize], neighbor: usize) -> Vec<usize> {
-        let mut new_path = Vec::new();
-        new_path.extend_from_slice(base_path);
-        new_path.push(neighbor);
-        new_path
-    }
-
     /// Analyze complex pattern state and calculate progression
     pub fn get_complex_pattern_params<'a>(
         current_state: &SearchState,
