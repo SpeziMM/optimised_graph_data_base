@@ -1,12 +1,11 @@
-use std::collections::{BTreeSet, HashMap, HashSet};
-use std::path;
+use std::collections::{HashMap, HashSet};
 
-use crate::bfs_search_engine::BFSSearchEngine;
-use crate::dfs_search_engine::DFSSearchEngine;
+use crate::all_matches_search_engine::AllMatchesSearchEngine;
 use crate::graph::Graph;
 use crate::helpers::search_helpers::SearchConfig;
 use crate::input_parsing::{Command, Pattern};
 use crate::output_parsing;
+use crate::single_match_search_engine::SingleMatchSearchEngine;
 
 pub struct QueryEngine {
     graph: Graph,
@@ -65,16 +64,17 @@ impl QueryEngine {
     pub fn find_startpoints(&self, pattern: Pattern) -> Vec<usize> {
         let start_nodes = self.get_candidate_nodes(pattern.start_node.0);
         let mut result = Vec::new();
-        let mut search_engine = DFSSearchEngine::new(&self.graph);
+        let mut search_engine = SingleMatchSearchEngine::new(&self.graph);
 
         for &start_id in start_nodes {
             let config = SearchConfig {
                 pattern: &pattern,
                 reverse: false,
                 end_node_label: &None,
+                algorithm: crate::helpers::search_helpers::SearchAlgorithm::DFS,
             };
 
-            if !search_engine.find_path(start_id, config).is_empty() {
+            if search_engine.find_path(start_id, config) {
                 result.push(start_id);
             }
         }
@@ -95,16 +95,17 @@ impl QueryEngine {
         let end_node_label = pattern.pattern_fragments.last().unwrap().1.0;
         let end_nodes = self.get_candidate_nodes(end_node_label);
         let mut result = Vec::new();
-        let mut search_engine = DFSSearchEngine::new(&self.graph);
+        let mut search_engine = SingleMatchSearchEngine::new(&self.graph);
 
         for &end_id in end_nodes {
             let config = SearchConfig {
                 pattern: &pattern,
                 reverse: true,
                 end_node_label: pattern.start_node.0,
+                algorithm: crate::helpers::search_helpers::SearchAlgorithm::DFS,
             };
 
-            if !search_engine.find_path(end_id, config).is_empty() {
+            if search_engine.find_path(end_id, config) {
                 result.push(end_id);
             }
         }
@@ -117,7 +118,7 @@ impl QueryEngine {
     pub fn find_pairs(&self, pattern: Pattern) -> Vec<(usize, usize, usize)> {
         let start_nodes = self.get_candidate_nodes(pattern.start_node.0);
         let mut result = Vec::new();
-        let mut search_engine = BFSSearchEngine::new(&self.graph);
+        let mut search_engine = AllMatchesSearchEngine::new(&self.graph);
 
         for &start_id in start_nodes {
             let mut end_nodes: HashSet<usize> = HashSet::new();
@@ -126,17 +127,18 @@ impl QueryEngine {
                 pattern: &pattern,
                 reverse: false,
                 end_node_label: &None,
+                algorithm: crate::helpers::search_helpers::SearchAlgorithm::BFS,
             };
 
-            let paths = search_engine.find_all_paths(start_id, config);
+            let results: Vec<(usize, usize)> = search_engine.find_all_paths(start_id, config);
 
-            for path in &paths {
-                let last_node = path.last().unwrap();
-                if !end_nodes.contains(last_node) {
-                    end_nodes.insert(*last_node);
-                    lengths.insert(*last_node, path.len() - 1);
-                } else if path.len() - 1 < *lengths.get(last_node).unwrap() {
-                    lengths.insert(*last_node, path.len() - 1);
+            //Deduplicate results
+            for (end_node, length) in &results {
+                if !end_nodes.contains(end_node) {
+                    end_nodes.insert(*end_node);
+                    lengths.insert(*end_node, *length);
+                } else if *length < *lengths.get(end_node).unwrap() {
+                    lengths.insert(*end_node, *length);
                 }
             }
 
@@ -158,26 +160,5 @@ impl QueryEngine {
             Some(label) => self.graph.get_nodes_by_label(label),
             None => self.graph.get_all_node_ids(),
         }
-    }
-
-    /// Find all paths in the graph that match the given pattern (for debugging)
-    pub fn find_paths(&mut self, pattern: &Pattern) -> Vec<Vec<usize>> {
-        let start_nodes = self.get_candidate_nodes(pattern.start_node.0);
-        let mut result = Vec::new();
-        let mut search_engine = DFSSearchEngine::new(&self.graph);
-
-        for &start_id in start_nodes {
-            let config = SearchConfig {
-                pattern,
-                reverse: false,
-                end_node_label: &None,
-            };
-
-            let path = search_engine.find_path(start_id, config);
-            if !path.is_empty() {
-                result.push(path);
-            }
-        }
-        result
     }
 }

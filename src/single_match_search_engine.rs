@@ -1,26 +1,28 @@
-use crate::graph::Graph;
-use crate::helpers::search_helpers::{SearchConfig, SearchHelpers, SearchState};
-use crate::input_parsing::{EdgePattern, SimpleEdge};
-use crate::variable_length_dfs_search::VariableLengthDFSSearch;
+use std::collections::VecDeque;
 
-/// Reusable depth-first search engine
-pub struct DFSSearchEngine<'a> {
+use crate::graph::Graph;
+use crate::helpers::search_helpers::{SearchAlgorithm, SearchConfig, SearchHelpers, SearchState};
+use crate::input_parsing::{EdgePattern, SimpleEdge};
+use crate::variable_length_single_match_search::VariableLengthSingleMatchSearch;
+
+/// Reusable search engine that finds only one path greedy
+pub struct SingleMatchSearchEngine<'a> {
     graph: &'a Graph,
-    search_stack: Vec<SearchState>,
+    search_states: VecDeque<SearchState>,
 }
 
-impl<'a> DFSSearchEngine<'a> {
+impl<'a> SingleMatchSearchEngine<'a> {
     pub fn new(graph: &'a Graph) -> Self {
         Self {
             graph,
-            search_stack: Vec::new(),
+            search_states: VecDeque::new(),
         }
     }
 
-    /// Find a single path matching the pattern
-    pub fn find_path(&mut self, start_id: usize, config: SearchConfig) -> Vec<usize> {
+    /// Checks if there is a path matching the pattern
+    pub fn find_path(&mut self, start_id: usize, config: SearchConfig) -> bool {
         if config.pattern.pattern_fragments.is_empty() {
-            return vec![start_id];
+            return true;
         }
 
         self.initialize_search(start_id, config.pattern, config.reverse);
@@ -28,15 +30,17 @@ impl<'a> DFSSearchEngine<'a> {
     }
 
     /// Execute depth-first search with the given configuration
-    fn execute_search(&mut self, config: SearchConfig) -> Vec<usize> {
-        let mut result = Vec::new();
-
-        while let Some(search_state) = self.search_stack.pop() {
-            if self.process_search_state(&search_state, &config, &mut result) {
-                return result;
+    fn execute_search(&mut self, config: SearchConfig) -> bool {
+        while let Some(search_state) = if config.algorithm == SearchAlgorithm::DFS {
+            self.search_states.pop_back()
+        } else {
+            self.search_states.pop_front()
+        } {
+            if self.process_search_state(&search_state, &config) {
+                return true;
             }
         }
-        result
+        false
     }
 
     /// Initialize the search stack
@@ -46,60 +50,50 @@ impl<'a> DFSSearchEngine<'a> {
         pattern: &crate::input_parsing::Pattern,
         reverse: bool,
     ) {
-        self.search_stack.clear();
+        self.search_states.clear();
         let initial_state =
             SearchState::create_initial(start_id, pattern.pattern_fragments.len(), reverse);
-        self.search_stack.push(initial_state);
+        self.search_states.push_back(initial_state);
     }
 
     /// Process a single search state
-    fn process_search_state(
-        &mut self,
-        search_state: &SearchState,
-        config: &SearchConfig,
-        result: &mut Vec<usize>,
-    ) -> bool {
+    fn process_search_state(&mut self, search_state: &SearchState, config: &SearchConfig) -> bool {
         let pattern_step_idx = search_state.pattern_step_idx;
-        let pattern_fragments: &Vec<(EdgePattern, crate::input_parsing::Node)> = &config.pattern.pattern_fragments;
+        let pattern_fragments: &Vec<(EdgePattern, crate::input_parsing::Node)> =
+            &config.pattern.pattern_fragments;
 
         // Get the pattern information directly
         let edge_pattern = &pattern_fragments[pattern_step_idx].0;
-        let end_node_label = SearchHelpers::get_end_node_label(&pattern_fragments, pattern_step_idx, config);
-
+        let end_node_label =
+            SearchHelpers::get_end_node_label(&pattern_fragments, pattern_step_idx, config);
 
         // Process based on edge pattern type
         match edge_pattern {
-            EdgePattern::Simple(simple_edge) => self.process_simple_pattern(
-                simple_edge,
-                end_node_label,
-                search_state,
-                config,
-                result,
-            ),
+            EdgePattern::Simple(simple_edge) => {
+                self.process_simple_pattern(simple_edge, end_node_label, search_state, config)
+            }
             EdgePattern::VariableLengthSimple(var_length_par) => {
                 let (simple_edge, repetitions) = var_length_par.as_ref();
                 let mut variable_search =
-                    VariableLengthDFSSearch::new(self.graph, &mut self.search_stack);
+                    VariableLengthSingleMatchSearch::new(self.graph, &mut self.search_states);
                 variable_search.process_variable_pattern(
                     simple_edge,
                     repetitions,
                     end_node_label,
                     search_state,
                     config,
-                    result,
                 )
             }
             EdgePattern::VariableLengthComplex(var_complex_par) => {
                 let (fragments, repetitions) = var_complex_par.as_ref();
                 let mut variable_search =
-                    VariableLengthDFSSearch::new(self.graph, &mut self.search_stack);
+                    VariableLengthSingleMatchSearch::new(self.graph, &mut self.search_states);
                 variable_search.process_complex_pattern(
                     fragments,
                     repetitions,
                     end_node_label,
                     search_state,
                     config,
-                    result,
                 )
             }
         }
@@ -112,7 +106,6 @@ impl<'a> DFSSearchEngine<'a> {
         node_pattern: &Option<String>,
         search_state: &SearchState,
         config: &SearchConfig,
-        result: &mut Vec<usize>,
     ) -> bool {
         let neighbors = SearchHelpers::find_matching_neighbors(
             self.graph,
@@ -129,7 +122,6 @@ impl<'a> DFSSearchEngine<'a> {
                 config.pattern.pattern_fragments.len(),
                 search_state.pattern_step_idx,
                 config.reverse,
-                result,
             ) {
                 return true;
             }
@@ -145,17 +137,14 @@ impl<'a> DFSSearchEngine<'a> {
         pattern_length: usize,
         pattern_step_idx: usize,
         reverse: bool,
-        result: &mut Vec<usize>,
     ) -> bool {
         if SearchHelpers::is_pattern_complete(pattern_step_idx, pattern_length, reverse) {
-            result.extend_from_slice(&search_state.path);
-            result.push(neighbor);
             return true;
         }
 
         let new_step_idx = SearchHelpers::update_pattern_step(pattern_step_idx, reverse);
         let new_state = search_state.extend(neighbor, new_step_idx);
-        self.search_stack.push(new_state);
+        self.search_states.push_back(new_state);
         false
     }
 }

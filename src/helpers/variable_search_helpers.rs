@@ -1,5 +1,5 @@
 use crate::{
-    graph::{Graph},
+    graph::Graph,
     helpers::search_helpers::{SearchConfig, SearchHelpers, SearchState},
     input_parsing::SimpleEdge,
 };
@@ -39,7 +39,7 @@ impl VariableSearchHelpers {
         SearchHelpers::is_pattern_complete(search_state_pattern_idx, pattern_length, config.reverse)
     }
 
-      /// Create initial state for complex pattern processing
+    /// Create initial state for complex pattern processing
     pub fn create_initial_complex_state(
         search_state: &SearchState,
         fragments: &Vec<(SimpleEdge, crate::input_parsing::Node)>,
@@ -47,9 +47,8 @@ impl VariableSearchHelpers {
     ) -> SearchState {
         let initial_pattern_step = if reverse { fragments.len() - 1 } else { 0 };
         SearchState {
-
             current: search_state.current,
-            path: search_state.path.clone(),
+            length: search_state.length,
             seen: search_state.seen.clone(),
             pattern_step_idx: initial_pattern_step,
         }
@@ -61,15 +60,12 @@ impl VariableSearchHelpers {
         neighbor: usize,
         new_pattern_step_idx: usize,
     ) -> SearchState {
-        let mut new_path = base_state.path.clone();
-        new_path.push(neighbor);
-
         let mut new_seen = base_state.seen.clone();
         new_seen.insert(neighbor);
 
         SearchState {
             current: neighbor,
-            path: new_path,
+            length: base_state.length + 1,
             seen: new_seen,
             pattern_step_idx: new_pattern_step_idx,
         }
@@ -123,13 +119,6 @@ impl VariableSearchHelpers {
         iter
     }
 
-    pub fn get_completed_path(base_path: &[usize], neighbor: usize) -> Vec<usize> {
-        let mut new_path = Vec::new();
-        new_path.extend_from_slice(base_path);
-        new_path.push(neighbor);
-        new_path
-    }
-
     /// Analyze complex pattern state and calculate progression
     pub fn get_complex_pattern_params<'a>(
         current_state: &SearchState,
@@ -144,7 +133,6 @@ impl VariableSearchHelpers {
             config.reverse,
         );
 
-        
         let (edge_pattern, node_pattern) = Self::get_current_step_patterns(
             fragments,
             current_state.pattern_step_idx,
@@ -157,11 +145,9 @@ impl VariableSearchHelpers {
             fragments.len(),
             config.reverse,
         );
-        
+
         let could_complete_pattern = is_last_step && (new_rep >= repetitions.min_count as usize);
 
-
-       
         ComplexPatternParams {
             is_last_step,
             edge_pattern,
@@ -171,7 +157,6 @@ impl VariableSearchHelpers {
             new_pattern_step_idx,
         }
     }
-       
 }
 
 /// Analysis result for complex pattern processing

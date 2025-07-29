@@ -1,21 +1,23 @@
 use std::collections::VecDeque;
 
 use crate::graph::Graph;
-use crate::helpers::search_helpers::{SearchConfig, SearchHelpers, SearchState, VariablePathState};
+use crate::helpers::search_helpers::{
+    SearchAlgorithm, SearchConfig, SearchHelpers, SearchState, VariablePathState,
+};
 use crate::helpers::variable_search_helpers::VariableSearchHelpers;
 use crate::input_parsing::SimpleEdge;
 
 /// Variable length pattern processing functionality
-pub struct VariableLengthBFSSearch<'a> {
+pub struct VariableLengthAllMatchesSearch<'a> {
     graph: &'a Graph,
-    search_queue: &'a mut VecDeque<SearchState>,
+    search_states: &'a mut VecDeque<SearchState>,
 }
 
-impl<'a> VariableLengthBFSSearch<'a> {
-    pub fn new(graph: &'a Graph, search_queue: &'a mut VecDeque<SearchState>) -> Self {
+impl<'a> VariableLengthAllMatchesSearch<'a> {
+    pub fn new(graph: &'a Graph, search_states: &'a mut VecDeque<SearchState>) -> Self {
         Self {
             graph,
-            search_queue: search_queue,
+            search_states: search_states,
         }
     }
     pub fn process_variable_pattern(
@@ -25,21 +27,25 @@ impl<'a> VariableLengthBFSSearch<'a> {
         end_node_label: &Option<String>,
         search_state: &SearchState,
         config: &SearchConfig,
-        result: &mut Vec<Vec<usize>>,
+        result: &mut Vec<(usize, usize)>,
     ) {
-        let mut variable_queue: VecDeque<(VariablePathState, usize)> = VecDeque::new();
+        let mut variable_states: VecDeque<(VariablePathState, usize)> = VecDeque::new();
         // Initialize with the starting state
         let initial_state = VariablePathState::from_search_state(search_state);
-        variable_queue.push_back((initial_state, 1));
+        variable_states.push_back((initial_state, 1));
 
-        while let Some((path_state, reps)) = variable_queue.pop_front() {
+        while let Some((path_state, reps)) = if config.algorithm == SearchAlgorithm::DFS {
+            variable_states.pop_back()
+        } else {
+            variable_states.pop_front()
+        } {
             let could_complete_pattern = reps >= repetitions.min_count as usize;
-         
+
             let neighbors = {
                 VariableSearchHelpers::find_variable_neighbors(
                     self.graph,
                     path_state.current,
-                    &path_state.seen, 
+                    &path_state.seen,
                     edge_pattern,
                     config.reverse,
                 )
@@ -54,7 +60,7 @@ impl<'a> VariableLengthBFSSearch<'a> {
                     let search_state = SearchState {
                         current: path_state.current,
                         pattern_step_idx: search_state.pattern_step_idx,
-                        path: path_state.path.clone(),
+                        length: path_state.length,
                         seen: path_state.seen.clone(),
                     };
                     self.complete_pattern(
@@ -77,7 +83,7 @@ impl<'a> VariableLengthBFSSearch<'a> {
             }
 
             for (new_path_state, new_rep) in new_states_to_add {
-                variable_queue.push_back((new_path_state, new_rep));
+                variable_states.push_back((new_path_state, new_rep));
             }
         }
     }
@@ -88,13 +94,11 @@ impl<'a> VariableLengthBFSSearch<'a> {
         neighbor: usize,
         search_state_pattern_idx: usize,
         config: &SearchConfig,
-        result: &mut Vec<Vec<usize>>,
+        result: &mut Vec<(usize, usize)>,
     ) {
         // If this is the final pattern step, add to results
         if VariableSearchHelpers::is_final_pattern_step(search_state_pattern_idx, config) {
-            let completed_path =
-                VariableSearchHelpers::get_completed_path(&current_state.path, neighbor);
-            result.push(completed_path);
+            result.push((neighbor, current_state.length + 1));
             return;
         }
         // Add to main search queue for next pattern step
@@ -108,12 +112,15 @@ impl<'a> VariableLengthBFSSearch<'a> {
         end_node_label: &Option<String>,
         search_state: &SearchState,
         config: &SearchConfig,
-        result: &mut Vec<Vec<usize>>,
+        result: &mut Vec<(usize, usize)>,
     ) {
         let mut variable_queue = VecDeque::new();
-        
-        let initial_state =
-            VariableSearchHelpers::create_initial_complex_state(search_state, fragments, config.reverse);
+
+        let initial_state = VariableSearchHelpers::create_initial_complex_state(
+            search_state,
+            fragments,
+            config.reverse,
+        );
         variable_queue.push_back((initial_state, 0)); // (state, repetition_count)
 
         while let Some((current_state, reps)) = variable_queue.pop_front() {
@@ -139,7 +146,6 @@ impl<'a> VariableLengthBFSSearch<'a> {
             let mut new_states_to_add: Vec<(SearchState, usize)> = Vec::new();
 
             for neighbor in neighbors {
-
                 if pattern_params.could_complete_pattern
                     && SearchHelpers::node_matches_pattern(self.graph, neighbor, end_node_label)
                 {
@@ -153,13 +159,21 @@ impl<'a> VariableLengthBFSSearch<'a> {
                 }
                 // prune too long paths
                 if pattern_params.is_last_step
-                    && !VariableSearchHelpers::can_extend_variable_path(pattern_params.new_rep, repetitions)
+                    && !VariableSearchHelpers::can_extend_variable_path(
+                        pattern_params.new_rep,
+                        repetitions,
+                    )
                 {
                     continue;
                 }
                 // normal neighbor processing add new new neigbor with new rep
-                if SearchHelpers::node_matches_pattern(self.graph, neighbor, pattern_params.node_pattern) {
-                    let new_state = current_state.extend(neighbor, pattern_params.new_pattern_step_idx);
+                if SearchHelpers::node_matches_pattern(
+                    self.graph,
+                    neighbor,
+                    pattern_params.node_pattern,
+                ) {
+                    let new_state =
+                        current_state.extend(neighbor, pattern_params.new_pattern_step_idx);
                     new_states_to_add.push((new_state, pattern_params.new_rep));
                 }
             }
@@ -188,6 +202,6 @@ impl<'a> VariableLengthBFSSearch<'a> {
             next_overall_step,
         );
 
-        self.search_queue.push_back(new_state);
+        self.search_states.push_back(new_state);
     }
 }
