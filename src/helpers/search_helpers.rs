@@ -2,6 +2,12 @@ use crate::graph::{Edge, Graph};
 use crate::input_parsing::{EdgePattern, SimpleEdge};
 use std::collections::HashSet;
 
+#[derive(Debug, Clone, PartialEq)]
+pub enum SearchAlgorithm {
+    DFS,
+    BFS,
+}
+
 #[derive(Debug, Clone)]
 pub struct SearchState {
     pub current: usize,
@@ -23,6 +29,7 @@ pub struct SearchConfig<'a> {
     pub pattern: &'a crate::input_parsing::Pattern,
     pub reverse: bool,
     pub end_node_label: &'a Option<String>,
+    pub algorithm: SearchAlgorithm,
 }
 
 impl SearchState {
@@ -122,7 +129,7 @@ impl SearchHelpers {
             .map_or(true, |label| graph.node_has_label(neighbor, label))
     }
     pub fn get_end_node_label<'a>(
-        pattern_fragments: &'a Vec<(EdgePattern, crate::input_parsing::Node)> ,
+        pattern_fragments: &'a Vec<(EdgePattern, crate::input_parsing::Node)>,
         pattern_step_idx: usize,
         config: &'a SearchConfig,
     ) -> &'a Option<String> {
@@ -136,7 +143,6 @@ impl SearchHelpers {
             &pattern_fragments[pattern_step_idx].1.0
         }
     }
-    
 
     pub fn is_valid_neighbor(
         neighbor: usize,

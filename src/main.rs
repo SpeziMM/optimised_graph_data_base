@@ -1,13 +1,13 @@
-use std::{io::{self, Write}};
+use std::io::{self, Write};
 
-mod bfs_search_engine;
-mod dfs_search_engine;
+mod all_matches_search_engine;
 mod graph;
 mod input_parsing;
 mod output_parsing;
 mod query;
-mod variable_length_bfs_search;
-mod variable_length_dfs_search;
+mod single_match_search_engine;
+mod variable_length_all_matches_search;
+mod variable_length_single_match_search;
 mod helpers {
     pub(crate) mod search_helpers;
     pub(crate) mod variable_search_helpers;

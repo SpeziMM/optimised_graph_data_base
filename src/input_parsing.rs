@@ -240,10 +240,7 @@ fn parse_edge_pattern(input: &[u8], running_idx: &mut usize) -> EdgePattern {
         while input[*running_idx] == '-' as u8 {
             let simple_edge = parse_simple_edge(input, running_idx);
             skip_whitespaces(input, running_idx);
-            pattern_fragments.push((
-                simple_edge,
-                parse_node(input, running_idx),
-            ));
+            pattern_fragments.push((simple_edge, parse_node(input, running_idx)));
             skip_whitespaces(input, running_idx);
         }
         *running_idx += 1;

@@ -1,5 +1,5 @@
 use crate::{
-    graph::{Graph},
+    graph::Graph,
     helpers::search_helpers::{SearchConfig, SearchHelpers, SearchState},
     input_parsing::SimpleEdge,
 };
@@ -39,7 +39,7 @@ impl VariableSearchHelpers {
         SearchHelpers::is_pattern_complete(search_state_pattern_idx, pattern_length, config.reverse)
     }
 
-      /// Create initial state for complex pattern processing
+    /// Create initial state for complex pattern processing
     pub fn create_initial_complex_state(
         search_state: &SearchState,
         fragments: &Vec<(SimpleEdge, crate::input_parsing::Node)>,
@@ -47,7 +47,6 @@ impl VariableSearchHelpers {
     ) -> SearchState {
         let initial_pattern_step = if reverse { fragments.len() - 1 } else { 0 };
         SearchState {
-
             current: search_state.current,
             length: search_state.length,
             seen: search_state.seen.clone(),
@@ -134,7 +133,6 @@ impl VariableSearchHelpers {
             config.reverse,
         );
 
-        
         let (edge_pattern, node_pattern) = Self::get_current_step_patterns(
             fragments,
             current_state.pattern_step_idx,
@@ -147,11 +145,9 @@ impl VariableSearchHelpers {
             fragments.len(),
             config.reverse,
         );
-        
+
         let could_complete_pattern = is_last_step && (new_rep >= repetitions.min_count as usize);
 
-
-       
         ComplexPatternParams {
             is_last_step,
             edge_pattern,
@@ -161,7 +157,6 @@ impl VariableSearchHelpers {
             new_pattern_step_idx,
         }
     }
-       
 }
 
 /// Analysis result for complex pattern processing
