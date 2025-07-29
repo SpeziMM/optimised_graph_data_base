@@ -1,4 +1,7 @@
-use std::{io::{self, Write}};
+use std::{
+    collections::HashMap,
+    io::{self, Write},
+};
 
 mod bfs_search_engine;
 mod dfs_search_engine;
@@ -23,6 +26,12 @@ fn main() {
     let stdin = io::stdin();
     let mut stdout = io::stdout();
 
+    //Data Structures for converting labels to internal ids
+    let mut node_labels: Vec<String> = Vec::new();
+    let mut node_label_map: HashMap<String, usize> = HashMap::new();
+    let mut edge_labels: Vec<String> = Vec::new();
+    let mut edge_label_map: HashMap<String, usize> = HashMap::new();
+
     //Parse parameters
     let mut parameter_line: String = String::new();
     stdin.read_line(&mut parameter_line).unwrap();
@@ -33,7 +42,8 @@ fn main() {
     for _ in 0..n {
         let mut line: String = String::new();
         stdin.read_line(&mut line).unwrap();
-        let (id, value, labels) = input_parsing::parse_add_node(line.as_bytes());
+        let (id, value, labels) =
+            input_parsing::parse_add_node(line.as_bytes(), &mut node_labels, &mut node_label_map);
         graph.add_node(id, value, labels);
     }
 
@@ -41,7 +51,8 @@ fn main() {
     for _ in 0..m {
         let mut line: String = String::new();
         stdin.read_line(&mut line).unwrap();
-        let (id, start, end, label) = input_parsing::parse_add_edge(line.as_bytes());
+        let (id, start, end, label) =
+            input_parsing::parse_add_edge(line.as_bytes(), &mut edge_labels, &mut edge_label_map);
         graph.add_edge(id, label, start, end);
     }
 
@@ -51,8 +62,8 @@ fn main() {
     loop {
         let mut line: String = String::new();
         stdin.read_line(&mut line).unwrap();
-        let command = input_parsing::parse_command(line.as_bytes());
-        let response = query_engine.execute_command(command);
+        let command = input_parsing::parse_command(line.as_bytes(), &node_label_map, &edge_label_map);
+        let response = query_engine.execute_command(command, &node_labels, &edge_labels);
 
         if response.is_empty() {
             return; // Exit command

@@ -4,7 +4,7 @@ use std::{collections::BTreeSet, usize};
 #[derive(Debug, PartialEq, Eq, Default, Clone)]
 pub struct Node {
     pub value: String,
-    pub labels: BTreeSet<String>,
+    pub labels: BTreeSet<usize>,
     pub outgoing_edges: Vec<usize>,
     pub incoming_edges: Vec<usize>,
 }
@@ -12,7 +12,7 @@ pub struct Node {
 /// Data structure for the edges of the graph. Has an id, a label and the ids of the start and end node
 #[derive(Debug, PartialEq, Eq, Default, Clone)]
 pub struct Edge {
-    pub label: String,
+    pub label: usize,
     pub start: usize,
     pub end: usize,
 }
@@ -23,10 +23,13 @@ pub struct Graph {
     nodes: Vec<Node>,
     // Vector storing all the edges of the graph
     edges: Vec<Edge>,
-    // Stores sorted pairs of (label, node_id). Used to access nodes by label
-    label_to_node: BTreeSet<(String, usize)>,
-    // Stores sorted pairs of (label, edge_id). Used to access edges by label
-    label_to_edge: BTreeSet<(String, usize)>,
+    // Used to access nodes by label
+    label_to_node: Vec<Vec<usize>>,
+    // Used to access edges by label
+    label_to_edge: Vec<Vec<usize>>,
+
+    // So we don't have to create a new Vector for every get all node ids call
+    all_node_ids: Vec<usize>,
 }
 
 impl Graph {
@@ -35,15 +38,19 @@ impl Graph {
         Self {
             nodes: vec![Node::default(); n],
             edges: vec![Edge::default(); m],
-            label_to_node: BTreeSet::new(),
-            label_to_edge: BTreeSet::new(),
+            label_to_node: Vec::new(),
+            label_to_edge: Vec::new(),
+            all_node_ids: (0..n).collect(),
         }
     }
 
     /// Adds a new node with the given parameters to the graph
-    pub fn add_node(&mut self, id: usize, value: String, labels: Vec<String>) {
-        for label in labels.iter() {
-            self.label_to_node.insert((label.to_owned(), id));
+    pub fn add_node(&mut self, id: usize, value: String, labels: Vec<usize>) {
+        for &label in labels.iter() {
+            while label >= self.label_to_node.len() {
+                self.label_to_node.push(Vec::new());
+            }
+            self.label_to_node[label].push(id);
         }
 
         self.nodes[id] = Node {
@@ -58,8 +65,12 @@ impl Graph {
     }
 
     /// Adds a new edge with the given parameters to the graph
-    pub fn add_edge(&mut self, id: usize, label: String, start: usize, end: usize) {
-        self.label_to_edge.insert((label.to_owned(), id));
+    pub fn add_edge(&mut self, id: usize, label: usize, start: usize, end: usize) {
+        while label >= self.label_to_edge.len() {
+            self.label_to_node.push(Vec::new());
+        }
+        self.label_to_edge[label].push(id);
+
         self.edges[id] = Edge {
             label: label,
             start: start,
@@ -85,43 +96,37 @@ impl Graph {
     }
 
     /// Gets the ids of all the nodes with the given label
-    pub fn get_nodes_by_label(&self, label: &str) -> Vec<usize> {
-        self.label_to_node
-            .range((label.to_owned(), 0)..(label.to_owned(), usize::MAX))
-            .map(|(_, id)| *id)
-            .collect()
+    pub fn get_nodes_by_label(&self, label: usize) -> &[usize] {
+        self.label_to_node[label].as_slice()
     }
 
     /// Gets the ids of all the edges with the given label
-    pub fn get_edges_by_label(&self, label: &str) -> Vec<usize> {
-        self.label_to_edge
-            .range((label.to_owned(), 0)..(label.to_owned(), usize::MAX))
-            .map(|(_, id)| *id)
-            .collect()
+    pub fn get_edges_by_label(&self, label: usize) -> &[usize] {
+        self.label_to_edge[label].as_slice()
     }
 
     /// Checks whether the node with the given id has the given label
-    pub fn node_has_label(&self, node_id: usize, label: &str) -> bool {
-        self.nodes[node_id].labels.contains(label)
+    pub fn node_has_label(&self, node_id: usize, label: usize) -> bool {
+        self.nodes[node_id].labels.contains(&label)
     }
 
     /// Checks whether the edge with the given id has the given label
-    pub fn edge_has_label(&self, edge_id: usize, label: &str) -> bool {
-        self.edges[edge_id].label == *label
+    pub fn edge_has_label(&self, edge_id: usize, label: usize) -> bool {
+        self.edges[edge_id].label == label
     }
 
     /// Gets ids of all outgoing edges of the node with the given id
-    pub fn get_outgoing_edges(&self, id: usize) -> &Vec<usize> {
-        &self.nodes[id].outgoing_edges
+    pub fn get_outgoing_edges(&self, id: usize) -> &[usize] {
+        self.nodes[id].outgoing_edges.as_slice()
     }
 
     /// Gets ids of all incoming edges of the node with the given id
-    pub fn get_incoming_edges(&self, id: usize) -> &Vec<usize> {
-        &self.nodes[id].incoming_edges
+    pub fn get_incoming_edges(&self, id: usize) -> &[usize] {
+        self.nodes[id].incoming_edges.as_slice()
     }
 
-    pub(crate) fn get_all_node_ids(&self) -> Vec<usize> {
-        (0..self.nodes.len()).collect()
+    pub(crate) fn get_all_node_ids(&self) -> &[usize] {
+        self.all_node_ids.as_slice()
     }
 }
 
@@ -145,35 +150,37 @@ mod unit_tests {
     #[test]
     fn test_add_node() {
         let mut graph = Graph::new(1, 0);
-        graph.add_node(0, "test".to_string(), vec!["label".to_string()]);
+        graph.add_node(0, "test".to_string(), vec![0]);
 
         let node = &graph.nodes[0];
         assert_eq!(node.value, "test", "Wrong value");
-        assert!(node.labels.contains(&"label".to_string()), "Label not set");
+        assert!(node.labels.contains(&0), "Label not set");
         assert_eq!(node.incoming_edges.len(), 0, "Incoming edges incorrect");
         assert_eq!(node.outgoing_edges.len(), 0, "Outgoing edges incorrect");
-        assert!(
-            graph.label_to_node.contains(&("label".to_string(), 0)),
+        assert_eq!(
+            graph.label_to_node,
+            vec![vec![0]],
             "Node not added to the label data structure"
         );
         assert!(graph.label_to_edge.is_empty());
     }
 
-    /// Tests whether adding a edge is working correctly.
+    /// Tests whether adding an edge is working correctly.
     /// This especially tests, if the data structures of the graph and the nodes of the graph are in the correct state
     #[test]
     fn test_add_edge() {
         let mut graph = Graph::new(2, 2);
         graph.add_node(0, "test".to_string(), Vec::new());
         graph.add_node(1, "test".to_string(), Vec::new());
-        graph.add_edge(1, "label".to_string(), 0, 1);
+        graph.add_edge(1, 0, 0, 1);
 
         let edge = &graph.edges[1];
-        assert_eq!(edge.label, "label", "Wrong label");
+        assert_eq!(edge.label, 0, "Wrong label");
         assert_eq!(edge.start, 0, "wrong start node");
         assert_eq!(edge.end, 1, "wrong end node");
-        assert!(
-            graph.label_to_edge.contains(&("label".to_string(), 1)),
+        assert_eq!(
+            graph.label_to_edge,
+            vec![vec![0]],
             "Edge not added to the label data structure"
         );
         assert!(graph.label_to_node.is_empty());
@@ -198,10 +205,10 @@ mod unit_tests {
     #[test]
     fn test_get_node() {
         let mut graph = Graph::new(2, 0);
-        graph.add_node(0, "test".to_string(), vec!["false".to_string()]);
-        graph.add_node(1, "test".to_string(), vec!["correct".to_string()]);
+        graph.add_node(0, "test".to_string(), vec![0]);
+        graph.add_node(1, "test".to_string(), vec![1]);
         let mut labels = BTreeSet::new();
-        labels.insert("correct".to_string());
+        labels.insert(1);
         assert_eq!(
             *graph.get_node_by_id(1),
             Node {
@@ -219,12 +226,12 @@ mod unit_tests {
         let mut graph = Graph::new(2, 2);
         graph.add_node(0, "test".to_string(), Vec::new());
         graph.add_node(1, "test".to_string(), Vec::new());
-        graph.add_edge(0, "false".to_string(), 0, 1);
-        graph.add_edge(1, "correct".to_string(), 0, 1);
+        graph.add_edge(0, 0, 0, 1);
+        graph.add_edge(1, 1, 0, 1);
         assert_eq!(
             *graph.get_edge_by_id(1),
             Edge {
-                label: "correct".to_string(),
+                label: 1,
                 start: 0,
                 end: 1
             }
@@ -235,16 +242,16 @@ mod unit_tests {
     #[test]
     fn test_get_nodes_by_label() {
         let mut graph = Graph::new(3, 0);
-        graph.add_node(0, "test".to_string(), vec!["correct".to_string()]);
-        graph.add_node(1, "test".to_string(), vec!["correct".to_string()]);
-        graph.add_node(2, "test".to_string(), vec!["false".to_string()]);
+        graph.add_node(0, "test".to_string(), vec![1]);
+        graph.add_node(1, "test".to_string(), vec![1, 2]);
+        graph.add_node(2, "test".to_string(), vec![2]);
 
-        let nodes = graph.get_nodes_by_label("correct");
+        let nodes = graph.get_nodes_by_label(1);
         assert_eq!(nodes.len(), 2, "Found too many or not enough nodes");
         assert_eq!(nodes[0], 0);
         assert_eq!(nodes[1], 1);
 
-        let empty = graph.get_nodes_by_label("lorum ipsum");
+        let empty = graph.get_nodes_by_label(0);
         assert!(empty.is_empty());
     }
 
@@ -255,16 +262,16 @@ mod unit_tests {
         graph.add_node(0, "test".to_string(), vec![]);
         graph.add_node(1, "test".to_string(), vec![]);
 
-        graph.add_edge(0, "correct".to_string(), 0, 1);
-        graph.add_edge(1, "correct".to_string(), 0, 1);
-        graph.add_edge(2, "false".to_string(), 0, 1);
+        graph.add_edge(0, 1, 0, 1);
+        graph.add_edge(1, 1, 0, 1);
+        graph.add_edge(2, 2, 0, 1);
 
-        let edges = graph.get_edges_by_label("correct");
+        let edges = graph.get_edges_by_label(1);
         assert_eq!(edges.len(), 2, "Found too many or not enough nodes");
         assert_eq!(edges[0], 0);
         assert_eq!(edges[1], 1);
 
-        let empty = graph.get_edges_by_label("lorum ipsum");
+        let empty = graph.get_edges_by_label(0);
         assert!(empty.is_empty());
     }
 
@@ -272,10 +279,10 @@ mod unit_tests {
     #[test]
     fn test_node_has_label() {
         let mut graph = Graph::new(1, 0);
-        graph.add_node(0, "test".to_string(), vec!["correct".to_string()]);
+        graph.add_node(0, "test".to_string(), vec![0]);
 
-        assert!(graph.node_has_label(0, "correct"));
-        assert!(!graph.node_has_label(0, "lorum ipsum"));
+        assert!(graph.node_has_label(0, 0));
+        assert!(!graph.node_has_label(0, 1));
     }
 
     /// Tests whether checking if a edge has a given label returns the correct values
@@ -285,10 +292,10 @@ mod unit_tests {
         graph.add_node(0, "test".to_string(), vec![]);
         graph.add_node(1, "test".to_string(), vec![]);
 
-        graph.add_edge(0, "correct".to_string(), 0, 1);
+        graph.add_edge(0, 0, 0, 1);
 
-        assert!(graph.edge_has_label(0, "correct"));
-        assert!(!graph.edge_has_label(0, "lorum ipsum"));
+        assert!(graph.edge_has_label(0, 0));
+        assert!(!graph.edge_has_label(0, 1));
     }
 
     /// Tests whether getting the outgoing edges of a given node returns the ids all the correct edges
@@ -299,8 +306,8 @@ mod unit_tests {
         graph.add_node(1, "test".to_string(), vec![]);
         graph.add_node(2, "test".to_string(), vec![]);
 
-        graph.add_edge(0, "correct".to_string(), 0, 1);
-        graph.add_edge(1, "correct".to_string(), 0, 2);
+        graph.add_edge(0, 0, 0, 1);
+        graph.add_edge(1, 0, 0, 2);
 
         let outgoing_id0 = graph.get_outgoing_edges(0);
         assert_eq!(outgoing_id0.len(), 2);
@@ -319,8 +326,8 @@ mod unit_tests {
         graph.add_node(1, "test".to_string(), vec![]);
         graph.add_node(2, "test".to_string(), vec![]);
 
-        graph.add_edge(0, "correct".to_string(), 0, 1);
-        graph.add_edge(1, "correct".to_string(), 0, 2);
+        graph.add_edge(0, 0, 0, 1);
+        graph.add_edge(1, 0, 0, 2);
 
         let incoming_id1 = graph.get_incoming_edges(1);
         assert_eq!(incoming_id1.len(), 1);
