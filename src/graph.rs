@@ -1,10 +1,10 @@
-use std::collections::BTreeSet;
+use rustc_hash::FxHashSet;
 
 /// Data structure for the nodes of the graph. Has an id, a value, labels and stores the ids of incoming and outgoing edges
 #[derive(Debug, PartialEq, Eq, Default, Clone)]
 pub struct Node {
     pub value: String,
-    pub labels: BTreeSet<usize>,
+    pub labels: FxHashSet<usize>,
     pub outgoing_edges: Vec<usize>,
     pub incoming_edges: Vec<usize>,
 }
@@ -55,7 +55,7 @@ impl Graph {
 
         self.nodes[id] = Node {
             value: value,
-            labels: BTreeSet::new(),
+            labels: FxHashSet::default(),
             outgoing_edges: Vec::new(),
             incoming_edges: Vec::new(),
         };
@@ -217,7 +217,7 @@ mod unit_tests {
         let mut graph = Graph::new(2, 0);
         graph.add_node(0, "test".to_string(), vec![0]);
         graph.add_node(1, "test".to_string(), vec![1]);
-        let mut labels = BTreeSet::new();
+        let mut labels = FxHashSet::default();
         labels.insert(1);
         assert_eq!(
             *graph.get_node_by_id(1),

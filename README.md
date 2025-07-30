@@ -1,3 +1,7 @@
+## External Libraries
+
+Wir verwenden die HashMap- bzw. HashSet-Implementierungen FxHashMap und FxHashSet aus der rustc-hash Library.
+
 ## Test Script
 
 Run a simple test:

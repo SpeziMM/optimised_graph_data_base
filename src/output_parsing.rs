@@ -107,7 +107,7 @@ fn parse_array_of_strings(array: Vec<String>) -> String {
 mod unit_tests {
 
     use super::*;
-    use std::{collections::BTreeSet, vec};
+    use rustc_hash::FxHashSet;
 
     //Tests whether the result of parsing the parameters is correct.
     #[test]
@@ -122,7 +122,7 @@ mod unit_tests {
     //Tests whether the result of parsing the node data is correct
     #[test]
     fn test_parse_get_node_results() {
-        let mut label_ids = BTreeSet::new();
+        let mut label_ids = FxHashSet::default();
         label_ids.insert(0);
         label_ids.insert(1);
         let node_labels = vec!["label1".to_string(), "label2".to_string()];
@@ -145,7 +145,7 @@ mod unit_tests {
                 0,
                 &Node {
                     value: "test".to_string(),
-                    labels: BTreeSet::new(),
+                    labels: FxHashSet::default(),
                     outgoing_edges: vec![],
                     incoming_edges: vec![]
                 },
