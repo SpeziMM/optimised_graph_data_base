@@ -28,7 +28,7 @@ pub struct VariablePathState {
 pub struct SearchConfig<'a> {
     pub pattern: &'a crate::input_parsing::Pattern,
     pub reverse: bool,
-    pub end_node_label: &'a Option<String>,
+    pub end_node_label: Option<usize>,
     pub algorithm: SearchAlgorithm,
 }
 
@@ -107,7 +107,7 @@ impl SearchHelpers {
         if reverse { edge.start } else { edge.end }
     }
 
-    pub fn get_edges<'a>(graph: &'a Graph, node_id: usize, reverse: bool) -> &'a Vec<usize> {
+    pub fn get_edges<'a>(graph: &'a Graph, node_id: usize, reverse: bool) -> &'a [usize] {
         if reverse {
             graph.get_incoming_edges(node_id)
         } else {
@@ -115,32 +115,31 @@ impl SearchHelpers {
         }
     }
 
-    pub fn edge_matches_pattern(edge: &Edge, simple_edge: &SimpleEdge) -> bool {
-        simple_edge.0.as_ref().map_or(true, |l| l == &edge.label)
+    pub fn edge_matches_pattern(edge: &Edge, simple_edge: SimpleEdge) -> bool {
+        simple_edge.0.map_or(true, |l| l == edge.label)
     }
 
     pub fn node_matches_pattern(
         graph: &Graph,
         neighbor: usize,
-        node_pattern: &Option<String>,
+        node_pattern: Option<usize>,
     ) -> bool {
-        node_pattern
-            .as_ref()
-            .map_or(true, |label| graph.node_has_label(neighbor, label))
+        node_pattern.map_or(true, |label| graph.node_has_label(neighbor, label))
     }
+
     pub fn get_end_node_label<'a>(
         pattern_fragments: &'a Vec<(EdgePattern, crate::input_parsing::Node)>,
         pattern_step_idx: usize,
         config: &'a SearchConfig,
-    ) -> &'a Option<String> {
+    ) -> Option<usize> {
         if config.reverse {
             if pattern_step_idx == 0 {
                 config.end_node_label
             } else {
-                &pattern_fragments[pattern_step_idx - 1].1.0
+                pattern_fragments[pattern_step_idx - 1].1.0
             }
         } else {
-            &pattern_fragments[pattern_step_idx].1.0
+            pattern_fragments[pattern_step_idx].1.0
         }
     }
 
@@ -148,8 +147,8 @@ impl SearchHelpers {
         neighbor: usize,
         edge: &Edge,
         seen: &HashSet<usize>,
-        simple_edge: &SimpleEdge,
-        node_pattern: &Option<String>,
+        simple_edge: SimpleEdge,
+        node_pattern: Option<usize>,
         graph: &Graph,
     ) -> bool {
         !seen.contains(&neighbor)
@@ -161,8 +160,8 @@ impl SearchHelpers {
     pub fn find_matching_neighbors(
         graph: &Graph,
         search_state: &SearchState,
-        simple_edge: &SimpleEdge,
-        node_pattern: &Option<String>,
+        simple_edge: SimpleEdge,
+        node_pattern: Option<usize>,
         reverse: bool,
     ) -> Vec<usize> {
         let edges = Self::get_edges(graph, search_state.current, reverse);

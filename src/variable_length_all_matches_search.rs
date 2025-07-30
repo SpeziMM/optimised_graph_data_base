@@ -22,9 +22,9 @@ impl<'a> VariableLengthAllMatchesSearch<'a> {
     }
     pub fn process_variable_pattern(
         &mut self,
-        edge_pattern: &SimpleEdge,
+        edge_pattern: SimpleEdge,
         repetitions: &crate::input_parsing::Repetions,
-        end_node_label: &Option<String>,
+        end_node_label: Option<usize>,
         search_state: &SearchState,
         config: &SearchConfig,
         result: &mut Vec<(usize, usize)>,
@@ -109,7 +109,7 @@ impl<'a> VariableLengthAllMatchesSearch<'a> {
         &mut self,
         fragments: &Vec<(SimpleEdge, crate::input_parsing::Node)>,
         repetitions: &crate::input_parsing::Repetions,
-        end_node_label: &Option<String>,
+        end_node_label: Option<usize>,
         search_state: &SearchState,
         config: &SearchConfig,
         result: &mut Vec<(usize, usize)>,

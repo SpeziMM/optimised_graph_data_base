@@ -62,8 +62,10 @@ fn main() {
     loop {
         let mut line: String = String::new();
         stdin.read_line(&mut line).unwrap();
-        let command = input_parsing::parse_command(line.as_bytes(), &node_label_map, &edge_label_map);
-        let response = query_engine.execute_command(command, &node_labels, &edge_labels);
+        let command =
+            input_parsing::parse_command(line.as_bytes(), &node_label_map, &edge_label_map);
+        let response =
+            query_engine.execute_command(command, node_labels.as_slice(), edge_labels.as_slice());
 
         if response.is_empty() {
             return; // Exit command

@@ -75,7 +75,7 @@ impl<'a> AllMatchesSearchEngine<'a> {
         // Process based on edge pattern type
         match edge_pattern {
             EdgePattern::Simple(simple_edge) => self.process_simple_pattern(
-                simple_edge,
+                *simple_edge,
                 end_node_label,
                 search_state,
                 config,
@@ -86,7 +86,7 @@ impl<'a> AllMatchesSearchEngine<'a> {
                 let mut variable_search =
                     VariableLengthAllMatchesSearch::new(self.graph, &mut self.search_states);
                 variable_search.process_variable_pattern(
-                    simple_edge,
+                    *simple_edge,
                     repetitions,
                     end_node_label,
                     search_state,
@@ -113,8 +113,8 @@ impl<'a> AllMatchesSearchEngine<'a> {
     /// Process simple edge pattern
     fn process_simple_pattern(
         &mut self,
-        simple_edge: &SimpleEdge,
-        node_pattern: &Option<String>,
+        simple_edge: SimpleEdge,
+        node_pattern: Option<usize>,
         search_state: &SearchState,
         config: &SearchConfig,
         result: &mut Vec<(usize, usize)>,

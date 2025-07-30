@@ -28,7 +28,7 @@ pub struct Graph {
     // Used to access edges by label
     label_to_edge: Vec<Vec<usize>>,
 
-    // So we don't have to create a new Vector for every get all node ids call
+    // So we don't have to create a new Vector for every get_all_node_ids() call
     all_node_ids: Vec<usize>,
 }
 
@@ -67,7 +67,7 @@ impl Graph {
     /// Adds a new edge with the given parameters to the graph
     pub fn add_edge(&mut self, id: usize, label: usize, start: usize, end: usize) {
         while label >= self.label_to_edge.len() {
-            self.label_to_node.push(Vec::new());
+            self.label_to_edge.push(Vec::new());
         }
         self.label_to_edge[label].push(id);
 
@@ -180,7 +180,7 @@ mod unit_tests {
         assert_eq!(edge.end, 1, "wrong end node");
         assert_eq!(
             graph.label_to_edge,
-            vec![vec![0]],
+            vec![vec![1]],
             "Edge not added to the label data structure"
         );
         assert!(graph.label_to_node.is_empty());

@@ -6,12 +6,12 @@ pub fn parse_get_params_result((n, m): (usize, usize)) -> String {
 }
 
 /// Parses the results of a get node query
-pub fn parse_get_node_results(id: usize, node: &Node) -> String {
+pub fn parse_get_node_results(id: usize, node: &Node, node_labels: &[String]) -> String {
     let labels = &node.labels;
     let mut labels_formatted: String = "[".to_owned();
-    for label in labels {
+    for &label in labels {
         labels_formatted.push('\"');
-        labels_formatted.push_str(label);
+        labels_formatted.push_str(&node_labels[label]);
         labels_formatted.push('\"');
         labels_formatted.push(',');
     }
@@ -29,13 +29,13 @@ pub fn parse_get_node_results(id: usize, node: &Node) -> String {
 }
 
 /// Parses the results of a get edge query
-pub fn parse_get_edge_results(id: usize, edge: &Edge) -> String {
+pub fn parse_get_edge_results(id: usize, edge: &Edge, edge_label: &str) -> String {
     format!(
         "{{\"id\":{id},\"source\":{source},\"target\":{target},\"label\":\"{label}\"}}\n",
         id = id,
         source = edge.start,
         target = edge.end,
-        label = edge.label
+        label = edge_label
     )
 }
 
@@ -107,7 +107,7 @@ fn parse_array_of_strings(array: Vec<String>) -> String {
 mod unit_tests {
 
     use super::*;
-    use std::collections::BTreeSet;
+    use std::{collections::BTreeSet, vec};
 
     //Tests whether the result of parsing the parameters is correct.
     #[test]
@@ -122,18 +122,20 @@ mod unit_tests {
     //Tests whether the result of parsing the node data is correct
     #[test]
     fn test_parse_get_node_results() {
-        let mut labels = BTreeSet::new();
-        labels.insert("label1".to_string());
-        labels.insert("label2".to_string());
+        let mut label_ids = BTreeSet::new();
+        label_ids.insert(0);
+        label_ids.insert(1);
+        let node_labels = vec!["label1".to_string(), "label2".to_string()];
         assert_eq!(
             parse_get_node_results(
                 0,
                 &Node {
                     value: "test".to_string(),
-                    labels: labels,
+                    labels: label_ids,
                     outgoing_edges: vec![],
                     incoming_edges: vec![]
-                }
+                },
+                node_labels.as_slice()
             ),
             "{\"id\":0,\"value\":\"test\",\"labels\":[\"label1\",\"label2\"]}\n",
             "Parsing a node is not working"
@@ -146,7 +148,8 @@ mod unit_tests {
                     labels: BTreeSet::new(),
                     outgoing_edges: vec![],
                     incoming_edges: vec![]
-                }
+                },
+                node_labels.as_slice()
             ),
             "{\"id\":0,\"value\":\"test\",\"labels\":[]}\n",
             "Parsing a node with no labels is not working"
@@ -160,10 +163,11 @@ mod unit_tests {
             parse_get_edge_results(
                 0,
                 &Edge {
-                    label: "test".to_string(),
+                    label: 0,
                     start: 0,
                     end: 1
-                }
+                },
+                "test"
             ),
             "{\"id\":0,\"source\":0,\"target\":1,\"label\":\"test\"}\n",
             "Parsing an edge is not working"

@@ -24,9 +24,9 @@ impl<'a> VariableLengthSingleMatchSearch<'a> {
     /// Process variable length simple edge pattern
     pub fn process_variable_pattern(
         &mut self,
-        edge_pattern: &SimpleEdge,
+        edge_pattern: SimpleEdge,
         repetitions: &crate::input_parsing::Repetions,
-        end_node_label: &Option<String>,
+        end_node_label: Option<usize>,
         search_state: &SearchState,
         config: &SearchConfig,
     ) -> bool {
@@ -127,7 +127,7 @@ impl<'a> VariableLengthSingleMatchSearch<'a> {
         &mut self,
         fragments: &Vec<(SimpleEdge, crate::input_parsing::Node)>,
         repetitions: &crate::input_parsing::Repetions,
-        end_node_pattern: &Option<String>,
+        end_node_pattern: Option<usize>,
         search_state: &SearchState,
         config: &SearchConfig,
     ) -> bool {

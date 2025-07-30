@@ -20,8 +20,8 @@ impl QueryEngine {
     pub fn execute_command(
         &self,
         command: Command,
-        node_labels: &Vec<String>,
-        edge_labels: &Vec<String>,
+        node_labels: &[String],
+        edge_labels: &[String],
     ) -> String {
         match command {
             Command::GetParams => {
@@ -29,11 +29,11 @@ impl QueryEngine {
             }
             Command::GetNode(id) => {
                 let node = self.graph.get_node_by_id(id);
-                output_parsing::parse_get_node_results(id, node)
+                output_parsing::parse_get_node_results(id, node, node_labels)
             }
             Command::GetEdge(id) => {
                 let edge = self.graph.get_edge_by_id(id);
-                output_parsing::parse_get_edge_results(id, edge)
+                output_parsing::parse_get_edge_results(id, edge, &edge_labels[edge.label])
             }
             Command::Startpoints(pattern_opt) => match pattern_opt {
                 None => output_parsing::parse_startpoints_results(Vec::new()),
@@ -41,21 +41,21 @@ impl QueryEngine {
                     let result = self.find_startpoints(pattern);
                     output_parsing::parse_startpoints_results(result)
                 }
-            }
+            },
             Command::Endpoints(pattern_opt) => match pattern_opt {
                 None => output_parsing::parse_endpoints_results(Vec::new()),
                 Some(pattern) => {
                     let result = self.find_endpoints(pattern);
                     output_parsing::parse_endpoints_results(result)
                 }
-            }
+            },
             Command::Pairs(pattern_opt) => match pattern_opt {
                 None => output_parsing::parse_pairs_results(Vec::new()),
                 Some(pattern) => {
                     let result = self.find_pairs(pattern);
                     output_parsing::parse_pairs_results(result)
                 }
-            }
+            },
             Command::Exit => String::new(),
         }
     }
@@ -70,7 +70,7 @@ impl QueryEngine {
             let config = SearchConfig {
                 pattern: &pattern,
                 reverse: false,
-                end_node_label: &None,
+                end_node_label: None,
                 algorithm: crate::helpers::search_helpers::SearchAlgorithm::DFS,
             };
 
@@ -126,7 +126,7 @@ impl QueryEngine {
             let config = SearchConfig {
                 pattern: &pattern,
                 reverse: false,
-                end_node_label: &None,
+                end_node_label: None,
                 algorithm: crate::helpers::search_helpers::SearchAlgorithm::BFS,
             };
 
