@@ -132,16 +132,20 @@ impl<'a> VariableLengthSingleMatchSearch<'a> {
         search_state: &SearchState,
         config: &SearchConfig,
     ) -> bool {
-        let mut variable_stack = Vec::new();
+        let mut variable_states: VecDeque<(SearchState, usize)> = VecDeque::new();
 
         let initial_state = VariableSearchHelpers::create_initial_complex_state(
             search_state,
             fragments,
             config.reverse,
         );
-        variable_stack.push((initial_state, 0)); // (state, repetition_count)
+        variable_states.push_back((initial_state, 0)); // (state, repetition_count)
 
-        while let Some((current_state, reps)) = variable_stack.pop() {
+        while let Some((current_state, reps)) = if config.algorithm == SearchAlgorithm::DFS {
+            variable_states.pop_back()
+        } else {
+            variable_states.pop_front()
+        } {
             let pattern_params = VariableSearchHelpers::get_complex_pattern_params(
                 &current_state,
                 fragments,
@@ -199,7 +203,7 @@ impl<'a> VariableLengthSingleMatchSearch<'a> {
 
             // Add new states and mark pattern step combinations as seen
             for (new_state, new_rep) in new_states_to_add {
-                variable_stack.push((new_state, new_rep));
+                variable_states.push_back((new_state, new_rep));
             }
         }
         false

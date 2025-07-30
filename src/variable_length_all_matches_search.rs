@@ -34,6 +34,7 @@ impl<'a> VariableLengthAllMatchesSearch<'a> {
         let initial_state = VariablePathState::from_search_state(search_state);
         variable_states.push_back((initial_state, 1));
 
+
         while let Some((path_state, reps)) = if config.algorithm == SearchAlgorithm::DFS {
             variable_states.pop_back()
         } else {
@@ -114,16 +115,21 @@ impl<'a> VariableLengthAllMatchesSearch<'a> {
         config: &SearchConfig,
         result: &mut Vec<(usize, usize)>,
     ) {
-        let mut variable_queue = VecDeque::new();
+        let mut variable_states = VecDeque::new();
 
         let initial_state = VariableSearchHelpers::create_initial_complex_state(
             search_state,
             fragments,
             config.reverse,
         );
-        variable_queue.push_back((initial_state, 0)); // (state, repetition_count)
+        variable_states.push_back((initial_state, 0)); // (state, repetition_count)
 
-        while let Some((current_state, reps)) = variable_queue.pop_front() {
+
+        while let Some((current_state, reps)) =  if config.algorithm == SearchAlgorithm::DFS {
+            variable_states.pop_back()
+        } else {
+            variable_states.pop_front()
+        } {
             let pattern_params = VariableSearchHelpers::get_complex_pattern_params(
                 &current_state,
                 fragments,
@@ -180,7 +186,7 @@ impl<'a> VariableLengthAllMatchesSearch<'a> {
 
             // Add new states and mark pattern step combinations as seen
             for (new_state, new_rep) in new_states_to_add {
-                variable_queue.push_back((new_state, new_rep));
+                variable_states.push_back((new_state, new_rep));
             }
         }
     }
