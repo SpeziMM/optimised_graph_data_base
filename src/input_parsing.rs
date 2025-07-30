@@ -1,4 +1,4 @@
-use std::collections::HashMap;
+use rustc_hash::FxHashMap;
 
 /// enum representing input commands (doesn't include the setup commands)
 #[derive(Debug, PartialEq, Eq)]
@@ -88,7 +88,7 @@ pub fn parse_params(input: &[u8]) -> (usize, usize) {
 pub fn parse_add_node(
     input: &[u8],
     node_labels: &mut Vec<String>,
-    node_label_map: &mut HashMap<String, usize>,
+    node_label_map: &mut FxHashMap<String, usize>,
 ) -> (usize, String, Vec<usize>) {
     // bounds of the id in the input string
     let start_id = 9;
@@ -134,7 +134,7 @@ pub fn parse_add_node(
 pub fn parse_add_edge(
     input: &[u8],
     edge_labels: &mut Vec<String>,
-    edge_label_map: &mut HashMap<String, usize>,
+    edge_label_map: &mut FxHashMap<String, usize>,
 ) -> (usize, usize, usize, usize) {
     // bounds of the edge id in the input string
     let start_edge_id = 9;
@@ -166,7 +166,7 @@ pub fn parse_add_edge(
 fn get_or_create_label_id(
     new_label: &[u8],
     labels: &mut Vec<String>,
-    label_map: &mut HashMap<String, usize>,
+    label_map: &mut FxHashMap<String, usize>,
 ) -> usize {
     // check if the label already exists
     match get_label_id(new_label, label_map) {
@@ -184,7 +184,7 @@ fn get_or_create_label_id(
 }
 
 /// returns the id of a given label, only if the label already exists
-fn get_label_id(label: &[u8], label_map: &HashMap<String, usize>) -> Option<usize> {
+fn get_label_id(label: &[u8], label_map: &FxHashMap<String, usize>) -> Option<usize> {
     label_map
         .get(unsafe {
             // SAFETY: we are only working with utf8 chars
@@ -210,8 +210,8 @@ fn find_next_index_with_char(input: &[u8], start_idx: usize, character: char) ->
 /// parse any non-setup command
 pub fn parse_command(
     input: &[u8],
-    node_label_map: &HashMap<String, usize>,
-    edge_label_map: &HashMap<String, usize>,
+    node_label_map: &FxHashMap<String, usize>,
+    edge_label_map: &FxHashMap<String, usize>,
 ) -> Command {
     if input[1] == b'X' {
         return Command::Exit;
@@ -247,8 +247,8 @@ pub fn parse_command(
 fn parse_pattern(
     input: &[u8],
     start_idx: usize,
-    node_label_map: &HashMap<String, usize>,
-    edge_label_map: &HashMap<String, usize>,
+    node_label_map: &FxHashMap<String, usize>,
+    edge_label_map: &FxHashMap<String, usize>,
 ) -> Option<Pattern> {
     let mut running_idx = start_idx;
 
@@ -288,7 +288,7 @@ fn parse_pattern(
 fn parse_node(
     input: &[u8],
     running_idx: &mut usize,
-    node_label_map: &HashMap<String, usize>,
+    node_label_map: &FxHashMap<String, usize>,
 ) -> Option<Node> {
     *running_idx += 1;
     skip_whitespaces(input, running_idx);
@@ -311,8 +311,8 @@ fn parse_node(
 fn parse_edge_pattern(
     input: &[u8],
     running_idx: &mut usize,
-    node_label_map: &HashMap<String, usize>,
-    edge_label_map: &HashMap<String, usize>,
+    node_label_map: &FxHashMap<String, usize>,
+    edge_label_map: &FxHashMap<String, usize>,
 ) -> ParseEdgePatternResult {
     // simple edge or variable length simple
     if input[*running_idx] == b'-' {
@@ -376,7 +376,7 @@ fn parse_edge_pattern(
 fn parse_simple_edge(
     input: &[u8],
     running_idx: &mut usize,
-    edge_label_map: &HashMap<String, usize>,
+    edge_label_map: &FxHashMap<String, usize>,
 ) -> Option<SimpleEdge> {
     *running_idx += 1;
     skip_whitespaces(input, running_idx);
@@ -487,7 +487,7 @@ mod unit_tests {
             parse_add_node(
                 "ADD NODE 0 \"value\"\n".as_bytes(),
                 &mut Vec::new(),
-                &mut HashMap::new()
+                &mut FxHashMap::default()
             ),
             (0, "value".to_string(), Vec::new())
         );
@@ -495,13 +495,13 @@ mod unit_tests {
             parse_add_node(
                 "ADD NODE 0 \"value\" \n".as_bytes(),
                 &mut Vec::new(),
-                &mut HashMap::new()
+                &mut FxHashMap::default()
             ),
             (0, "value".to_string(), Vec::new())
         );
 
         let mut node_labels = Vec::new();
-        let mut node_label_map = HashMap::new();
+        let mut node_label_map = FxHashMap::default();
 
         assert_eq!(
             parse_add_node(
@@ -544,7 +544,7 @@ mod unit_tests {
     #[test]
     fn test_parse_add_edge() {
         let mut edge_labels = Vec::new();
-        let mut edge_label_map = HashMap::new();
+        let mut edge_label_map = FxHashMap::default();
 
         assert_eq!(
             parse_add_edge(
@@ -575,8 +575,8 @@ mod unit_tests {
 
     #[test]
     fn test_parse_command_simple() {
-        let node_label_map = HashMap::new();
-        let edge_label_map = HashMap::new();
+        let node_label_map = FxHashMap::default();
+        let edge_label_map = FxHashMap::default();
 
         assert_eq!(
             parse_command("EXIT\n".as_bytes(), &node_label_map, &edge_label_map),
@@ -618,7 +618,7 @@ mod unit_tests {
 
     #[test]
     fn test_parse_command_with_pattern() {
-        let mut node_label_map = HashMap::new();
+        let mut node_label_map = FxHashMap::default();
         node_label_map.insert("Start".to_string(), 0);
         node_label_map.insert("Finish".to_string(), 1);
         node_label_map.insert("Attraction".to_string(), 2);
@@ -634,7 +634,7 @@ mod unit_tests {
         node_label_map.insert("f".to_string(), 12);
         node_label_map.insert("g".to_string(), 13);
 
-        let mut edge_label_map = HashMap::new();
+        let mut edge_label_map = FxHashMap::default();
         edge_label_map.insert("EDGE".to_string(), 0);
         edge_label_map.insert("LOCATED_IN".to_string(), 1);
         edge_label_map.insert("NACHBAR".to_string(), 2);

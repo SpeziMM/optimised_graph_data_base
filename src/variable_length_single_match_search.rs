@@ -1,3 +1,4 @@
+use rustc_hash::FxHashSet;
 use std::collections::VecDeque;
 
 use crate::graph::Graph;
@@ -34,7 +35,7 @@ impl<'a> VariableLengthSingleMatchSearch<'a> {
 
         // Initialize with the starting state
         let initial_state = VariablePathState::from_search_state(search_state);
-        let mut global_seen: std::collections::HashSet<usize> = initial_state.seen.clone();
+        let mut global_seen: FxHashSet<usize> = initial_state.seen.clone();
         variable_states.push_back((initial_state, 1));
 
         while let Some((path_state, reps)) = if config.algorithm == SearchAlgorithm::DFS {

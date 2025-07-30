@@ -1,6 +1,6 @@
 use crate::graph::{Edge, Graph};
 use crate::input_parsing::{EdgePattern, SimpleEdge};
-use std::collections::HashSet;
+use rustc_hash::FxHashSet;
 
 #[derive(Debug, Clone, PartialEq)]
 pub enum SearchAlgorithm {
@@ -12,7 +12,7 @@ pub enum SearchAlgorithm {
 pub struct SearchState {
     pub current: usize,
     pub length: usize,
-    pub seen: HashSet<usize>,
+    pub seen: FxHashSet<usize>,
     pub pattern_step_idx: usize,
 }
 
@@ -20,7 +20,7 @@ pub struct SearchState {
 pub struct VariablePathState {
     pub current: usize,
     pub length: usize,
-    pub seen: HashSet<usize>,
+    pub seen: FxHashSet<usize>,
 }
 
 /// Configuration for search operations
@@ -34,7 +34,7 @@ pub struct SearchConfig<'a> {
 
 impl SearchState {
     pub fn new(current: usize, pattern_step_idx: usize) -> Self {
-        let mut seen = HashSet::new();
+        let mut seen = FxHashSet::default();
         seen.insert(current);
         SearchState {
             current,
@@ -63,7 +63,7 @@ impl SearchState {
 }
 
 impl VariablePathState {
-    pub fn new(current: usize, length: usize, seen: HashSet<usize>) -> Self {
+    pub fn new(current: usize, length: usize, seen: FxHashSet<usize>) -> Self {
         VariablePathState {
             current,
             length,
@@ -146,7 +146,7 @@ impl SearchHelpers {
     pub fn is_valid_neighbor(
         neighbor: usize,
         edge: &Edge,
-        seen: &HashSet<usize>,
+        seen: &FxHashSet<usize>,
         simple_edge: SimpleEdge,
         node_pattern: Option<usize>,
         graph: &Graph,

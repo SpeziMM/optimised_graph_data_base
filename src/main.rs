@@ -1,7 +1,6 @@
-use std::{
-    collections::HashMap,
-    io::{self, Write},
-};
+use std::io::{self, Write};
+
+use rustc_hash::FxHashMap;
 
 mod all_matches_search_engine;
 mod graph;
@@ -28,9 +27,9 @@ fn main() {
 
     //Data Structures for converting labels to internal ids
     let mut node_labels: Vec<String> = Vec::new();
-    let mut node_label_map: HashMap<String, usize> = HashMap::new();
+    let mut node_label_map: FxHashMap<String, usize> = FxHashMap::default();
     let mut edge_labels: Vec<String> = Vec::new();
-    let mut edge_label_map: HashMap<String, usize> = HashMap::new();
+    let mut edge_label_map: FxHashMap<String, usize> = FxHashMap::default();
 
     //Parse parameters
     let mut parameter_line: String = String::new();

@@ -1,4 +1,4 @@
-use std::collections::{HashMap, HashSet};
+use rustc_hash::{FxHashMap, FxHashSet};
 
 use crate::all_matches_search_engine::AllMatchesSearchEngine;
 use crate::graph::Graph;
@@ -121,8 +121,8 @@ impl QueryEngine {
         let mut search_engine = AllMatchesSearchEngine::new(&self.graph);
 
         for &start_id in start_nodes {
-            let mut end_nodes: HashSet<usize> = HashSet::new();
-            let mut lengths: HashMap<usize, usize> = HashMap::new();
+            let mut end_nodes: FxHashSet<usize> = FxHashSet::default();
+            let mut lengths: FxHashMap<usize, usize> = FxHashMap::default();
             let config = SearchConfig {
                 pattern: &pattern,
                 reverse: false,

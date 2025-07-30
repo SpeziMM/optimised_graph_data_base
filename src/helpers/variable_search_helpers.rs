@@ -4,6 +4,8 @@ use crate::{
     input_parsing::SimpleEdge,
 };
 
+use rustc_hash::FxHashSet;
+
 pub struct VariableSearchHelpers;
 
 impl VariableSearchHelpers {
@@ -100,7 +102,7 @@ impl VariableSearchHelpers {
     pub fn find_variable_neighbors<'a>(
         graph: &'a Graph,
         current: usize,
-        seen: &'a std::collections::HashSet<usize>,
+        seen: &'a FxHashSet<usize>,
         simple_edge: SimpleEdge,
         reverse: bool,
     ) -> impl Iterator<Item = usize> + 'a {
