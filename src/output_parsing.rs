@@ -92,7 +92,7 @@ fn parse_array<T: ToString>(array: Vec<T>) -> String {
 fn parse_array_of_strings(array: Vec<String>) -> String {
     let mut array_formated: String = "[".to_owned();
     for element in &array {
-        array_formated.push_str(&element);
+        array_formated.push_str(element);
         array_formated.push(',');
     }
     if !array.is_empty() {

@@ -1,4 +1,4 @@
-use std::{collections::BTreeSet, usize};
+use std::collections::BTreeSet;
 
 /// Data structure for the nodes of the graph. Has an id, a value, labels and stores the ids of incoming and outgoing edges
 #[derive(Debug, PartialEq, Eq, Default, Clone)]
@@ -78,6 +78,16 @@ impl Graph {
         };
         self.nodes[start].outgoing_edges.push(id);
         self.nodes[end].incoming_edges.push(id);
+    }
+
+    /// Sorts the vectors inside label_to_node and label_to_edge
+    pub fn sort_data_structures(&mut self) {
+        for vector in self.label_to_node.iter_mut() {
+            vector.sort_unstable();
+        }
+        for vector in self.label_to_edge.iter_mut() {
+            vector.sort_unstable();
+        }
     }
 
     /// Gets the parameters of the graph (#nodes, #edges)

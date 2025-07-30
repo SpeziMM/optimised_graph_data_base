@@ -252,9 +252,7 @@ fn parse_pattern(
 ) -> Option<Pattern> {
     let mut running_idx = start_idx;
 
-    let Some(start_node) = parse_node(input, &mut running_idx, node_label_map) else {
-        return None;
-    };
+    let start_node = parse_node(input, &mut running_idx, node_label_map)?;
 
     let mut pattern = Pattern {
         start_node,
@@ -278,9 +276,7 @@ fn parse_pattern(
                 }
             };
         skip_whitespaces(input, &mut running_idx);
-        let Some(node) = parse_node(input, &mut running_idx, node_label_map) else {
-            return None;
-        };
+        let node = parse_node(input, &mut running_idx, node_label_map)?;
         skip_whitespaces(input, &mut running_idx);
 
         pattern.pattern_fragments.push((edge_pattern, node));
@@ -304,9 +300,7 @@ fn parse_node(
     }
 
     let end_label = find_next_index_with_char(input, *running_idx, ')');
-    let Some(label_id) = get_label_id(&input[*running_idx..end_label], node_label_map) else {
-        return None;
-    };
+    let label_id = get_label_id(&input[*running_idx..end_label], node_label_map)?;
     *running_idx = end_label + 1;
     Some(Node(Some(label_id)))
 }
@@ -394,9 +388,7 @@ fn parse_simple_edge(
     }
 
     let end_label = find_next_index_with_char(input, *running_idx, '-');
-    let Some(label_id) = get_label_id(&input[*running_idx..end_label], edge_label_map) else {
-        return None;
-    };
+    let label_id = get_label_id(&input[*running_idx..end_label], edge_label_map)?;
     *running_idx = end_label + 2;
     Some(SimpleEdge(Some(label_id)))
 }

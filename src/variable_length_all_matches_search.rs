@@ -107,7 +107,7 @@ impl<'a> VariableLengthAllMatchesSearch<'a> {
     /// Process variable length complex pattern
     pub fn process_complex_pattern(
         &mut self,
-        fragments: &Vec<(SimpleEdge, crate::input_parsing::Node)>,
+        fragments: &[(SimpleEdge, crate::input_parsing::Node)],
         repetitions: &crate::input_parsing::Repetions,
         end_node_label: Option<usize>,
         search_state: &SearchState,

@@ -145,8 +145,7 @@ impl QueryEngine {
             result.append(
                 &mut lengths
                     .iter()
-                    .enumerate()
-                    .map(|(_, (node, length))| (start_id, *node, *length))
+                    .map(|(node, length)| (start_id, *node, *length))
                     .collect(),
             );
         }

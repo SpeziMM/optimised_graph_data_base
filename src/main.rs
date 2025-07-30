@@ -56,6 +56,9 @@ fn main() {
         graph.add_edge(id, label, start, end);
     }
 
+    //Sort the graphs lookup stuctures, because query outputs might not be sorted otherwise
+    graph.sort_data_structures();
+
     //Parse commands
     let query_engine = query::QueryEngine::new(graph);
 

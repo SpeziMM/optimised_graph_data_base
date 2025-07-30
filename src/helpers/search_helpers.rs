@@ -107,7 +107,7 @@ impl SearchHelpers {
         if reverse { edge.start } else { edge.end }
     }
 
-    pub fn get_edges<'a>(graph: &'a Graph, node_id: usize, reverse: bool) -> &'a [usize] {
+    pub fn get_edges(graph: &Graph, node_id: usize, reverse: bool) -> &[usize] {
         if reverse {
             graph.get_incoming_edges(node_id)
         } else {
@@ -116,7 +116,7 @@ impl SearchHelpers {
     }
 
     pub fn edge_matches_pattern(edge: &Edge, simple_edge: SimpleEdge) -> bool {
-        simple_edge.0.map_or(true, |l| l == edge.label)
+        simple_edge.0.is_none_or(|l| l == edge.label)
     }
 
     pub fn node_matches_pattern(
@@ -124,13 +124,13 @@ impl SearchHelpers {
         neighbor: usize,
         node_pattern: Option<usize>,
     ) -> bool {
-        node_pattern.map_or(true, |label| graph.node_has_label(neighbor, label))
+        node_pattern.is_none_or(|label| graph.node_has_label(neighbor, label))
     }
 
-    pub fn get_end_node_label<'a>(
-        pattern_fragments: &'a Vec<(EdgePattern, crate::input_parsing::Node)>,
+    pub fn get_end_node_label(
+        pattern_fragments: &[(EdgePattern, crate::input_parsing::Node)],
         pattern_step_idx: usize,
-        config: &'a SearchConfig,
+        config: &SearchConfig,
     ) -> Option<usize> {
         if config.reverse {
             if pattern_step_idx == 0 {

@@ -9,7 +9,7 @@ pub struct VariableSearchHelpers;
 impl VariableSearchHelpers {
     /// Get current step edge and node patterns
     pub fn get_current_step_patterns(
-        fragments: &Vec<(SimpleEdge, crate::input_parsing::Node)>,
+        fragments: &[(SimpleEdge, crate::input_parsing::Node)],
         step_idx: usize,
         reverse: bool,
     ) -> (SimpleEdge, Option<usize>) {
@@ -42,7 +42,7 @@ impl VariableSearchHelpers {
     /// Create initial state for complex pattern processing
     pub fn create_initial_complex_state(
         search_state: &SearchState,
-        fragments: &Vec<(SimpleEdge, crate::input_parsing::Node)>,
+        fragments: &[(SimpleEdge, crate::input_parsing::Node)],
         reverse: bool,
     ) -> SearchState {
         let initial_pattern_step = if reverse { fragments.len() - 1 } else { 0 };
@@ -122,7 +122,7 @@ impl VariableSearchHelpers {
     /// Analyze complex pattern state and calculate progression
     pub fn get_complex_pattern_params(
         current_state: &SearchState,
-        fragments: &Vec<(SimpleEdge, crate::input_parsing::Node)>,
+        fragments: &[(SimpleEdge, crate::input_parsing::Node)],
         repetitions: &crate::input_parsing::Repetions,
         reps: usize,
         config: &SearchConfig,

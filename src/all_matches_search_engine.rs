@@ -70,7 +70,7 @@ impl<'a> AllMatchesSearchEngine<'a> {
         let edge_pattern = &pattern_fragments[pattern_step_idx].0;
         // determine end node of current edge
         let end_node_label =
-            SearchHelpers::get_end_node_label(&pattern_fragments, pattern_step_idx, config);
+            SearchHelpers::get_end_node_label(pattern_fragments, pattern_step_idx, config);
 
         // Process based on edge pattern type
         match edge_pattern {
