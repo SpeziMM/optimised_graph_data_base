@@ -49,7 +49,7 @@ impl<'a> AllMatchesSearchEngine<'a> {
             }
 
             // then process simple pause states
-            if let Some(mut pause_state) = self.pause_states.pop_front() {
+            if let Some(mut pause_state) = self.pause_states.pop_back() {
                 let mut variable_search = VariableLengthAllMatchesSearch::new(self.graph);
                 
                 // Handle simple pattern resume
@@ -69,7 +69,7 @@ impl<'a> AllMatchesSearchEngine<'a> {
             }
 
             // then process complex pause states  
-            if let Some(mut complex_pause_state) = self.complex_pause_states.pop_front() {
+            if let Some(mut complex_pause_state) = self.complex_pause_states.pop_back() {
                 let mut variable_search = VariableLengthAllMatchesSearch::new(self.graph);
                 
                 // Handle complex pattern resume

@@ -4,12 +4,10 @@ use crate::graph::Graph;
 use crate::helpers::search_helpers::{
     ComplexPauseState, PauseState, SearchAlgorithm, SearchConfig, SearchHelpers, SearchState, VariablePathState
 };
-use crate::helpers::variable_search_helpers::VariableSearchHelpers;
+use crate::helpers::variable_search_helpers::{VariableSearchHelpers, MAX_ITERATION_CNT, MAX_MATCHES_BEFORE_PAUSE};
 use crate::input_parsing::SimpleEdge;
 
 
-const MAX_REPETITIONS: usize = 100;
-const MAX_MATCHES_BEFORE_PAUSE: usize = 3;
 
 /// Variable length pattern processing functionality
 pub struct VariableLengthAllMatchesSearch<'a> {
@@ -36,17 +34,22 @@ impl<'a> VariableLengthAllMatchesSearch<'a> {
             std::mem::take(resume)
         } else {
             let initial_state: VariablePathState = VariablePathState::from_search_state(search_state);
-            VecDeque::from(vec![(initial_state, 1)])
+            VecDeque::from(vec![(initial_state, 0)]) // Start with 0 steps taken
         };
 
         let mut match_cnt = 0;
+        let mut _iteration_cnt = 0;
+
 
         while let Some((path_state, reps)) = if config.algorithm == SearchAlgorithm::DFS {
             variable_states.pop_back()
         } else {
             variable_states.pop_front()
         } {
-            let could_complete_pattern = reps >= repetitions.min_count as usize;
+            _iteration_cnt += 1;
+            
+            let next_reps = reps + 1; // Number of steps after taking this step
+            let could_complete_pattern = next_reps >= repetitions.min_count as usize;
 
             let neighbors = {
                 VariableSearchHelpers::find_variable_neighbors(
@@ -82,13 +85,12 @@ impl<'a> VariableLengthAllMatchesSearch<'a> {
                 }
 
                 // prune too long paths
-                if !VariableSearchHelpers::can_extend_variable_path(reps, repetitions) {
+                if !VariableSearchHelpers::can_extend_variable_path(next_reps, repetitions) {
                     continue;
                 }
-                let new_rep = reps + 1; // Increment reps
 
                 let new_path_state = path_state.extend(neighbor);
-                new_states_to_add.push((new_path_state, new_rep));
+                new_states_to_add.push((new_path_state, next_reps));
             }
 
             for (new_path_state, new_rep) in new_states_to_add {
@@ -104,6 +106,17 @@ impl<'a> VariableLengthAllMatchesSearch<'a> {
                     end_node_label,
                     search_state: search_state.clone(),
                 });
+            }
+
+            if _iteration_cnt > MAX_ITERATION_CNT {
+                if end_node_label.is_none() {
+                   continue;
+                }
+
+                if !self.graph.is_reachable(search_state.current, end_node_label.unwrap(), config.reverse) {
+                    return None; // If we hit the iteration limit, pause and return current state
+                }
+
             }
         }
         
