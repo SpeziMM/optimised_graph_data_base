@@ -29,7 +29,7 @@ impl<'a> AllMatchesSearchEngine<'a> {
         self.execute_search(config)
     }
 
-    /// Execute depth-first search with the given configuration
+    /// Execute search with the given configuration
     fn execute_search(&mut self, config: SearchConfig) -> Vec<(usize, usize)> {
         let mut result = Vec::new();
 

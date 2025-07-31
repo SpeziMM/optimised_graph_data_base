@@ -29,7 +29,7 @@ impl<'a> SingleMatchSearchEngine<'a> {
         self.execute_search(config)
     }
 
-    /// Execute depth-first search with the given configuration
+    /// Execute search with the given configuration
     fn execute_search(&mut self, config: SearchConfig) -> bool {
         while let Some(search_state) = if config.algorithm == SearchAlgorithm::DFS {
             self.search_states.pop_back()
