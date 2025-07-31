@@ -1,3 +1,5 @@
+use std::collections::VecDeque;
+
 use crate::graph::{Edge, Graph};
 use crate::input_parsing::{EdgePattern, SimpleEdge};
 use rustc_hash::FxHashSet;
@@ -21,6 +23,22 @@ pub struct VariablePathState {
     pub current: usize,
     pub length: usize,
     pub seen: FxHashSet<usize>,
+}
+
+pub struct PauseState<'a> {
+    pub variable_states: VecDeque<(VariablePathState, usize)>,
+    pub edge_pattern: SimpleEdge,
+    pub repetitions: &'a crate::input_parsing::Repetions,
+    pub end_node_label: Option<usize>,
+    pub search_state: SearchState,
+}
+
+pub struct ComplexPauseState<'a> {
+    pub variable_states: VecDeque<(SearchState, usize)>,
+    pub fragments: &'a [(crate::input_parsing::SimpleEdge, crate::input_parsing::Node)],
+    pub repetitions: &'a crate::input_parsing::Repetions,
+    pub end_node_label: Option<usize>,
+    pub search_state: SearchState,
 }
 
 /// Configuration for search operations
