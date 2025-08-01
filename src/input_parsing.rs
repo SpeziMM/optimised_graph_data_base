@@ -8,9 +8,12 @@ pub enum Command {
     GetNode(usize),
     /// (edge id)
     GetEdge(usize),
-    Startpoints(Option<Pattern>),
-    Endpoints(Option<Pattern>),
-    Pairs(Option<Pattern>),
+    /// (pattern, contained node labels, contained edge labels)
+    Startpoints(Option<Pattern>, Vec<usize>, Vec<usize>),
+    /// (pattern, contained node labels, contained edge labels)
+    Endpoints(Option<Pattern>, Vec<usize>, Vec<usize>),
+    /// (pattern, contained node labels, contained edge labels)
+    Pairs(Option<Pattern>, Vec<usize>, Vec<usize>),
     Exit,
 }
 
@@ -207,12 +210,15 @@ fn find_next_index_with_char(input: &[u8], start_idx: usize, character: char) ->
     input.len()
 }
 
+/// struct used for parsing a single command
 #[derive(Debug)]
 pub struct ParseCommandInstance<'a> {
     input: &'a [u8],
     running_idx: usize,
     node_label_map: &'a FxHashMap<String, usize>,
     edge_label_map: &'a FxHashMap<String, usize>,
+    contained_node_labels: Vec<usize>,
+    contained_edge_labels: Vec<usize>,
 }
 
 impl<'a> ParseCommandInstance<'a> {
@@ -226,6 +232,8 @@ impl<'a> ParseCommandInstance<'a> {
             running_idx: 0,
             node_label_map,
             edge_label_map,
+            contained_node_labels: Vec::new(),
+            contained_edge_labels: Vec::new(),
         }
     }
 
@@ -255,13 +263,25 @@ impl<'a> ParseCommandInstance<'a> {
 
         if self.input[0] == b'S' {
             self.running_idx = 12;
-            Command::Startpoints(self.parse_pattern())
+            Command::Startpoints(
+                self.parse_pattern(),
+                self.contained_node_labels,
+                self.contained_edge_labels,
+            )
         } else if self.input[0] == b'E' {
             self.running_idx = 10;
-            Command::Endpoints(self.parse_pattern())
+            Command::Endpoints(
+                self.parse_pattern(),
+                self.contained_node_labels,
+                self.contained_edge_labels,
+            )
         } else {
             self.running_idx = 6;
-            Command::Pairs(self.parse_pattern())
+            Command::Pairs(
+                self.parse_pattern(),
+                self.contained_node_labels,
+                self.contained_edge_labels,
+            )
         }
     }
 
@@ -315,6 +335,8 @@ impl<'a> ParseCommandInstance<'a> {
             self.node_label_map,
         )?;
         self.running_idx = end_label + 1;
+
+        self.contained_node_labels.push(label_id);
         Some(Node(Some(label_id)))
     }
 
@@ -397,6 +419,8 @@ impl<'a> ParseCommandInstance<'a> {
             self.edge_label_map,
         )?;
         self.running_idx = end_label + 2;
+
+        self.contained_edge_labels.push(label_id);
         Some(SimpleEdge(Some(label_id)))
     }
 
@@ -652,13 +676,16 @@ mod unit_tests {
             &node_label_map,
             &edge_label_map,
         );
-
         assert_eq!(
             parse_instance.parse_command(),
-            Command::Pairs(Some(Pattern {
-                start_node: Node(None),
-                pattern_fragments: vec![(EdgePattern::Simple(SimpleEdge(None)), Node(None))]
-            }))
+            Command::Pairs(
+                Some(Pattern {
+                    start_node: Node(None),
+                    pattern_fragments: vec![(EdgePattern::Simple(SimpleEdge(None)), Node(None))]
+                }),
+                Vec::new(),
+                Vec::new()
+            )
         );
 
         parse_instance = ParseCommandInstance::new(
@@ -668,10 +695,17 @@ mod unit_tests {
         );
         assert_eq!(
             parse_instance.parse_command(),
-            Command::Endpoints(Some(Pattern {
-                start_node: Node(Some(0)),
-                pattern_fragments: vec![(EdgePattern::Simple(SimpleEdge(Some(0))), Node(Some(1)))]
-            }))
+            Command::Endpoints(
+                Some(Pattern {
+                    start_node: Node(Some(0)),
+                    pattern_fragments: vec![(
+                        EdgePattern::Simple(SimpleEdge(Some(0))),
+                        Node(Some(1))
+                    )]
+                }),
+                vec![0, 1],
+                vec![0]
+            )
         );
 
         parse_instance = ParseCommandInstance::new(
@@ -681,22 +715,26 @@ mod unit_tests {
         );
         assert_eq!(
             parse_instance.parse_command(),
-            Command::Startpoints(Some(Pattern {
-                start_node: Node(Some(2)),
-                pattern_fragments: vec![
-                    (
-                        EdgePattern::VariableLengthSimple(Box::new((
-                            SimpleEdge(None),
-                            Repetions {
-                                min_count: 1,
-                                max_count: 2
-                            }
-                        ))),
-                        Node(None)
-                    ),
-                    (EdgePattern::Simple(SimpleEdge(Some(1))), Node(Some(3)))
-                ]
-            }))
+            Command::Startpoints(
+                Some(Pattern {
+                    start_node: Node(Some(2)),
+                    pattern_fragments: vec![
+                        (
+                            EdgePattern::VariableLengthSimple(Box::new((
+                                SimpleEdge(None),
+                                Repetions {
+                                    min_count: 1,
+                                    max_count: 2
+                                }
+                            ))),
+                            Node(None)
+                        ),
+                        (EdgePattern::Simple(SimpleEdge(Some(1))), Node(Some(3)))
+                    ]
+                }),
+                vec![2, 3],
+                vec![1]
+            )
         );
 
         parse_instance = ParseCommandInstance::new(
@@ -706,22 +744,26 @@ mod unit_tests {
         );
         assert_eq!(
             parse_instance.parse_command(),
-            Command::Pairs(Some(Pattern {
-                start_node: Node(Some(4)),
-                pattern_fragments: vec![(
-                    EdgePattern::VariableLengthComplex(Box::new((
-                        vec![
-                            (SimpleEdge(Some(2)), Node(None)),
-                            (SimpleEdge(None), Node(Some(5)))
-                        ],
-                        Repetions {
-                            min_count: 1,
-                            max_count: 0
-                        }
-                    ))),
-                    Node(Some(6))
-                )]
-            }))
+            Command::Pairs(
+                Some(Pattern {
+                    start_node: Node(Some(4)),
+                    pattern_fragments: vec![(
+                        EdgePattern::VariableLengthComplex(Box::new((
+                            vec![
+                                (SimpleEdge(Some(2)), Node(None)),
+                                (SimpleEdge(None), Node(Some(5)))
+                            ],
+                            Repetions {
+                                min_count: 1,
+                                max_count: 0
+                            }
+                        ))),
+                        Node(Some(6))
+                    )]
+                }),
+                vec![4, 5, 6],
+                vec![2]
+            )
         );
 
         parse_instance = ParseCommandInstance::new(
@@ -731,58 +773,51 @@ mod unit_tests {
         );
         assert_eq!(
             parse_instance.parse_command(),
-            Command::Endpoints(Some(Pattern {
-                start_node: Node(Some(7)),
-                pattern_fragments: vec![
-                    (
-                        EdgePattern::VariableLengthComplex(Box::new((
-                            vec![
-                                (
-                                    SimpleEdge(Some(3)),
-                                    Node(Some(8))
-                                ),
-                                (
-                                    SimpleEdge(Some(4)),
-                                    Node(Some(9))
-                                )
-                            ],
-                            Repetions {
-                                min_count: 23874,
-                                max_count: 23875
-                            }
-                        ))),
-                        Node(Some(10))
-                    ),
-                    (
-                        EdgePattern::Simple(SimpleEdge(Some(5))),
-                        Node(Some(11))
-                    ),
-                    (
-                        EdgePattern::VariableLengthComplex(Box::new((
-                            vec![(
-                                SimpleEdge(Some(6)),
-                                Node(Some(12))
-                            )],
-                            Repetions {
-                                min_count: 823745,
-                                max_count: 0
-                            }
-                        ))),
-                        Node(Some(13))
-                    )
-                ]
-            }))
+            Command::Endpoints(
+                Some(Pattern {
+                    start_node: Node(Some(7)),
+                    pattern_fragments: vec![
+                        (
+                            EdgePattern::VariableLengthComplex(Box::new((
+                                vec![
+                                    (SimpleEdge(Some(3)), Node(Some(8))),
+                                    (SimpleEdge(Some(4)), Node(Some(9)))
+                                ],
+                                Repetions {
+                                    min_count: 23874,
+                                    max_count: 23875
+                                }
+                            ))),
+                            Node(Some(10))
+                        ),
+                        (EdgePattern::Simple(SimpleEdge(Some(5))), Node(Some(11))),
+                        (
+                            EdgePattern::VariableLengthComplex(Box::new((
+                                vec![(SimpleEdge(Some(6)), Node(Some(12)))],
+                                Repetions {
+                                    min_count: 823745,
+                                    max_count: 0
+                                }
+                            ))),
+                            Node(Some(13))
+                        )
+                    ]
+                }),
+                vec![7, 8, 9, 10, 11, 12, 13],
+                vec![3, 4, 5, 6]
+            )
         );
 
         parse_instance = ParseCommandInstance::new(
-            "PAIRS (a)[-W->(b)-X->(UNKNOWN)]{23874,23875}(d)-Y->(e)[-Z->(f)]{823745,-}(g)\n".as_bytes(),
+            "PAIRS (a)[-W->(b)-X->(UNKNOWN)]{23874,23875}(d)-Y->(e)[-Z->(f)]{823745,-}(g)\n"
+                .as_bytes(),
             &node_label_map,
             &edge_label_map,
         );
-        assert_eq!(
+        assert!(matches!(
             parse_instance.parse_command(),
-            Command::Pairs(None)
-        );
+            Command::Pairs(None, _, _)
+        ));
 
         parse_instance = ParseCommandInstance::new(
             "ENDPOINTS (a)[-X->(b)-Y->(UNKNOWN)]{1,26}(c)\n".as_bytes(),
@@ -791,13 +826,17 @@ mod unit_tests {
         );
         assert_eq!(
             parse_instance.parse_command(),
-            Command::Endpoints(Some(Pattern {
-                start_node: Node(Some(7)),
-                pattern_fragments: (vec![
-                    (EdgePattern::Simple(SimpleEdge(Some(4))), Node(Some(8))),
-                    (EdgePattern::Simple(SimpleEdge(Some(5))), Node(Some(9)))
-                ])
-            }))
+            Command::Endpoints(
+                Some(Pattern {
+                    start_node: Node(Some(7)),
+                    pattern_fragments: (vec![
+                        (EdgePattern::Simple(SimpleEdge(Some(4))), Node(Some(8))),
+                        (EdgePattern::Simple(SimpleEdge(Some(5))), Node(Some(9)))
+                    ])
+                }),
+                vec![7, 8, 9],
+                vec![4, 5]
+            )
         )
     }
 }

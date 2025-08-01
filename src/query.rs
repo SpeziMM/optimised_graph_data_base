@@ -35,27 +35,33 @@ impl QueryEngine {
                 let edge = self.graph.get_edge_by_id(id);
                 output_parsing::parse_get_edge_results(id, edge, &edge_labels[edge.label])
             }
-            Command::Startpoints(pattern_opt) => match pattern_opt {
-                None => output_parsing::parse_startpoints_results(Vec::new()),
-                Some(pattern) => {
-                    let result = self.find_startpoints(pattern);
-                    output_parsing::parse_startpoints_results(result)
+            Command::Startpoints(pattern_opt, contained_node_labels, contained_edge_labels) => {
+                match pattern_opt {
+                    None => output_parsing::parse_startpoints_results(Vec::new()),
+                    Some(pattern) => {
+                        let result = self.find_startpoints(pattern);
+                        output_parsing::parse_startpoints_results(result)
+                    }
                 }
-            },
-            Command::Endpoints(pattern_opt) => match pattern_opt {
-                None => output_parsing::parse_endpoints_results(Vec::new()),
-                Some(pattern) => {
-                    let result = self.find_endpoints(pattern);
-                    output_parsing::parse_endpoints_results(result)
+            }
+            Command::Endpoints(pattern_opt, contained_node_labels, contained_edge_labels) => {
+                match pattern_opt {
+                    None => output_parsing::parse_endpoints_results(Vec::new()),
+                    Some(pattern) => {
+                        let result = self.find_endpoints(pattern);
+                        output_parsing::parse_endpoints_results(result)
+                    }
                 }
-            },
-            Command::Pairs(pattern_opt) => match pattern_opt {
-                None => output_parsing::parse_pairs_results(Vec::new()),
-                Some(pattern) => {
-                    let result = self.find_pairs(pattern);
-                    output_parsing::parse_pairs_results(result)
+            }
+            Command::Pairs(pattern_opt, contained_node_labels, contained_edge_labels) => {
+                match pattern_opt {
+                    None => output_parsing::parse_pairs_results(Vec::new()),
+                    Some(pattern) => {
+                        let result = self.find_pairs(pattern);
+                        output_parsing::parse_pairs_results(result)
+                    }
                 }
-            },
+            }
             Command::Exit => String::new(),
         }
     }
