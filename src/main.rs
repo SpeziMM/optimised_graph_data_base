@@ -2,6 +2,8 @@ use std::io::{self, Write};
 
 use rustc_hash::FxHashMap;
 
+use crate::input_parsing::ParseCommandInstance;
+
 mod all_matches_search_engine;
 mod graph;
 mod input_parsing;
@@ -64,8 +66,8 @@ fn main() {
     loop {
         let mut line: String = String::new();
         stdin.read_line(&mut line).unwrap();
-        let command =
-            input_parsing::parse_command(line.as_bytes(), &node_label_map, &edge_label_map);
+        let command = ParseCommandInstance::new(line.as_bytes(), &node_label_map, &edge_label_map)
+            .parse_command();
         let response =
             query_engine.execute_command(command, node_labels.as_slice(), edge_labels.as_slice());
 
