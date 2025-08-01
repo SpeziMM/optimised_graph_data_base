@@ -1,11 +1,10 @@
 use rustc_hash::{FxHashMap, FxHashSet};
 
-use crate::all_matches_search_engine::AllMatchesSearchEngine;
+use crate::search::search_engine::SearchEngine;
 use crate::graph::Graph;
 use crate::helpers::search_helpers::SearchConfig;
-use crate::input_parsing::{Command, Pattern};
-use crate::output_parsing;
-use crate::single_match_search_engine::SingleMatchSearchEngine;
+use crate::parsing::input_parsing::{Command, Pattern};
+use crate::parsing::output_parsing;
 
 pub struct QueryEngine {
     graph: Graph,
@@ -64,12 +63,13 @@ impl QueryEngine {
     pub fn find_startpoints(&self, pattern: Pattern) -> Vec<usize> {
         let start_nodes = self.get_candidate_nodes(pattern.start_node.0);
         let mut result = Vec::new();
-        let mut search_engine = SingleMatchSearchEngine::new(&self.graph);
+        let mut search_engine = SearchEngine::new(&self.graph);
 
         for &start_id in start_nodes {
             let config = SearchConfig {
                 pattern: &pattern,
                 reverse: false,
+                single_match: true,
                 end_node_label: None,
                 algorithm: crate::helpers::search_helpers::SearchAlgorithm::DFS,
             };
@@ -95,12 +95,13 @@ impl QueryEngine {
         let end_node_label = pattern.pattern_fragments.last().unwrap().1.0;
         let end_nodes = self.get_candidate_nodes(end_node_label);
         let mut result = Vec::new();
-        let mut search_engine = SingleMatchSearchEngine::new(&self.graph);
+        let mut search_engine = SearchEngine::new(&self.graph);
 
         for &end_id in end_nodes {
             let config = SearchConfig {
                 pattern: &pattern,
                 reverse: true,
+                single_match: true,
                 end_node_label: pattern.start_node.0,
                 algorithm: crate::helpers::search_helpers::SearchAlgorithm::DFS,
             };
@@ -118,7 +119,7 @@ impl QueryEngine {
     pub fn find_pairs(&self, pattern: Pattern) -> Vec<(usize, usize, usize)> {
         let start_nodes = self.get_candidate_nodes(pattern.start_node.0);
         let mut result = Vec::new();
-        let mut search_engine = AllMatchesSearchEngine::new(&self.graph);
+        let mut search_engine = SearchEngine::new(&self.graph);
 
         for &start_id in start_nodes {
             let mut end_nodes: FxHashSet<usize> = FxHashSet::default();
@@ -126,6 +127,7 @@ impl QueryEngine {
             let config = SearchConfig {
                 pattern: &pattern,
                 reverse: false,
+                single_match: false,
                 end_node_label: None,
                 algorithm: crate::helpers::search_helpers::SearchAlgorithm::BFS,
             };

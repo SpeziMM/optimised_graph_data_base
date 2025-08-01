@@ -1,15 +1,24 @@
 use std::collections::VecDeque;
 
 use crate::graph::{Edge, Graph};
-use crate::input_parsing::{EdgePattern, SimpleEdge};
+use crate::parsing::input_parsing::{EdgePattern, SimpleEdge};
 use rustc_hash::FxHashSet;
 
+///Enum storing the possible search algorithms
 #[derive(Debug, Clone, PartialEq)]
 pub enum SearchAlgorithm {
     DFS,
     BFS,
 }
 
+///Enum storing the possible results of a search
+#[derive(Debug, Clone)]
+pub enum SearchResult {
+    Match(bool),
+    NodesWithLenght(Vec<(usize, usize)>),
+}
+
+///Struct storing the data needed in a state during the search
 #[derive(Debug, Clone)]
 pub struct SearchState {
     pub current: usize,
@@ -46,6 +55,7 @@ pub struct ComplexPauseState<'a> {
 pub struct SearchConfig<'a> {
     pub pattern: &'a crate::input_parsing::Pattern,
     pub reverse: bool,
+    pub single_match: bool,
     pub end_node_label: Option<usize>,
     pub algorithm: SearchAlgorithm,
 }

@@ -2,19 +2,17 @@ use std::collections::VecDeque;
 
 use crate::graph::Graph;
 use crate::helpers::search_helpers::{
-    ComplexPauseState, PauseState, SearchAlgorithm, SearchConfig, SearchHelpers, SearchState, VariablePathState
+    ComplexPauseState, PauseState, SearchAlgorithm, SearchConfig, SearchHelpers, SearchResult, SearchState, VariablePathState
 };
 use crate::helpers::variable_search_helpers::{VariableSearchHelpers, MAX_ITERATION_CNT, MAX_MATCHES_BEFORE_PAUSE};
 use crate::input_parsing::SimpleEdge;
 
-
-
 /// Variable length pattern processing functionality
-pub struct VariableLengthAllMatchesSearch<'a> {
+pub struct VariableLengthSearch<'a> {
     graph: &'a Graph,
 }
 
-impl<'a> VariableLengthAllMatchesSearch<'a> {
+impl<'a> VariableLengthSearch<'a> {
     pub fn new(graph: &'a Graph) -> Self {
         Self { graph }
     }
@@ -26,9 +24,9 @@ impl<'a> VariableLengthAllMatchesSearch<'a> {
         end_node_label: Option<usize>,
         search_state: &SearchState,
         config: &SearchConfig,
-        result: &mut Vec<(usize, usize)>,
+        result: &mut SearchResult,
         resume_states: Option<&mut VecDeque<(VariablePathState, usize)>>,
-    ) -> Option<PauseState<'a>> {
+    ) -> (bool, Option<PauseState<'a>>) {
 
         let mut variable_states: VecDeque<(VariablePathState, usize)> = if let Some(resume) = resume_states {
             std::mem::take(resume)
@@ -73,7 +71,7 @@ impl<'a> VariableLengthAllMatchesSearch<'a> {
                         length: path_state.length,
                         seen: path_state.seen.clone(),
                     };
-                    Self::complete_pattern(
+                    let found_match = Self::complete_pattern(
                         search_states,
                         &temp_search_state,
                         neighbor,
@@ -81,6 +79,9 @@ impl<'a> VariableLengthAllMatchesSearch<'a> {
                         config,
                         result,
                     );
+                    if config.single_match && found_match {
+                        return (true, None); // Found match, return early
+                    }
                     match_cnt += 1;
                 }
 
@@ -97,48 +98,38 @@ impl<'a> VariableLengthAllMatchesSearch<'a> {
                 variable_states.push_back((new_path_state, new_rep));
             }
 
+            // Check if we should pause due to match count
             if match_cnt >= MAX_MATCHES_BEFORE_PAUSE {
                 // Create pause state with remaining variable states
-                return Some(PauseState {
+                return (false, Some(PauseState {
                     variable_states,
                     edge_pattern,
                     repetitions,
                     end_node_label,
                     search_state: search_state.clone(),
-                });
+                }));
             }
 
             if _iteration_cnt > MAX_ITERATION_CNT {
                 if end_node_label.is_none() {
-                   continue;
+                    continue;
                 }
 
                 if !self.graph.is_reachable(search_state.current, end_node_label.unwrap(), config.reverse) {
-                    return None; // If we hit the iteration limit, pause and return current state
-                }
+                    return (false, None); 
+                }     
 
+                if config.end_node_label.is_some() && !self.graph.is_reachable(search_state.current, end_node_label.unwrap(), config.reverse) {
+                    return (false, None); 
+                }
+                if config.single_match {
+                    return (false, None)
+                }
             }
         }
-        
-        None
+        (false, None) // No match found and no pause needed
     }
 
-    fn complete_pattern(
-        search_states: &mut VecDeque<SearchState>,
-        current_state: &SearchState,
-        neighbor: usize,
-        search_state_pattern_idx: usize,
-        config: &SearchConfig,
-        result: &mut Vec<(usize, usize)>,
-    ) {
-        // If this is the final pattern step, add to results
-        if VariableSearchHelpers::is_final_pattern_step(search_state_pattern_idx, config) {
-            result.push((neighbor, current_state.length + 1));
-            return;
-        }
-        // Add to main search queue for next pattern step
-        Self::add_to_main_search_queue(search_states, current_state, neighbor, search_state_pattern_idx, config);
-    }
     /// Process variable length complex pattern
     pub fn process_complex_pattern(
         &mut self,
@@ -148,9 +139,9 @@ impl<'a> VariableLengthAllMatchesSearch<'a> {
         end_node_label: Option<usize>,
         search_state: &SearchState,
         config: &SearchConfig,
-        result: &mut Vec<(usize, usize)>,
+        result: &mut SearchResult,
         resume_states: Option<&mut VecDeque<(SearchState, usize)>>,
-    ) -> Option<ComplexPauseState<'a>> {
+    ) -> (bool, Option<ComplexPauseState<'a>>) {
         let mut variable_states: VecDeque<(SearchState, usize)> = if let Some(resume) = resume_states {
             std::mem::take(resume)
         } else {
@@ -196,7 +187,7 @@ impl<'a> VariableLengthAllMatchesSearch<'a> {
                     && SearchHelpers::node_matches_pattern(self.graph, neighbor, end_node_label)
                 {
                     match_cnt += 1;
-                    Self::complete_pattern(
+                    let found_match = Self::complete_pattern(
                         search_states,
                         &current_state,
                         neighbor,
@@ -204,7 +195,9 @@ impl<'a> VariableLengthAllMatchesSearch<'a> {
                         config,
                         result,
                     );
-                  
+                    if config.single_match && found_match {
+                        return (true, None);
+                    }
                 }
                 // prune too long paths
                 if pattern_params.is_last_step
@@ -215,7 +208,7 @@ impl<'a> VariableLengthAllMatchesSearch<'a> {
                 {
                     continue;
                 }
-                // normal neighbor processing add new new neigbor with new rep
+                // normal neighbor processing add new neigbor with new rep
                 if SearchHelpers::node_matches_pattern(
                     self.graph,
                     neighbor,
@@ -234,21 +227,21 @@ impl<'a> VariableLengthAllMatchesSearch<'a> {
 
             if match_cnt >= MAX_MATCHES_BEFORE_PAUSE {
                 // Create pause state with remaining variable states for complex pattern
-                return Some(ComplexPauseState {
+                return (false, Some(ComplexPauseState {
                     variable_states,
                     fragments,
                     repetitions,
                     end_node_label,
                     search_state: search_state.clone(),
-                });
+                }));
             }
         }
         
-        None
+        (false, None) // No match found and no pause needed
     }
 
-    /// Add complex pattern result to main search queue
-    fn add_to_main_search_queue(
+    /// Add complex pattern result to main search states deque
+    fn add_to_main_search_states(
         search_states: &mut VecDeque<SearchState>,
         variable_search_state: &SearchState,
         neighbor: usize,
@@ -265,5 +258,28 @@ impl<'a> VariableLengthAllMatchesSearch<'a> {
         );
 
         search_states.push_back(new_state);
+    }
+
+    /// Try to complete the variable pattern with the current neighbor
+    /// Returns true if a complete path was found
+    fn complete_pattern(
+        search_states: &mut VecDeque<SearchState>,
+        current_state: &SearchState,
+        neighbor: usize,
+        search_state_pattern_idx: usize,
+        config: &SearchConfig,
+        result: &mut SearchResult,
+    ) -> bool {
+        // If this is the final pattern step, add to results
+        if VariableSearchHelpers::is_final_pattern_step(search_state_pattern_idx, config) {
+            match result {
+                SearchResult::Match(found_match) => *found_match = true,
+                SearchResult::NodesWithLenght(items) => items.push((neighbor, current_state.length + 1)),
+            }
+            return true;
+        }
+        // Add to main search queue for next pattern step
+        Self::add_to_main_search_states(search_states, current_state, neighbor, search_state_pattern_idx, config);
+        false
     }
 }

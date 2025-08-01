@@ -2,17 +2,22 @@ use std::io::{self, Write};
 
 use rustc_hash::FxHashMap;
 
-mod all_matches_search_engine;
+use crate::parsing::input_parsing;
+
+
 mod graph;
-mod input_parsing;
-mod output_parsing;
+mod parsing {
+    pub(crate) mod input_parsing;
+    pub(crate) mod output_parsing;
+}
 mod query;
-mod single_match_search_engine;
-mod variable_length_all_matches_search;
-mod variable_length_single_match_search;
 mod helpers {
     pub(crate) mod search_helpers;
     pub(crate) mod variable_search_helpers;
+}
+mod search {
+    pub(crate) mod search_engine;
+    pub(crate) mod variable_length_search;
 }
 
 #[cfg(test)]
