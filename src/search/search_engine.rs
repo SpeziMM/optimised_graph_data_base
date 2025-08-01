@@ -13,7 +13,7 @@ pub struct SearchEngine<'a> {
     search_states: VecDeque<SearchState>,
     pause_states: VecDeque<PauseState<'a>>,
     complex_pause_states: VecDeque<ComplexPauseState<'a>>,
-    global_seen: HashSet<(usize, usize, BitVec)>,
+    global_seen: HashSet<(usize, usize, usize, BitVec)>,
 }
 
 impl<'a> SearchEngine<'a> {

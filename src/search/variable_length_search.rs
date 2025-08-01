@@ -26,7 +26,7 @@ impl<'a> VariableLengthSearch<'a> {
         config: &SearchConfig,
         result: &mut SearchResult,
         resume_states: Option<&mut VecDeque<(VariablePathState, usize)>>,
-        global_seen: &mut HashSet<(usize, usize, bit_vec::BitVec)>,
+        global_seen: &mut HashSet<(usize, usize, usize, bit_vec::BitVec)>,
     ) -> (bool, Option<PauseState<'a>>) {
 
         let mut variable_states: VecDeque<(VariablePathState, usize)> = if let Some(resume) = resume_states {
@@ -51,6 +51,7 @@ impl<'a> VariableLengthSearch<'a> {
             let key = (
                 path_state.current,
                 search_state.pattern_step_idx,
+                reps,
                 path_state.seen.clone(),
             );
             if !global_seen.insert(key) {
