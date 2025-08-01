@@ -389,9 +389,15 @@ impl<'a> ParseCommandInstance<'a> {
             let repetitions = self.parse_repetitions();
 
             match aborted_simple_edge {
-                None => ParseEdgePatternResult::Success(EdgePattern::VariableLengthComplex(
-                    Box::new((pattern_fragments, repetitions)),
-                )),
+                None => {
+                    if repetitions.min_count == 1 {
+                        self.contained_node_labels.pop();
+                    }
+                    ParseEdgePatternResult::Success(EdgePattern::VariableLengthComplex(Box::new((
+                        pattern_fragments,
+                        repetitions,
+                    ))))
+                }
                 Some(simple_edge) => {
                     if repetitions.min_count > 1 {
                         ParseEdgePatternResult::Fail
@@ -761,7 +767,7 @@ mod unit_tests {
                         Node(Some(6))
                     )]
                 }),
-                vec![4, 5, 6],
+                vec![4, 6],
                 vec![2]
             )
         );
