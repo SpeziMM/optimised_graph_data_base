@@ -13,7 +13,8 @@ pub struct SearchEngine<'a> {
     search_states: VecDeque<SearchState>,
     pause_states: VecDeque<PauseState<'a>>,
     complex_pause_states: VecDeque<ComplexPauseState<'a>>,
-    global_seen: HashSet<(usize, usize, usize, BitVec)>,
+    global_seen_simple: HashSet<(usize, usize, usize, BitVec)>,
+    global_seen_complex: HashSet<(usize, usize, usize, usize, BitVec)>,
 }
 
 impl<'a> SearchEngine<'a> {
@@ -23,7 +24,8 @@ impl<'a> SearchEngine<'a> {
             search_states: VecDeque::new(),
             pause_states: VecDeque::new(),
             complex_pause_states: VecDeque::new(),
-            global_seen: HashSet::default(),
+            global_seen_simple: HashSet::default(),
+            global_seen_complex: HashSet::default(),
         }
     }
 
@@ -73,7 +75,8 @@ impl<'a> SearchEngine<'a> {
         self.search_states.clear();
         self.pause_states.clear();
         self.complex_pause_states.clear();
-        self.global_seen.clear();
+        self.global_seen_simple.clear();
+        self.global_seen_complex.clear();
         let initial_state =
             SearchState::create_initial(start_id, pattern.pattern_fragments.len(), reverse);
         self.search_states.push_back(initial_state);
@@ -109,7 +112,7 @@ impl<'a> SearchEngine<'a> {
                     &config,
                     result,
                     Some(&mut pause_state.variable_states),
-                    &mut self.global_seen,
+                    &mut self.global_seen_simple,
                 );
                 
                 if config.single_match && found_match {
@@ -136,6 +139,7 @@ impl<'a> SearchEngine<'a> {
                     &config,
                     result,
                     Some(&mut complex_pause_state.variable_states),
+                    &mut self.global_seen_complex,
                 ); 
                 
                 if config.single_match && found_match {
@@ -190,7 +194,7 @@ impl<'a> SearchEngine<'a> {
                     config,
                     result,
                     None,
-                    &mut self.global_seen,
+                    &mut self.global_seen_simple,
                 );
                 
                 if config.single_match && found_match {
@@ -214,6 +218,7 @@ impl<'a> SearchEngine<'a> {
                     config,
                     result,
                     None,
+                    &mut self.global_seen_complex,
                 );
                 
                 if config.single_match && found_match {

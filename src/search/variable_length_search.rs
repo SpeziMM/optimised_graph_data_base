@@ -7,6 +7,7 @@ use crate::helpers::search_helpers::{
 use crate::helpers::variable_search_helpers::{VariableSearchHelpers, MAX_ITERATION_CNT, MAX_MATCHES_BEFORE_PAUSE};
 use crate::input_parsing::SimpleEdge;
 
+
 /// Variable length pattern processing functionality
 pub struct VariableLengthSearch<'a> {
     graph: &'a Graph,
@@ -36,6 +37,7 @@ impl<'a> VariableLengthSearch<'a> {
             VecDeque::from(vec![(initial_state, 0)]) // Start with 0 steps taken
         };
 
+        // Global deduplication check - complex pattern
         let mut match_cnt = 0;
         let mut _iteration_cnt = 0;
         // Global deduplication: (current, seen) now passed as parameter
@@ -45,9 +47,8 @@ impl<'a> VariableLengthSearch<'a> {
         } else {
             variable_states.pop_front()
         } {
-            _iteration_cnt += 1;
-
-            // Deduplication key: (current, seen)
+                    _iteration_cnt += 1;
+                    
             let key = (
                 path_state.current,
                 search_state.pattern_step_idx,
@@ -161,6 +162,7 @@ impl<'a> VariableLengthSearch<'a> {
         config: &SearchConfig,
         result: &mut SearchResult,
         resume_states: Option<&mut VecDeque<(SearchState, usize)>>,
+        global_seen: &mut HashSet<(usize, usize, usize, usize, bit_vec::BitVec)>,
     ) -> (bool, Option<ComplexPauseState<'a>>) {
         let mut variable_states: VecDeque<(SearchState, usize)> = if let Some(resume) = resume_states {
             std::mem::take(resume)
@@ -174,6 +176,7 @@ impl<'a> VariableLengthSearch<'a> {
         };
 
         let mut match_cnt = 0;
+        let mut _iteration_cnt = 0;
 
 
         while let Some((current_state, reps)) =  if config.algorithm == SearchAlgorithm::DFS {
@@ -181,6 +184,33 @@ impl<'a> VariableLengthSearch<'a> {
         } else {
             variable_states.pop_front()
         } {
+            _iteration_cnt += 1;
+            
+            // Hard limit to prevent infinite execution
+        
+            // Deduplication key for complex pattern: (current, pattern_step_idx, reps, search_state_pattern_step_idx, seen)
+            let seen_bv = {
+                let mut seen_bv = bit_vec::BitVec::from_elem(current_state.seen.len().max(current_state.current+1), false);
+                for &idx in current_state.seen.iter() {
+                    if idx >= seen_bv.len() {
+                        seen_bv.grow(idx + 1 - seen_bv.len(), false);
+                    }
+                    seen_bv.set(idx, true);
+                }
+                seen_bv
+            };
+            
+            let key = (
+                current_state.current,
+                current_state.pattern_step_idx,
+                reps,
+                search_state.pattern_step_idx,
+                seen_bv.clone(),
+            );
+            if !global_seen.insert(key) {
+                continue; // Already explored this state
+            }
+
             let pattern_params = VariableSearchHelpers::get_complex_pattern_params(
                 &current_state,
                 fragments,
@@ -191,14 +221,6 @@ impl<'a> VariableLengthSearch<'a> {
 
             // Find neighbors but filter out those already seen at this pattern step
             let neighbors: Vec<usize> = {
-                // Convert FxHashSet to BitVec for compatibility
-                let mut seen_bv = bit_vec::BitVec::from_elem(current_state.seen.len().max(current_state.current+1), false);
-                for &idx in current_state.seen.iter() {
-                    if idx >= seen_bv.len() {
-                        seen_bv.grow(idx + 1 - seen_bv.len(), false);
-                    }
-                    seen_bv.set(idx, true);
-                }
                 VariableSearchHelpers::find_variable_neighbors(
                     self.graph,
                     current_state.current,
