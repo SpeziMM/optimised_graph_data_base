@@ -10,7 +10,6 @@ pub struct VariableSearchHelpers;
 pub const MAX_MATCHES_BEFORE_PAUSE: usize = 3;
 pub const MAX_ITERATION_CNT: usize = 500;
 
-
 impl VariableSearchHelpers {
     /// Get current step edge and node patterns
     pub fn get_current_step_patterns(

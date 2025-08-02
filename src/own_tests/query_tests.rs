@@ -10,7 +10,7 @@ fn test_find_start_points_empty_pattern() {
         start_node: input_parsing::Node(Some(0)),
         pattern_fragments: vec![],
     };
-    let startpoints = query_engine.find_startpoints(pattern);
+    let startpoints = query_engine.find_startpoints(pattern, vec![]);
     assert_eq!(startpoints.len(), 1); // Expect one startpoint
     assert_eq!(startpoints[0], 0); // The startpoint should be the node with id 0
 }
@@ -32,7 +32,7 @@ fn test_find_start_point_variable_length_pattern() {
             input_parsing::Node(None),
         )],
     };
-    let startpoints = query_engine.find_startpoints(pattern);
+    let startpoints = query_engine.find_startpoints(pattern, vec![0]);
     assert_eq!(startpoints.len(), 1); // Expect one startpoint
     assert_eq!(startpoints[0], 0); // The startpoint should be the node with id 0
 }
@@ -54,7 +54,7 @@ fn test_find_start_point_complex_variable_length_pattern() {
             input_parsing::Node(Some(1)),
         )],
     };
-    let startpoints = query_engine.find_startpoints(pattern);
+    let startpoints = query_engine.find_startpoints(pattern, vec![0, 1]);
     assert_eq!(startpoints.len(), 1); // Expect one startpoint
     assert_eq!(startpoints[0], 0); // The startpoint should be the node with id 0
 }
@@ -76,7 +76,7 @@ fn test_find_start_point_complex_variable_length_pattern_2() {
             input_parsing::Node(Some(2)),
         )],
     };
-    let startpoints = query_engine.find_startpoints(pattern);
+    let startpoints = query_engine.find_startpoints(pattern, vec![0, 2]);
     assert_eq!(startpoints.len(), 1); // Expect one startpoint
     assert_eq!(startpoints[0], 0); // The startpoint should be the node with id 0
 }
@@ -380,7 +380,7 @@ fn test_complex_variable_length_pattern_unrolling() {
     };
 
     // Test find_startpoints - should find Links node
-    let startpoints = query_engine.find_startpoints(pattern);
+    let startpoints = query_engine.find_startpoints(pattern, vec![0, 1, 2, 3]);
     assert_eq!(startpoints.len(), 1);
     assert_eq!(startpoints[0], 0); // Links node
 
