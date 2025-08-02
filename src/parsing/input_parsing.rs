@@ -33,7 +33,7 @@ pub struct Node(pub Option<usize>);
 pub struct SimpleEdge(pub Option<usize>);
 
 /// represents an edge pattern between nodes
-#[derive(Debug, PartialEq, Eq)]
+#[derive(Debug, PartialEq, Eq, Clone)]
 pub enum EdgePattern {
     /// just a simple edge
     Simple(SimpleEdge),
@@ -46,7 +46,7 @@ pub enum EdgePattern {
 /// the number of times an edge pattern can be repeated
 ///
 /// if max_count is zero, then the amount of possible repetitions is not bounded from above
-#[derive(Debug, PartialEq, Eq)]
+#[derive(Debug, PartialEq, Eq, Clone, Copy)]
 pub struct Repetions {
     pub min_count: u32,
     pub max_count: u32,

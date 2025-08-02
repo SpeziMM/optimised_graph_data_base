@@ -1,13 +1,25 @@
+use std::collections::VecDeque;
+
 use crate::graph::{Edge, Graph};
-use crate::input_parsing::{EdgePattern, SimpleEdge};
+use crate::parsing::input_parsing::{EdgePattern, SimpleEdge};
 use rustc_hash::FxHashSet;
 
+///Enum storing the possible search algorithms
 #[derive(Debug, Clone, PartialEq)]
 pub enum SearchAlgorithm {
     DFS,
     BFS,
 }
 
+///Enum storing the possible results of a search
+#[derive(Debug, Clone)]
+pub enum SearchResult {
+    Match(bool),
+    Nodes(Vec<usize>),
+    NodesWithLength(Vec<(usize, usize)>),
+}
+
+///Struct storing the data needed in a state during the search
 #[derive(Debug, Clone)]
 pub struct SearchState {
     pub current: usize,
@@ -23,11 +35,28 @@ pub struct VariablePathState {
     pub seen: FxHashSet<usize>,
 }
 
+pub struct PauseState<'a> {
+    pub variable_states: VecDeque<(VariablePathState, usize)>,
+    pub edge_pattern: SimpleEdge,
+    pub repetitions: &'a crate::input_parsing::Repetions,
+    pub end_node_label: Option<usize>,
+    pub search_state: SearchState,
+}
+
+pub struct ComplexPauseState<'a> {
+    pub variable_states: VecDeque<(SearchState, usize)>,
+    pub fragments: &'a [(crate::input_parsing::SimpleEdge, crate::input_parsing::Node)],
+    pub repetitions: &'a crate::input_parsing::Repetions,
+    pub end_node_label: Option<usize>,
+    pub search_state: SearchState,
+}
+
 /// Configuration for search operations
 #[derive(Clone)]
 pub struct SearchConfig<'a> {
     pub pattern: &'a crate::input_parsing::Pattern,
     pub reverse: bool,
+    pub single_match: bool,
     pub end_node_label: Option<usize>,
     pub algorithm: SearchAlgorithm,
 }
