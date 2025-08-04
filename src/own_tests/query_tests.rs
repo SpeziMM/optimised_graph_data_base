@@ -1,5 +1,8 @@
+use std::vec;
+
 use crate::graph::Graph;
 use crate::input_parsing::{self, EdgePattern, Pattern, SimpleEdge};
+use crate::parsing::input_parsing::Repetions;
 use crate::query::QueryEngine;
 
 #[test]
@@ -550,6 +553,243 @@ fn test_complex_variable_length_pattern_fixed_equivalents() {
     assert!(
         variable_pairs.len() >= total_fixed_matches,
         "Variable pattern should match at least the union of fixed pattern matches"
+    );
+}
+
+#[test]
+fn test_find_subpattern_before_edge_label() {
+    let query_engine = QueryEngine::new(Graph::new(0, 0));
+
+    assert_eq!(
+        query_engine.find_subpattern_before_edge_label(
+            0,
+            &Pattern {
+                start_node: input_parsing::Node(Some(0)),
+                pattern_fragments: vec![(
+                    EdgePattern::Simple(SimpleEdge(Some(0))),
+                    input_parsing::Node(Some(1))
+                )]
+            }
+        ),
+        Pattern {
+            start_node: input_parsing::Node(Some(0)),
+            pattern_fragments: Vec::new()
+        },
+    );
+
+    assert_eq!(
+        query_engine.find_subpattern_before_edge_label(
+            2,
+            &Pattern {
+                start_node: input_parsing::Node(Some(0)),
+                pattern_fragments: vec![
+                    (
+                        EdgePattern::VariableLengthComplex(Box::new((
+                            vec![
+                                (SimpleEdge(Some(0)), input_parsing::Node(Some(1))),
+                                (SimpleEdge(Some(1)), input_parsing::Node(Some(2))),
+                            ],
+                            Repetions {
+                                min_count: 234,
+                                max_count: 456
+                            },
+                        ))),
+                        input_parsing::Node(Some(3)),
+                    ),
+                    (
+                        EdgePattern::VariableLengthSimple(Box::new((
+                            SimpleEdge(Some(2)),
+                            Repetions {
+                                min_count: 12,
+                                max_count: 14
+                            }
+                        ))),
+                        input_parsing::Node(Some(4))
+                    )
+                ]
+            }
+        ),
+        Pattern {
+            start_node: input_parsing::Node(Some(0)),
+            pattern_fragments: vec![(
+                EdgePattern::VariableLengthComplex(Box::new((
+                    vec![
+                        (SimpleEdge(Some(0)), input_parsing::Node(Some(1))),
+                        (SimpleEdge(Some(1)), input_parsing::Node(Some(2))),
+                    ],
+                    Repetions {
+                        min_count: 234,
+                        max_count: 456
+                    },
+                ))),
+                input_parsing::Node(Some(3)),
+            )]
+        },
+    );
+
+    assert_eq!(
+        query_engine.find_subpattern_before_edge_label(
+            1,
+            &Pattern {
+                start_node: input_parsing::Node(Some(0)),
+                pattern_fragments: vec![
+                    (
+                        EdgePattern::VariableLengthComplex(Box::new((
+                            vec![
+                                (SimpleEdge(Some(0)), input_parsing::Node(Some(1))),
+                                (SimpleEdge(Some(1)), input_parsing::Node(Some(2))),
+                            ],
+                            Repetions {
+                                min_count: 234,
+                                max_count: 456
+                            },
+                        ))),
+                        input_parsing::Node(Some(3)),
+                    ),
+                    (
+                        EdgePattern::Simple(SimpleEdge(Some(2))),
+                        input_parsing::Node(Some(4))
+                    )
+                ]
+            }
+        ),
+        Pattern {
+            start_node: input_parsing::Node(Some(0)),
+            pattern_fragments: vec![(
+                EdgePattern::Simple(SimpleEdge(Some(0))),
+                input_parsing::Node(Some(1))
+            )],
+        },
+    );
+
+    assert_eq!(
+        query_engine.find_subpattern_before_edge_label(
+            0,
+            &Pattern {
+                start_node: input_parsing::Node(Some(0)),
+                pattern_fragments: vec![
+                    (
+                        EdgePattern::VariableLengthComplex(Box::new((
+                            vec![
+                                (SimpleEdge(Some(0)), input_parsing::Node(Some(1))),
+                                (SimpleEdge(Some(1)), input_parsing::Node(Some(2))),
+                            ],
+                            Repetions {
+                                min_count: 234,
+                                max_count: 456
+                            },
+                        ))),
+                        input_parsing::Node(Some(3)),
+                    ),
+                    (
+                        EdgePattern::Simple(SimpleEdge(Some(2))),
+                        input_parsing::Node(Some(4))
+                    )
+                ]
+            }
+        ),
+        Pattern {
+            start_node: input_parsing::Node(Some(0)),
+            pattern_fragments: Vec::new(),
+        },
+    );
+}
+
+#[test]
+pub fn test_find_subpattern_after_edge_label() {
+    let query_engine = QueryEngine::new(Graph::new(0, 0));
+
+    assert_eq!(
+        query_engine.find_subpattern_after_edge_label(
+            0,
+            &Pattern {
+                start_node: input_parsing::Node(Some(0)),
+                pattern_fragments: vec![(
+                    EdgePattern::Simple(SimpleEdge(Some(0))),
+                    input_parsing::Node(Some(1))
+                )]
+            }
+        ),
+        Pattern {
+            start_node: input_parsing::Node(Some(1)),
+            pattern_fragments: Vec::new()
+        },
+    );
+
+    assert_eq!(
+        query_engine.find_subpattern_after_edge_label(
+            1,
+            &Pattern {
+                start_node: input_parsing::Node(Some(0)),
+                pattern_fragments: vec![
+                    (
+                        EdgePattern::VariableLengthComplex(Box::new((
+                            vec![
+                                (SimpleEdge(Some(0)), input_parsing::Node(Some(1))),
+                                (SimpleEdge(Some(1)), input_parsing::Node(Some(2))),
+                            ],
+                            Repetions {
+                                min_count: 234,
+                                max_count: 456
+                            },
+                        ))),
+                        input_parsing::Node(Some(3)),
+                    ),
+                    (
+                        EdgePattern::Simple(SimpleEdge(Some(2))),
+                        input_parsing::Node(Some(4))
+                    )
+                ]
+            }
+        ),
+        Pattern {
+            start_node: input_parsing::Node(Some(3)),
+            pattern_fragments: vec![(
+                EdgePattern::Simple(SimpleEdge(Some(2))),
+                input_parsing::Node(Some(4))
+            )],
+        },
+    );
+
+    assert_eq!(
+        query_engine.find_subpattern_after_edge_label(
+            0,
+            &Pattern {
+                start_node: input_parsing::Node(Some(0)),
+                pattern_fragments: vec![
+                    (
+                        EdgePattern::VariableLengthComplex(Box::new((
+                            vec![
+                                (SimpleEdge(Some(0)), input_parsing::Node(Some(1))),
+                                (SimpleEdge(Some(1)), input_parsing::Node(Some(2))),
+                            ],
+                            Repetions {
+                                min_count: 234,
+                                max_count: 456
+                            },
+                        ))),
+                        input_parsing::Node(Some(3)),
+                    ),
+                    (
+                        EdgePattern::Simple(SimpleEdge(Some(2))),
+                        input_parsing::Node(Some(4))
+                    )
+                ]
+            }
+        ),
+        Pattern {
+            start_node: input_parsing::Node(Some(1)),
+            pattern_fragments: vec![
+                (
+                    EdgePattern::Simple(SimpleEdge(Some(1))),
+                    input_parsing::Node(Some(3))
+                ),
+                (
+                    EdgePattern::Simple(SimpleEdge(Some(2))),
+                    input_parsing::Node(Some(4))
+                )
+            ]
+        },
     );
 }
 
