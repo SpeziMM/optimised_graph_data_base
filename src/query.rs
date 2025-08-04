@@ -227,7 +227,7 @@ impl QueryEngine {
         let (rarest_edge_label, rarest_edge_freq) =
             self.find_rarest_edge_label(contained_edge_labels);
 
-        if rarest_node_freq < rarest_edge_freq && rarest_node_freq < 0.1 && false { // bug in get_subpattern_after_node
+        if rarest_node_freq < rarest_edge_freq && rarest_node_freq < 0.1 {
             self.get_candidate_nodes_considering_rarest_label(
                 pattern,
                 reverse,
@@ -330,7 +330,7 @@ impl QueryEngine {
         output_vec.dedup();
     }
 
-    //Finds the subpattern before the first occurence of a label in the pattern
+    //Finds the subpattern before the first occurence of a node label in the pattern
     //If the label is not inside the pattern, the whole pattern is returned
     pub fn find_subpattern_before_node_label(&self, label: usize, pattern: &Pattern) -> Pattern {
         if pattern
@@ -398,27 +398,55 @@ impl QueryEngine {
         }
     }
 
-    //Finds the subpattern after the last occurence of a label in the pattern
+    //Finds the subpattern after the last occurence of a node label in the pattern
     //If the label is not inside the pattern, the whole pattern is returned
     pub fn find_subpattern_after_node_label(&self, label: usize, pattern: &Pattern) -> Pattern {
+        println!();
+        println!("Test: {:?}", pattern);
         let mut pattern_fragments: Vec<(EdgePattern, Node)> = Vec::new();
 
         for (edge_pattern, node) in pattern.pattern_fragments.iter().rev() {
+            println!("Edge-pattern: {:?}, node: {:?}", edge_pattern, node);
             if let EdgePattern::VariableLengthComplex(variable_pattern) = edge_pattern {
                 //Check if the label appears somewhere within the complex pattern
                 let (steps, repetitions) = *variable_pattern.to_owned();
+                let num_steps = steps.len();
 
                 //If the pattern could be repeated only once, ignore the optional label
-                let end_index = if repetitions.min_count == 1 {
-                    steps.len() - 1
-                } else {
-                    steps.len()
-                };
+                if repetitions.min_count == 1 {
+                    //The last node is optional
+                    if num_steps == 1 {
+                        //The variable length complex pattern has only one optional node, therefore add the whole variable pattern to the pattern_fragments and continue
+                        pattern_fragments.push((edge_pattern.clone(), *node));
+                        continue;
+                    } else if steps[num_steps - 2].1.0.is_some_and(|node_label| node_label == label) {
+                        //Push the edge to the optional node + the node after the 
+                        //The last mandatory node of the complex variable length pattern has the label
+                        pattern_fragments.push((EdgePattern::Simple(steps[num_steps - 1].0), *node));
+                        return Pattern {
+                            start_node: Node(Some(label)),
+                            pattern_fragments: pattern_fragments,
+                        };
+                    }
+                }
+                
+                if steps[num_steps - 1].1.0.is_some_and(|node_label| node_label == label) {
+                    //The last node of the pattern, which is mandatory, has the label, therefore we need to go once through the whole pattern
+                    //Push the whole variable length pattern before the node into the pattern_fragments and then the pair (last_edge_of_variable_pattern, node_after_variable_pattern)
+                    for index in 0..(num_steps - 1) {
+                        pattern_fragments.push((EdgePattern::Simple(steps[index].0), steps[index].1));
+                    }
+                    pattern_fragments.push((EdgePattern::Simple(steps[num_steps - 1].0), *node));
+                    return Pattern {
+                        start_node: Node(Some(label)),
+                        pattern_fragments: pattern_fragments,
+                    };
+                }
 
                 //Check if and if so at which position the label occurs in the pattern
                 let mut contains_label = false;
                 let mut label_index = 0;
-                for index in 0..end_index {
+                for index in 0..num_steps {
                     if steps[index]
                         .1
                         .0
@@ -432,7 +460,7 @@ impl QueryEngine {
 
                 //Add the edges inside the complex pattern incluse the node with the label to the subpattern
                 if contains_label {
-                    for i in label_index..end_index {
+                    for i in label_index..num_steps {
                         let (edge, node) = steps[i];
                         pattern_fragments.push((EdgePattern::Simple(edge), node));
                     }
@@ -459,6 +487,8 @@ impl QueryEngine {
         }
     }
 
+    //Finds the subpattern before the first occurence of an edge label in the pattern
+    //If the label is not inside the pattern, the whole pattern is returned
     pub fn find_subpattern_before_edge_label(&self, label: usize, pattern: &Pattern) -> Pattern {
         let mut pattern_fragments: Vec<(EdgePattern, Node)> = Vec::new();
 
@@ -517,6 +547,8 @@ impl QueryEngine {
         }
     }
 
+    //Finds the subpattern after the last occurence of an edge label in the pattern
+    //If the label is not inside the pattern, the whole pattern is returned
     pub fn find_subpattern_after_edge_label(&self, label: usize, pattern: &Pattern) -> Pattern {
         let mut found = false;
         let mut start_node = pattern.start_node;
