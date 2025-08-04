@@ -48,6 +48,21 @@ impl<'a> VariableLengthSearch<'a> {
             variable_states.pop_front()
         } {
             _iteration_cnt += 1;
+
+             if _iteration_cnt > MAX_ITERATION_CNT {
+                if end_node_label.is_none() {
+                    continue;
+                }
+
+                if !self.graph.is_reachable(path_state.current, end_node_label.unwrap(), config.reverse) {
+                    continue; 
+                }     
+
+                if config.end_node_label.is_some() && !self.graph.is_reachable(path_state.current, config.end_node_label.unwrap(), config.reverse) {
+                    continue; 
+                }
+             
+            }
                     
             let key = (
                 path_state.current,
@@ -131,20 +146,7 @@ impl<'a> VariableLengthSearch<'a> {
                 }));
             }
 
-            if _iteration_cnt > MAX_ITERATION_CNT {
-                if end_node_label.is_none() {
-                    continue;
-                }
-
-                if !self.graph.is_reachable(search_state.current, end_node_label.unwrap(), config.reverse) {
-                    return (false, None); 
-                }     
-
-                if config.end_node_label.is_some() && !self.graph.is_reachable(search_state.current, end_node_label.unwrap(), config.reverse) {
-                    return (false, None); 
-                }
-             
-            }
+           
         }
         (false, None) // No match found and no pause needed
     }
@@ -175,6 +177,7 @@ impl<'a> VariableLengthSearch<'a> {
 
         let mut match_cnt = 0;
         let mut _iteration_cnt = 0;
+        let mut not_reachable = rustc_hash::FxHashSet::default();
 
 
         while let Some((current_state, reps)) =  if config.algorithm == SearchAlgorithm::DFS {
@@ -184,7 +187,23 @@ impl<'a> VariableLengthSearch<'a> {
         } {
             _iteration_cnt += 1;
             
-         
+            if not_reachable.contains(&current_state.current) {
+                continue; // Skip already known unreachable nodes
+            }
+            // Hard limit to prevent infinite execution
+            if _iteration_cnt > MAX_ITERATION_CNT {
+
+                if end_node_label.is_some() && !self.graph.is_reachable(current_state.current, end_node_label.unwrap(), config.reverse) {
+                    not_reachable.insert(current_state.current);
+                    continue;
+                }     
+
+                if config.end_node_label.is_some() && !self.graph.is_reachable(current_state.current,  config.end_node_label.unwrap(), config.reverse) {
+                    not_reachable.insert(current_state.current);
+                    continue; 
+                }
+                
+            }
         
             // Deduplication key for complex pattern: (current, pattern_step_idx, reps, search_state_pattern_step_idx, seen)
             let seen_bv = {
@@ -284,20 +303,15 @@ impl<'a> VariableLengthSearch<'a> {
                 }));
             }
 
-               // Hard limit to prevent infinite execution
-            if _iteration_cnt > MAX_ITERATION_CNT {
-                if end_node_label.is_none() {
-                    continue;
-                }
+            if _iteration_cnt == 10 * MAX_ITERATION_CNT {
 
-                if !self.graph.is_reachable(current_state.current, end_node_label.unwrap(), config.reverse) {
-                    return (false, None); 
+                if end_node_label.is_some() && !self.graph.is_reachable(search_state.current, end_node_label.unwrap(), config.reverse) {                    
+                    return (false, None);
                 }     
 
-                if config.end_node_label.is_some() && !self.graph.is_reachable(current_state.current, end_node_label.unwrap(), config.reverse) {
-                    return (false, None); 
-                }
-             
+                if config.end_node_label.is_some() && !self.graph.is_reachable(search_state.current, end_node_label.unwrap(), config.reverse) {
+                    return (false, None);
+                }   
             }
         }
         

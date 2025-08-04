@@ -8,7 +8,7 @@ use rustc_hash::FxHashSet;
 
 pub struct VariableSearchHelpers;
 pub const MAX_MATCHES_BEFORE_PAUSE: usize = 3;
-pub const MAX_ITERATION_CNT: usize = 40;  // Reduced from 500 to prevent explosion
+pub const MAX_ITERATION_CNT: usize = 20;  
 
 
 impl VariableSearchHelpers {
