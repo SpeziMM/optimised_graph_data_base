@@ -2,7 +2,7 @@ use std::vec;
 
 use crate::graph::{Edge, Graph};
 use crate::input_parsing::{self, EdgePattern, Pattern, SimpleEdge};
-use crate::parsing::input_parsing::Repetions;
+use crate::parsing::input_parsing::{Node, Repetions};
 use crate::query::QueryEngine;
 
 #[test]
@@ -683,6 +683,66 @@ fn test_find_subpattern_after_node_label() {
 
     assert_eq!(
         query_engine.find_subpattern_after_node_label(
+            0,
+            &Pattern {
+                start_node: input_parsing::Node(None),
+                pattern_fragments: vec![(
+                    EdgePattern::VariableLengthComplex(Box::new((
+                        vec![(SimpleEdge(None), input_parsing::Node(Some(1)),)],
+                        Repetions {
+                            min_count: 1,
+                            max_count: 1
+                        }
+                    ))),
+                    input_parsing::Node(Some(0))
+                )]
+            }
+        ),
+        Pattern {
+            start_node: input_parsing::Node(Some(0)),
+            pattern_fragments: Vec::new()
+        }
+    );
+
+    //Test wether the resulting pattern is in correct order
+    assert_eq!(
+        query_engine.find_subpattern_after_node_label(
+            0,
+            &Pattern {
+                start_node: input_parsing::Node(Some(1)),
+                pattern_fragments: vec![
+                    (
+                        EdgePattern::Simple(SimpleEdge(None)),
+                        input_parsing::Node(Some(0))
+                    ),
+                    (
+                        EdgePattern::Simple(SimpleEdge(None)),
+                        input_parsing::Node(Some(2))
+                    ),
+                    (
+                        EdgePattern::Simple(SimpleEdge(None)),
+                        input_parsing::Node(Some(3))
+                    )
+                ]
+            }
+        ),
+        Pattern {
+            start_node: input_parsing::Node(Some(0)),
+            pattern_fragments: vec![
+                (
+                    EdgePattern::Simple(SimpleEdge(None)),
+                    input_parsing::Node(Some(2))
+                ),
+                (
+                    EdgePattern::Simple(SimpleEdge(None)),
+                    input_parsing::Node(Some(3))
+                )
+            ],
+        }
+    );
+
+    assert_eq!(
+        query_engine.find_subpattern_after_node_label(
             1,
             &Pattern {
                 start_node: input_parsing::Node(Some(1)),
@@ -1045,6 +1105,59 @@ pub fn test_find_subpattern_after_edge_label() {
             ]
         },
     );
+
+    //Test if complex patterns without the label are added as a whole
+    assert_eq!(
+        query_engine.find_subpattern_after_edge_label(
+            1,
+            &Pattern {
+                start_node: input_parsing::Node(Some(0)),
+                pattern_fragments: vec![
+                    (EdgePattern::Simple(SimpleEdge(Some(1))), Node(Some(1))),
+                    (
+                        EdgePattern::VariableLengthComplex(Box::new((
+                            vec![
+                                (SimpleEdge(Some(0)), input_parsing::Node(Some(2))),
+                                (SimpleEdge(Some(0)), input_parsing::Node(Some(3))),
+                            ],
+                            Repetions {
+                                min_count: 234,
+                                max_count: 456
+                            },
+                        ))),
+                        input_parsing::Node(Some(4)),
+                    ),
+                    (
+                        EdgePattern::Simple(SimpleEdge(Some(2))),
+                        input_parsing::Node(Some(5))
+                    )
+                ]
+            }
+        ),
+        Pattern {
+            start_node: input_parsing::Node(Some(1)),
+            pattern_fragments: vec![
+                (
+                    EdgePattern::VariableLengthComplex(Box::new((
+                        vec![
+                            (SimpleEdge(Some(0)), input_parsing::Node(Some(2))),
+                            (SimpleEdge(Some(0)), input_parsing::Node(Some(3))),
+                        ],
+                        Repetions {
+                            min_count: 234,
+                            max_count: 456
+                        },
+                    ))),
+                    input_parsing::Node(Some(4)),
+                ),
+                (
+                    EdgePattern::Simple(SimpleEdge(Some(2))),
+                    input_parsing::Node(Some(5))
+                )
+            ]
+        }
+    );
+
 
     assert_eq!(
         query_engine.find_subpattern_after_edge_label(
