@@ -38,7 +38,11 @@ impl QueryEngine {
                 match pattern_opt {
                     None => output_parsing::parse_startpoints_results(Vec::new()),
                     Some(pattern) => {
-                        let result = self.find_startpoints(pattern, contained_node_labels);
+                        let result = self.find_startpoints(
+                            pattern,
+                            contained_node_labels,
+                            contained_edge_labels,
+                        );
                         output_parsing::parse_startpoints_results(result)
                     }
                 }
@@ -70,16 +74,17 @@ impl QueryEngine {
         &self,
         pattern: Pattern,
         contained_node_labels: Vec<usize>,
+        contained_edge_labels: Vec<usize>,
     ) -> Vec<usize> {
-        let start_nodes = if contained_node_labels.is_empty() {
-            self.get_candidate_nodes(pattern.start_node.0)
-        } else {
-            &self.get_candidate_nodes_considering_rarest_label(
-                &pattern,
-                false,
-                contained_node_labels,
-            )
-        };
+        let mut dont_use = Vec::new();
+        let start_nodes = self.get_candidate_nodes_general(
+            &pattern,
+            false,
+            &mut dont_use,
+            contained_node_labels,
+            contained_edge_labels,
+        );
+
         let mut result = Vec::new();
         let mut search_engine = SearchEngine::new(&self.graph);
 
@@ -182,13 +187,50 @@ impl QueryEngine {
         }
     }
 
+    fn get_candidate_nodes_general<'a>(
+        &'a self,
+        pattern: &Pattern,
+        reverse: bool,
+        output_vec: &'a mut Vec<usize>,
+        contained_node_labels: Vec<usize>,
+        contained_edge_labels: Vec<usize>,
+    ) -> &'a [usize] {
+        let (rarest_node_label, rarest_node_freq) =
+            self.find_rarest_node_label(contained_node_labels);
+        let (rarest_edge_label, rarest_edge_freq) =
+            self.find_rarest_edge_label(contained_edge_labels);
+
+        if rarest_node_freq < rarest_edge_freq && rarest_node_freq < 0.1 {
+            self.get_candidate_nodes_considering_rarest_label(
+                pattern,
+                reverse,
+                rarest_node_label,
+                true,
+                output_vec,
+            );
+            output_vec.as_slice()
+        } else if rarest_edge_freq < 0.1 {
+            self.get_candidate_nodes_considering_rarest_label(
+                pattern,
+                reverse,
+                rarest_edge_label,
+                false,
+                output_vec,
+            );
+            output_vec.as_slice()
+        } else {
+            self.get_candidate_nodes(pattern.start_node.0)
+        }
+    }
+
     fn get_candidate_nodes_considering_rarest_label(
         &self,
         pattern: &Pattern,
         reverse: bool,
-        node_labels: Vec<usize>,
-    ) -> Vec<usize> {
-        let rarest_label = self.find_rarest_node_label(node_labels);
+        rarest_label: usize,
+        is_node: bool,
+        output_vec: &mut Vec<usize>,
+    ) {
         //Nodes having the rarest label
         let label_nodes = self.get_candidate_nodes(Some(rarest_label));
         let sub_pattern = if reverse {
@@ -207,7 +249,6 @@ impl QueryEngine {
         };
 
         //All the start_points, that are reachable from the nodes with the rarest_label
-        let mut candidates = Vec::new();
         for node in label_nodes {
             let start_config = SearchConfig {
                 pattern: &sub_pattern,
@@ -217,11 +258,10 @@ impl QueryEngine {
                 end_node_label: end_node_label,
             };
             let mut result = search_engine.find_nodes(*node, start_config);
-            candidates.append(&mut result);
+            output_vec.append(&mut result);
         }
-        candidates.sort_unstable();
-        candidates.dedup();
-        candidates
+        output_vec.sort_unstable();
+        output_vec.dedup();
     }
 
     //Finds the subpattern before the first occurence of a label in the pattern
@@ -475,8 +515,11 @@ impl QueryEngine {
     }
 
     // Find rarest node label
-    fn find_rarest_node_label(&self, node_labels: Vec<usize>) -> usize {
-        debug_assert!(!node_labels.is_empty());
+    fn find_rarest_node_label(&self, node_labels: Vec<usize>) -> (usize, f32) {
+        if node_labels.is_empty() {
+            return (0, 1.0);
+        }
+
         let mut rarest_label = node_labels[0];
         let mut rarest_label_frequency = self.graph.get_nodes_by_label(rarest_label).len();
         for label in node_labels {
@@ -486,12 +529,18 @@ impl QueryEngine {
                 rarest_label_frequency = label_frequency
             }
         }
-        rarest_label
+        (
+            rarest_label,
+            rarest_label_frequency as f32 / self.graph.get_parameters().0 as f32,
+        )
     }
 
     // Find rarest edge label
-    fn find_rarest_edge_label(&self, edge_labels: Vec<usize>) -> usize {
-        debug_assert!(!edge_labels.is_empty());
+    fn find_rarest_edge_label(&self, edge_labels: Vec<usize>) -> (usize, f32) {
+        if edge_labels.is_empty() {
+            return (0, 1.0);
+        }
+
         let mut rarest_label = edge_labels[0];
         let mut rarest_label_frequency = self.graph.get_edges_by_label(rarest_label).len();
         for label in edge_labels {
@@ -501,6 +550,9 @@ impl QueryEngine {
                 rarest_label_frequency = label_frequency
             }
         }
-        rarest_label
+        (
+            rarest_label,
+            rarest_label_frequency as f32 / self.graph.get_parameters().0 as f32,
+        )
     }
 }
