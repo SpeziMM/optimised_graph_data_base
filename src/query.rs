@@ -332,7 +332,7 @@ impl QueryEngine {
 
     //Finds the subpattern before the first occurence of a label in the pattern
     //If the label is not inside the pattern, the whole pattern is returned
-    fn find_subpattern_before_node_label(&self, label: usize, pattern: &Pattern) -> Pattern {
+    pub fn find_subpattern_before_node_label(&self, label: usize, pattern: &Pattern) -> Pattern {
         if pattern
             .start_node
             .0
@@ -400,7 +400,7 @@ impl QueryEngine {
 
     //Finds the subpattern after the last occurence of a label in the pattern
     //If the label is not inside the pattern, the whole pattern is returned
-    fn find_subpattern_after_node_label(&self, label: usize, pattern: &Pattern) -> Pattern {
+    pub fn find_subpattern_after_node_label(&self, label: usize, pattern: &Pattern) -> Pattern {
         let mut pattern_fragments: Vec<(EdgePattern, Node)> = Vec::new();
 
         for (edge_pattern, node) in pattern.pattern_fragments.iter().rev() {
