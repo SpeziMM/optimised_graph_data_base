@@ -47,7 +47,7 @@ impl QueryEngine {
                 match pattern_opt {
                     None => output_parsing::parse_endpoints_results(Vec::new()),
                     Some(pattern) => {
-                        let result = self.find_endpoints(pattern);
+                        let result = self.find_endpoints(pattern, contained_node_labels);
                         output_parsing::parse_endpoints_results(result)
                     }
                 }
@@ -56,7 +56,7 @@ impl QueryEngine {
                 match pattern_opt {
                     None => output_parsing::parse_pairs_results(Vec::new()),
                     Some(pattern) => {
-                        let result = self.find_pairs(pattern);
+                        let result = self.find_pairs(pattern, contained_node_labels);
                         output_parsing::parse_pairs_results(result)
                     }
                 }
@@ -90,7 +90,7 @@ impl QueryEngine {
     }
 
     /// Find all endpoints that match the given pattern
-    pub fn find_endpoints(&self, pattern: Pattern) -> Vec<usize> {
+    pub fn find_endpoints(&self, pattern: Pattern, contained_node_labels: Vec<usize>) -> Vec<usize> {
         let start_nodes = self.get_candidate_nodes(pattern.start_node.0);
 
         // Handle empty pattern case
@@ -122,7 +122,7 @@ impl QueryEngine {
     }
 
     /// Placeholder for pairs finding logic
-    pub fn find_pairs(&self, pattern: Pattern) -> Vec<(usize, usize, usize)> {
+    pub fn find_pairs(&self, pattern: Pattern, contained_node_labels: Vec<usize>) -> Vec<(usize, usize, usize)> {
         let start_nodes = self.get_candidate_nodes(pattern.start_node.0);
         let mut result = Vec::new();
         let mut search_engine = SearchEngine::new(&self.graph);
@@ -280,44 +280,56 @@ impl QueryEngine {
         }
     }
 
-    //Finds the subpattern before the first occurence of a label in the pattern
+    //Finds the subpattern after the last occurence of a label in the pattern
     //If the label is not inside the pattern, the whole pattern is returned
     fn find_subpattern_after_node_label(&self, label: usize, pattern: &Pattern) -> Pattern {
-        todo!();
-        if pattern
-            .start_node
-            .0
-            .is_some_and(|start_label| start_label == label)
-        {
-            return Pattern {
-                start_node: pattern.start_node,
-                pattern_fragments: vec![],
-            };
-        }
-
         let mut pattern_fragments: Vec<(EdgePattern, Node)> = Vec::new();
 
-        for (edge_pattern, node) in &pattern.pattern_fragments {
-            if let EdgePattern::VariableLengthComplex(variable_pattern) = edge_pattern {
+        for (edge_pattern, node) in pattern.pattern_fragments.iter().rev() {
+           if let EdgePattern::VariableLengthComplex(variable_pattern) = edge_pattern {
                 //Check if the label appears somewhere within the complex pattern
                 let (steps, repetitions) = *variable_pattern.to_owned();
 
-                //Array for storing the pattern steps inside the variable length complex pattern if the label is contained somewhere within the complex pattern
-                let mut variable_pattern_steps: Vec<(EdgePattern, Node)> = Vec::new();
-                for (edge, node) in steps {
-                    if node.0.is_some_and(|node_label| node_label == label) {
-                        pattern_fragments.append(&mut variable_pattern_steps);
-                        pattern_fragments.push((EdgePattern::Simple(edge), node));
+                //If the pattern could be repeated only once, ignore the optional label
+                let end_index = if repetitions.min_count == 1 {
+                    steps.len() - 1
+                } else {
+                    steps.len()
+                };
+
+                //Check if and if so at which position the label occurs in the pattern 
+                let mut contains_label = false;
+                let mut label_index = 0;
+                for index in 0..end_index {
+                    if steps[index]
+                        .1
+                        .0
+                        .is_some_and(|node_label| node_label == label)
+                    {
+                        contains_label = true;
+                        label_index = index;
                         break;
-                    } else {
-                        variable_pattern_steps.push((EdgePattern::Simple(edge), node));
                     }
+                }
+
+                //Add the edges inside the complex pattern incluse the node with the label to the subpattern
+                if contains_label {
+                    for i in label_index..end_index {
+                        let (edge, node) = steps[i];
+                        pattern_fragments.push((EdgePattern::Simple(edge), node));
+                    }
+                    return Pattern {
+                        start_node: Node(Some(label)),
+                        pattern_fragments: pattern_fragments,
+                    };
                 }
             }
 
             if node.0.is_some_and(|node_label| node_label == label) {
-                pattern_fragments.push((edge_pattern.clone(), *node));
-                break;
+                return Pattern {
+                    start_node: *node,
+                    pattern_fragments: pattern_fragments,
+                };
             }
 
             pattern_fragments.push((edge_pattern.clone(), *node));
