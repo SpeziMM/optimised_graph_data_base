@@ -92,7 +92,7 @@ fn test_find_endpoints_empty_pattern() {
         start_node: input_parsing::Node(Some(0)),
         pattern_fragments: vec![],
     };
-    let endpoints = query_engine.find_endpoints(pattern);
+    let endpoints = query_engine.find_endpoints(pattern, vec![0]);
     assert_eq!(endpoints.len(), 1); // Expect one endpoint
     assert_eq!(endpoints[0], 0); // The endpoint should be the start node
 }
@@ -108,7 +108,7 @@ fn test_find_endpoints_with_pattern() {
             input_parsing::Node(Some(1)),
         )],
     };
-    let endpoints = query_engine.find_endpoints(pattern);
+    let endpoints = query_engine.find_endpoints(pattern, vec![0, 1]);
     assert_eq!(endpoints.len(), 1); // Expect one endpoint
     assert_eq!(endpoints[0], 1); // The endpoint should be the node
 }
@@ -130,7 +130,7 @@ fn test_find_endpoints_variable_length_pattern() {
             input_parsing::Node(Some(2)),
         )],
     };
-    let endpoints = query_engine.find_endpoints(pattern);
+    let endpoints = query_engine.find_endpoints(pattern, vec![0, 2]);
     assert_eq!(endpoints.len(), 1); // Expect one endpoint
     assert_eq!(endpoints[0], 2); // The endpoint should be the last node
 }
@@ -152,7 +152,7 @@ fn test_find_endpoint_complex_variable_length_pattern() {
             input_parsing::Node(Some(1)),
         )],
     };
-    let endpoints = query_engine.find_endpoints(pattern);
+    let endpoints = query_engine.find_endpoints(pattern, vec![0, 1]);
     assert_eq!(endpoints.len(), 1); // Expect one endpoint
     assert_eq!(endpoints[0], 1); // The endpoint should be the node with id 1
 }
@@ -175,7 +175,7 @@ fn test_find_endpoint_complex_variable_length_pattern_2() {
             input_parsing::Node(Some(2)),
         )],
     };
-    let endpoints = query_engine.find_endpoints(pattern);
+    let endpoints = query_engine.find_endpoints(pattern, vec![0, 2]);
     assert_eq!(endpoints.len(), 1); // Expect one endpoint
     assert_eq!(endpoints[0], 2); // The endpoint should be the node with id 2
 }
@@ -192,7 +192,7 @@ fn test_find_pairs_simple_example() {
             input_parsing::Node(None),
         )],
     };
-    let pairs = query_engine.find_pairs(pattern);
+    let pairs = query_engine.find_pairs(pattern, vec![]);
     assert_eq!(pairs.len(), 2);
     assert!(pairs.contains(&(0, 1, 1)));
     assert!(pairs.contains(&(1, 2, 1)));
@@ -215,7 +215,7 @@ fn test_find_pairs_simple_pattern() {
             ),
         ],
     };
-    let pairs = query_engine.find_pairs(pattern);
+    let pairs = query_engine.find_pairs(pattern, vec![0]);
     assert_eq!(pairs.len(), 1); // Expect one pair
     assert_eq!(pairs[0], (0, 2, 2));
 }
@@ -228,7 +228,7 @@ fn test_find_pairs_empty_pattern() {
         start_node: input_parsing::Node(Some(0)),
         pattern_fragments: vec![],
     };
-    let pairs = query_engine.find_pairs(pattern);
+    let pairs = query_engine.find_pairs(pattern, vec![0]);
     assert_eq!(pairs.len(), 1); // Expect one endpoint
     assert_eq!(pairs[0], (0, 0, 0)); // The endpoint should be the start node
 }
@@ -251,7 +251,7 @@ fn test_find_pairs_simple_variable_length_pattern() {
             input_parsing::Node(None),
         )],
     };
-    let pairs = query_engine.find_pairs(pattern);
+    let pairs = query_engine.find_pairs(pattern, vec![0]);
     assert_eq!(pairs.len(), 2); // Expect two pairs
     assert!(pairs.contains(&(0, 1, 1)));
     assert!(pairs.contains(&(0, 2, 2)));
@@ -275,7 +275,7 @@ fn test_find_pairs_complex_variable_length_pattern() {
             input_parsing::Node(Some(1)),
         )],
     };
-    let mut pairs = query_engine.find_pairs(pattern);
+    let mut pairs = query_engine.find_pairs(pattern, vec![0, 1]);
     assert_eq!(pairs.len(), 1); // Expect one pair
     assert_eq!(pairs[0], (0, 1, 1)); // The startpoint should be the node with id 1
 
@@ -292,7 +292,7 @@ fn test_find_pairs_complex_variable_length_pattern() {
             input_parsing::Node(Some(2)),
         )],
     };
-    pairs = query_engine.find_pairs(pattern);
+    pairs = query_engine.find_pairs(pattern, vec![0, 2]);
     assert_eq!(pairs.len(), 1); // Expect two pairs
     assert_eq!(pairs[0], (0, 2, 2));
 }
@@ -327,7 +327,7 @@ fn test_pairs_finds_only_shortest_path() {
         )],
     };
 
-    let pairs = query_engine.find_pairs(pattern);
+    let pairs = query_engine.find_pairs(pattern, vec![0, 1]);
     assert_eq!(pairs.len(), 1);
     assert_eq!(pairs[0], (0, 1, 1));
 }
@@ -383,7 +383,7 @@ fn test_complex_variable_length_pattern_unrolling() {
     };
 
     // Test find_startpoints - should find Links node
-    let startpoints = query_engine.find_startpoints(pattern, vec![0, 1, 2, 3]);
+    let startpoints = query_engine.find_startpoints(pattern, vec![0, 2, 3]);
     assert_eq!(startpoints.len(), 1);
     assert_eq!(startpoints[0], 0); // Links node
 
@@ -404,7 +404,7 @@ fn test_complex_variable_length_pattern_unrolling() {
         )],
     };
     // Test find_endpoints - should find Rechts node
-    let endpoints = query_engine.find_endpoints(pattern);
+    let endpoints = query_engine.find_endpoints(pattern, vec![0, 2, 3]);
     assert_eq!(endpoints.len(), 1);
     assert_eq!(endpoints[0], 5); // Rechts node
 
@@ -428,7 +428,7 @@ fn test_complex_variable_length_pattern_unrolling() {
     // 1. (Links) -NACHBAR-> () --> (Rechts) - if there's a direct path
     // 2. (Links) -NACHBAR-> () --> (Mitte) -NACHBAR-> () --> (Rechts)
     // 3. Longer patterns with multiple repetitions through Mitte
-    let pairs = query_engine.find_pairs(pattern);
+    let pairs = query_engine.find_pairs(pattern, vec![0, 2, 3]);
 
     // We expect at least one pair representing the basic pattern match
     assert!(!pairs.is_empty(), "Should find at least one matching path");
@@ -531,11 +531,11 @@ fn test_complex_variable_length_pattern_fixed_equivalents() {
     };
 
     // Get results from fixed patterns
-    let fixed_pairs_1 = query_engine.find_pairs(fixed_pattern_1);
-    let fixed_pairs_2 = query_engine.find_pairs(fixed_pattern_2);
+    let fixed_pairs_1 = query_engine.find_pairs(fixed_pattern_1, vec![0]);
+    let fixed_pairs_2 = query_engine.find_pairs(fixed_pattern_2, vec![0]);
 
     // Get results from variable length pattern
-    let variable_pairs = query_engine.find_pairs(variable_pattern);
+    let variable_pairs = query_engine.find_pairs(variable_pattern, vec![0]);
 
     // The variable length pattern should match the union of the fixed patterns
     println!("Variable length pattern matches: {:?}", variable_pairs);
