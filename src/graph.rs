@@ -122,6 +122,14 @@ impl Graph {
         self.nodes[node_id].labels.contains(&label)
     }
 
+    /// Checks whether the node with the given id has the given label, if no label is provided, then true is returned
+    pub fn node_has_label_optional(&self, node_id: usize, label_optional: Option<usize>) -> bool {
+        match label_optional {
+            None => true,
+            Some(label) => self.node_has_label(node_id, label),
+        }
+    }
+
     /// Checks whether the edge with the given id has the given label
     pub fn edge_has_label(&self, edge_id: usize, label: usize) -> bool {
         self.edges[edge_id].label == label

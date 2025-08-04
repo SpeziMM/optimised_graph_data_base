@@ -2,7 +2,7 @@ use rustc_hash::{FxHashMap, FxHashSet};
 
 use crate::graph::Graph;
 use crate::helpers::search_helpers::SearchConfig;
-use crate::parsing::input_parsing::{Command, EdgePattern, Node, Pattern, SimpleEdge};
+use crate::parsing::input_parsing::{Command, EdgePattern, Node, Pattern};
 use crate::parsing::output_parsing;
 use crate::search::search_engine::SearchEngine;
 
@@ -51,7 +51,11 @@ impl QueryEngine {
                 match pattern_opt {
                     None => output_parsing::parse_endpoints_results(Vec::new()),
                     Some(pattern) => {
-                        let result = self.find_endpoints(pattern, contained_node_labels);
+                        let result = self.find_endpoints(
+                            pattern,
+                            contained_node_labels,
+                            contained_edge_labels,
+                        );
                         output_parsing::parse_endpoints_results(result)
                     }
                 }
@@ -60,7 +64,8 @@ impl QueryEngine {
                 match pattern_opt {
                     None => output_parsing::parse_pairs_results(Vec::new()),
                     Some(pattern) => {
-                        let result = self.find_pairs(pattern, contained_node_labels);
+                        let result =
+                            self.find_pairs(pattern, contained_node_labels, contained_edge_labels);
                         output_parsing::parse_pairs_results(result)
                     }
                 }
@@ -107,16 +112,21 @@ impl QueryEngine {
     }
 
     /// Find all endpoints that match the given pattern
-    pub fn find_endpoints(&self, pattern: Pattern, contained_node_labels: Vec<usize>) -> Vec<usize> {
-        let start_nodes = self.get_candidate_nodes(pattern.start_node.0);
+    pub fn find_endpoints(
+        &self,
+        pattern: Pattern,
+        contained_node_labels: Vec<usize>,
+        contained_edge_labels: Vec<usize>,
+    ) -> Vec<usize> {
+        let mut dont_use = Vec::new();
+        let end_nodes = self.get_candidate_nodes_general(
+            &pattern,
+            true,
+            &mut dont_use,
+            contained_node_labels,
+            contained_edge_labels,
+        );
 
-        // Handle empty pattern case
-        if pattern.pattern_fragments.is_empty() {
-            return start_nodes.to_vec();
-        }
-
-        let end_node_label = pattern.pattern_fragments.last().unwrap().1.0;
-        let end_nodes = self.get_candidate_nodes(end_node_label);
         let mut result = Vec::new();
         let mut search_engine = SearchEngine::new(&self.graph);
 
@@ -139,8 +149,21 @@ impl QueryEngine {
     }
 
     /// Placeholder for pairs finding logic
-    pub fn find_pairs(&self, pattern: Pattern, contained_node_labels: Vec<usize>) -> Vec<(usize, usize, usize)> {
-        let start_nodes = self.get_candidate_nodes(pattern.start_node.0);
+    pub fn find_pairs(
+        &self,
+        pattern: Pattern,
+        contained_node_labels: Vec<usize>,
+        contained_edge_labels: Vec<usize>,
+    ) -> Vec<(usize, usize, usize)> {
+        let mut dont_use = Vec::new();
+        let start_nodes = self.get_candidate_nodes_general(
+            &pattern,
+            false,
+            &mut dont_use,
+            contained_node_labels,
+            contained_edge_labels,
+        );
+
         let mut result = Vec::new();
         let mut search_engine = SearchEngine::new(&self.graph);
 
@@ -187,6 +210,10 @@ impl QueryEngine {
         }
     }
 
+    /// Get candidate node based on a search starting from the rarest node/edge label or just based on the label of the node itself.
+    /// This depends on how rare the rarest label is.
+    ///
+    /// output_vec should not be used afterwards, as it only contains the result, if candidates came from the rarest label
     fn get_candidate_nodes_general<'a>(
         &'a self,
         pattern: &Pattern,
@@ -200,12 +227,12 @@ impl QueryEngine {
         let (rarest_edge_label, rarest_edge_freq) =
             self.find_rarest_edge_label(contained_edge_labels);
 
-        if rarest_node_freq < rarest_edge_freq && rarest_node_freq < 0.1 {
+        if rarest_node_freq < rarest_edge_freq && rarest_node_freq < 0.1 && false { // bug in get_subpattern_after_node
             self.get_candidate_nodes_considering_rarest_label(
                 pattern,
                 reverse,
                 rarest_node_label,
-                true,
+                false,
                 output_vec,
             );
             output_vec.as_slice()
@@ -214,10 +241,12 @@ impl QueryEngine {
                 pattern,
                 reverse,
                 rarest_edge_label,
-                false,
+                true,
                 output_vec,
             );
             output_vec.as_slice()
+        } else if reverse && !pattern.pattern_fragments.is_empty() {
+            self.get_candidate_nodes(pattern.pattern_fragments.last().unwrap().1.0)
         } else {
             self.get_candidate_nodes(pattern.start_node.0)
         }
@@ -228,15 +257,52 @@ impl QueryEngine {
         pattern: &Pattern,
         reverse: bool,
         rarest_label: usize,
-        is_node: bool,
+        is_edge_label: bool,
         output_vec: &mut Vec<usize>,
     ) {
-        //Nodes having the rarest label
-        let label_nodes = self.get_candidate_nodes(Some(rarest_label));
-        let sub_pattern = if reverse {
+        let sub_pattern = if is_edge_label {
+            if reverse {
+                self.find_subpattern_after_edge_label(rarest_label, pattern)
+            } else {
+                self.find_subpattern_before_edge_label(rarest_label, pattern)
+            }
+        } else if reverse {
             self.find_subpattern_after_node_label(rarest_label, pattern)
         } else {
             self.find_subpattern_before_node_label(rarest_label, pattern)
+        };
+
+        // the nodes from which the search is started
+        let label_nodes: Box<dyn Iterator<Item = &usize>> = if !is_edge_label {
+            Box::new(self.get_candidate_nodes(Some(rarest_label)).iter())
+        } else if !reverse {
+            Box::new(
+                self.graph
+                    .get_edges_by_label(rarest_label)
+                    .iter()
+                    .map(|&edge_id| &self.graph.get_edge_by_id(edge_id).start)
+                    .filter(|&&node_id| {
+                        self.graph.node_has_label_optional(
+                            node_id,
+                            if sub_pattern.pattern_fragments.is_empty() {
+                                sub_pattern.start_node.0
+                            } else {
+                                sub_pattern.pattern_fragments.last().unwrap().1.0
+                            },
+                        )
+                    }),
+            )
+        } else {
+            Box::new(
+                self.graph
+                    .get_edges_by_label(rarest_label)
+                    .iter()
+                    .map(|&edge_id| &self.graph.get_edge_by_id(edge_id).end)
+                    .filter(|&&node_id| {
+                        self.graph
+                            .node_has_label_optional(node_id, sub_pattern.start_node.0)
+                    }),
+            )
         };
 
         let mut search_engine = SearchEngine::new(&self.graph);
@@ -338,7 +404,7 @@ impl QueryEngine {
         let mut pattern_fragments: Vec<(EdgePattern, Node)> = Vec::new();
 
         for (edge_pattern, node) in pattern.pattern_fragments.iter().rev() {
-           if let EdgePattern::VariableLengthComplex(variable_pattern) = edge_pattern {
+            if let EdgePattern::VariableLengthComplex(variable_pattern) = edge_pattern {
                 //Check if the label appears somewhere within the complex pattern
                 let (steps, repetitions) = *variable_pattern.to_owned();
 
@@ -349,7 +415,7 @@ impl QueryEngine {
                     steps.len()
                 };
 
-                //Check if and if so at which position the label occurs in the pattern 
+                //Check if and if so at which position the label occurs in the pattern
                 let mut contains_label = false;
                 let mut label_index = 0;
                 for index in 0..end_index {
