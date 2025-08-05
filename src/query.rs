@@ -2,7 +2,7 @@ use std::collections::VecDeque;
 
 use rustc_hash::{FxHashMap, FxHashSet};
 
-use crate::graph::Graph;
+use crate::graph::{self, Graph};
 use crate::helpers::search_helpers::SearchConfig;
 use crate::parsing::input_parsing::{Command, EdgePattern, Node, Pattern};
 use crate::parsing::output_parsing;
@@ -230,24 +230,22 @@ impl QueryEngine {
         let (rarest_edge_label, rarest_edge_freq) =
             self.find_rarest_edge_label(contained_edge_labels);
 
-        if rarest_node_freq < rarest_edge_freq && rarest_node_freq < 0.1 {
+        if rarest_node_freq < rarest_edge_freq && rarest_node_freq < 0.01 {
             self.get_candidate_nodes_considering_rarest_label(
                 pattern,
                 reverse,
                 rarest_node_label,
                 false,
                 output_vec,
-            );
-            output_vec.as_slice()
-        } else if rarest_edge_freq < 0.1 {
+            )
+        } else if rarest_edge_freq < 0.01 {
             self.get_candidate_nodes_considering_rarest_label(
                 pattern,
                 reverse,
                 rarest_edge_label,
                 true,
                 output_vec,
-            );
-            output_vec.as_slice()
+            )
         } else if reverse && !pattern.pattern_fragments.is_empty() {
             self.get_candidate_nodes(pattern.pattern_fragments.last().unwrap().1.0)
         } else {
@@ -255,14 +253,14 @@ impl QueryEngine {
         }
     }
 
-    fn get_candidate_nodes_considering_rarest_label(
-        &self,
+    fn get_candidate_nodes_considering_rarest_label<'a>(
+        &'a self,
         pattern: &Pattern,
         reverse: bool,
         rarest_label: usize,
         is_edge_label: bool,
-        output_vec: &mut Vec<usize>,
-    ) {
+        output_vec: &'a mut Vec<usize>,
+    ) -> &'a[usize] {
         let sub_pattern = if is_edge_label {
             if reverse {
                 self.find_subpattern_after_edge_label(rarest_label, pattern)
@@ -328,9 +326,18 @@ impl QueryEngine {
             };
             let mut result = search_engine.find_nodes(*node, start_config);
             output_vec.append(&mut result);
+
+            if (output_vec.len() > self.graph.get_parameters().0) {
+                if reverse && !pattern.pattern_fragments.is_empty() {
+                    return self.get_candidate_nodes(pattern.pattern_fragments.last().unwrap().1.0);
+                } else {
+                    return self.get_candidate_nodes(pattern.start_node.0);
+                }
+            }
         }
         output_vec.sort_unstable();
         output_vec.dedup();
+        output_vec.as_slice()
     }
 
     //Finds the subpattern before the first occurence of a node label in the pattern

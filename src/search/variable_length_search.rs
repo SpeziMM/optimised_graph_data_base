@@ -1,4 +1,6 @@
-use std::collections::{VecDeque, HashSet};
+use std::collections::{VecDeque};
+
+use rustc_hash::FxHashSet;
 
 use crate::graph::Graph;
 use crate::helpers::search_helpers::{
@@ -30,7 +32,7 @@ impl<'a> VariableLengthSearch<'a> {
         config: &SearchConfig,
         result: &mut SearchResult,
         resume_states: Option<&mut VecDeque<(VariablePathState, usize)>>,
-        global_seen: &mut HashSet<(usize, usize, usize, bit_vec::BitVec)>,
+        global_seen: &mut FxHashSet<(usize, usize, usize, bit_vec::BitVec)>,
     ) -> (bool, Option<PauseState<'a>>) {
         let mut variable_states: VecDeque<(VariablePathState, usize)> =
             if let Some(resume) = resume_states {
@@ -151,7 +153,7 @@ impl<'a> VariableLengthSearch<'a> {
         config: &SearchConfig,
         result: &mut SearchResult,
         resume_states: Option<&mut VecDeque<(SearchState, usize)>>,
-        global_seen: &mut HashSet<(usize, usize, usize, usize, bit_vec::BitVec)>,
+        global_seen: &mut FxHashSet<(usize, usize, usize, usize, bit_vec::BitVec)>,
     ) -> (bool, Option<ComplexPauseState<'a>>) {
         let mut variable_states: VecDeque<(SearchState, usize)> =
             if let Some(resume) = resume_states {
