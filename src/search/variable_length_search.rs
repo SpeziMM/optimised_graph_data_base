@@ -116,32 +116,6 @@ impl<'a> VariableLengthSearch<'a> {
                 );
             }
 
-            if _iteration_cnt > MAX_ITERATION_CNT {
-                if end_node_label.is_none() {
-                    continue;
-                }
-
-                if !self.graph.is_reachable(
-                    search_state.current,
-                    end_node_label.unwrap(),
-                    config.reverse,
-                ) {
-                    return (false, None);
-                }
-
-                if config.end_node_label.is_some()
-                    && !self.graph.is_reachable(
-                        search_state.current,
-                        end_node_label.unwrap(),
-                        config.reverse,
-                    )
-                {
-                    return (false, None);
-                }
-                if config.single_match {
-                    return (false, None);
-                }
-            }
         }
         (false, None) // No match found and no pause needed
     }
