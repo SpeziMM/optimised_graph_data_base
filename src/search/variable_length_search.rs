@@ -1,4 +1,4 @@
-use std::collections::VecDeque;
+use std::collections::{VecDeque, HashSet};
 
 use crate::graph::Graph;
 use crate::helpers::search_helpers::{
@@ -9,6 +9,7 @@ use crate::helpers::variable_search_helpers::{
     MAX_ITERATION_CNT, MAX_MATCHES_BEFORE_PAUSE, VariableSearchHelpers,
 };
 use crate::input_parsing::SimpleEdge;
+
 
 /// Variable length pattern processing functionality
 pub struct VariableLengthSearch<'a> {
@@ -29,6 +30,7 @@ impl<'a> VariableLengthSearch<'a> {
         config: &SearchConfig,
         result: &mut SearchResult,
         resume_states: Option<&mut VecDeque<(VariablePathState, usize)>>,
+        global_seen: &mut HashSet<(usize, usize, usize, bit_vec::BitVec)>,
     ) -> (bool, Option<PauseState<'a>>) {
         let mut variable_states: VecDeque<(VariablePathState, usize)> =
             if let Some(resume) = resume_states {
@@ -39,8 +41,10 @@ impl<'a> VariableLengthSearch<'a> {
                 VecDeque::from(vec![(initial_state, 0)]) // Start with 0 steps taken
             };
 
+        // Global deduplication check - complex pattern
         let mut match_cnt = 0;
         let mut _iteration_cnt = 0;
+
 
         while let Some((path_state, reps)) = if config.algorithm == SearchAlgorithm::DFS {
             variable_states.pop_back()
@@ -48,6 +52,31 @@ impl<'a> VariableLengthSearch<'a> {
             variable_states.pop_front()
         } {
             _iteration_cnt += 1;
+
+             if _iteration_cnt > MAX_ITERATION_CNT {
+                if end_node_label.is_none() {
+                    continue;
+                }
+
+                if !self.graph.is_reachable(path_state.current, end_node_label.unwrap(), config.reverse) {
+                    continue; 
+                }     
+
+                if config.end_node_label.is_some() && !self.graph.is_reachable(path_state.current, config.end_node_label.unwrap(), config.reverse) {
+                    continue; 
+                }
+             
+            }
+                    
+            let key = (
+                path_state.current,
+                search_state.pattern_step_idx,
+                reps,
+                path_state.seen.clone(),
+            );
+            if !global_seen.insert(key) {
+                continue; // Already explored this state
+            }
 
             let next_reps = reps + 1; // Number of steps after taking this step
             let could_complete_pattern = next_reps >= repetitions.min_count as usize;
@@ -72,7 +101,15 @@ impl<'a> VariableLengthSearch<'a> {
                         current: path_state.current,
                         pattern_step_idx: search_state.pattern_step_idx,
                         length: path_state.length,
-                        seen: path_state.seen.clone(),
+                        seen: {
+                            let mut s = rustc_hash::FxHashSet::default();
+                            for i in 0..path_state.seen.len() {
+                                if path_state.seen.get(i).unwrap_or(false) {
+                                    s.insert(i);
+                                }
+                            }
+                            s
+                        },
                     };
                     let found_match = Self::complete_pattern(
                         search_states,
@@ -104,18 +141,31 @@ impl<'a> VariableLengthSearch<'a> {
             // Check if we should pause due to match count
             if match_cnt >= MAX_MATCHES_BEFORE_PAUSE {
                 // Create pause state with remaining variable states
-                return (
-                    false,
-                    Some(PauseState {
-                        variable_states,
-                        edge_pattern,
-                        repetitions,
-                        end_node_label,
-                        search_state: search_state.clone(),
-                    }),
-                );
+                return (false, Some(PauseState {
+                    variable_states,
+                    edge_pattern,
+                    repetitions,
+                    end_node_label,
+                    search_state: search_state.clone(),
+                }));
             }
 
+            if _iteration_cnt > MAX_ITERATION_CNT {
+                if end_node_label.is_none() {
+                    continue;
+                }
+
+                if !self.graph.is_reachable(search_state.current, end_node_label.unwrap(), config.reverse) {
+                    return (false, None); 
+                }     
+
+                if config.end_node_label.is_some() && !self.graph.is_reachable(search_state.current, end_node_label.unwrap(), config.reverse) {
+                    return (false, None); 
+                }
+                if config.single_match {
+                    return (false, None)
+                }
+            }
         }
         (false, None) // No match found and no pause needed
     }
@@ -131,6 +181,7 @@ impl<'a> VariableLengthSearch<'a> {
         config: &SearchConfig,
         result: &mut SearchResult,
         resume_states: Option<&mut VecDeque<(SearchState, usize)>>,
+        global_seen: &mut HashSet<(usize, usize, usize, usize, bit_vec::BitVec)>,
     ) -> (bool, Option<ComplexPauseState<'a>>) {
         let mut variable_states: VecDeque<(SearchState, usize)> =
             if let Some(resume) = resume_states {
@@ -145,12 +196,57 @@ impl<'a> VariableLengthSearch<'a> {
             };
 
         let mut match_cnt = 0;
+        let mut _iteration_cnt = 0;
+        let mut not_reachable = rustc_hash::FxHashSet::default();
 
         while let Some((current_state, reps)) = if config.algorithm == SearchAlgorithm::DFS {
             variable_states.pop_back()
         } else {
             variable_states.pop_front()
         } {
+            _iteration_cnt += 1;
+            
+            if not_reachable.contains(&current_state.current) {
+                continue; // Skip already known unreachable nodes
+            }
+            // Hard limit to prevent infinite execution
+            if _iteration_cnt > MAX_ITERATION_CNT {
+
+                if end_node_label.is_some() && !self.graph.is_reachable(current_state.current, end_node_label.unwrap(), config.reverse) {
+                    not_reachable.insert(current_state.current);
+                    continue;
+                }     
+
+                if config.end_node_label.is_some() && !self.graph.is_reachable(current_state.current,  config.end_node_label.unwrap(), config.reverse) {
+                    not_reachable.insert(current_state.current);
+                    continue; 
+                }
+                
+            }
+        
+            // Deduplication key for complex pattern: (current, pattern_step_idx, reps, search_state_pattern_step_idx, seen)
+            let seen_bv = {
+                let mut seen_bv = bit_vec::BitVec::from_elem(current_state.seen.len().max(current_state.current+1), false);
+                for &idx in current_state.seen.iter() {
+                    if idx >= seen_bv.len() {
+                        seen_bv.grow(idx + 1 - seen_bv.len(), false);
+                    }
+                    seen_bv.set(idx, true);
+                }
+                seen_bv
+            };
+            
+            let key = (
+                current_state.current,
+                current_state.pattern_step_idx,
+                reps,
+                search_state.pattern_step_idx,
+                seen_bv.clone(),
+            );
+            if !global_seen.insert(key) {
+                continue; // Already explored this state
+            }
+
             let pattern_params = VariableSearchHelpers::get_complex_pattern_params(
                 &current_state,
                 fragments,
@@ -160,14 +256,14 @@ impl<'a> VariableLengthSearch<'a> {
             );
 
             // Find neighbors but filter out those already seen at this pattern step
-            let neighbors = {
+            let neighbors: Vec<usize> = {
                 VariableSearchHelpers::find_variable_neighbors(
                     self.graph,
                     current_state.current,
-                    &current_state.seen, // Keep path-local seen for immediate cycle detection
+                    &seen_bv,
                     pattern_params.edge_pattern,
                     config.reverse,
-                )
+                ).collect()
             };
 
             let mut new_states_to_add: Vec<(SearchState, usize)> = Vec::new();
@@ -217,16 +313,24 @@ impl<'a> VariableLengthSearch<'a> {
 
             if match_cnt >= MAX_MATCHES_BEFORE_PAUSE {
                 // Create pause state with remaining variable states for complex pattern
-                return (
-                    false,
-                    Some(ComplexPauseState {
-                        variable_states,
-                        fragments,
-                        repetitions,
-                        end_node_label,
-                        search_state: search_state.clone(),
-                    }),
-                );
+                return (false, Some(ComplexPauseState {
+                    variable_states,
+                    fragments,
+                    repetitions,
+                    end_node_label,
+                    search_state: search_state.clone(),
+                }));
+            }
+
+            if _iteration_cnt == 10 * MAX_ITERATION_CNT {
+
+                if end_node_label.is_some() && !self.graph.is_reachable(search_state.current, end_node_label.unwrap(), config.reverse) {                    
+                    return (false, None);
+                }     
+
+                if config.end_node_label.is_some() && !self.graph.is_reachable(search_state.current, end_node_label.unwrap(), config.reverse) {
+                    return (false, None);
+                }   
             }
         }
 

@@ -8,7 +8,7 @@ use rustc_hash::FxHashSet;
 
 pub struct VariableSearchHelpers;
 pub const MAX_MATCHES_BEFORE_PAUSE: usize = 3;
-pub const MAX_ITERATION_CNT: usize = 500;
+pub const MAX_ITERATION_CNT: usize = 20;  
 
 impl VariableSearchHelpers {
     /// Get current step edge and node patterns
@@ -104,7 +104,7 @@ impl VariableSearchHelpers {
     pub fn find_variable_neighbors<'a>(
         graph: &'a Graph,
         current: usize,
-        seen: &'a FxHashSet<usize>,
+        seen: &'a bit_vec::BitVec,
         simple_edge: SimpleEdge,
         reverse: bool,
     ) -> impl Iterator<Item = usize> + 'a {
@@ -114,7 +114,8 @@ impl VariableSearchHelpers {
             let edge = graph.get_edge_by_id(edge_id);
             let neighbor = SearchHelpers::get_neighbor(edge, reverse);
 
-            if !seen.contains(&neighbor) && SearchHelpers::edge_matches_pattern(edge, simple_edge) {
+            let seen_neighbor = neighbor < seen.len() && seen.get(neighbor).unwrap_or(false);
+            if !seen_neighbor && SearchHelpers::edge_matches_pattern(edge, simple_edge) {
                 Some(neighbor)
             } else {
                 None

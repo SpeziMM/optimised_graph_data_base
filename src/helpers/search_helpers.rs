@@ -3,6 +3,7 @@ use std::collections::VecDeque;
 use crate::graph::{Edge, Graph};
 use crate::parsing::input_parsing::{EdgePattern, SimpleEdge};
 use rustc_hash::FxHashSet;
+use bit_vec::BitVec;
 
 ///Enum storing the possible search algorithms
 #[derive(Debug, Clone, PartialEq)]
@@ -28,11 +29,11 @@ pub struct SearchState {
     pub pattern_step_idx: usize,
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct VariablePathState {
     pub current: usize,
     pub length: usize,
-    pub seen: FxHashSet<usize>,
+    pub seen: BitVec,
 }
 
 pub struct PauseState<'a> {
@@ -92,7 +93,7 @@ impl SearchState {
 }
 
 impl VariablePathState {
-    pub fn new(current: usize, length: usize, seen: FxHashSet<usize>) -> Self {
+    pub fn new(current: usize, length: usize, seen: BitVec) -> Self {
         VariablePathState {
             current,
             length,
@@ -101,17 +102,26 @@ impl VariablePathState {
     }
 
     pub fn from_search_state(search_state: &SearchState) -> Self {
+        let mut seen = BitVec::from_elem(search_state.seen.len().max(search_state.current+1), false);
+        for &idx in search_state.seen.iter() {
+            if idx >= seen.len() {
+                seen.grow(idx + 1 - seen.len(), false);
+            }
+            seen.set(idx, true);
+        }
         VariablePathState {
             current: search_state.current,
             length: search_state.length,
-            seen: search_state.seen.clone(),
+            seen,
         }
     }
 
     pub fn extend(&self, neighbor: usize) -> Self {
         let mut new_seen = self.seen.clone();
-        new_seen.insert(neighbor);
-
+        if neighbor >= new_seen.len() {
+            new_seen.grow(neighbor + 1 - new_seen.len(), false);
+        }
+        new_seen.set(neighbor, true);
         VariablePathState::new(neighbor, self.length + 1, new_seen)
     }
 }
