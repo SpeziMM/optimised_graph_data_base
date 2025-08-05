@@ -1,7 +1,8 @@
 use std::collections::VecDeque;
+use std::hint::unreachable_unchecked;
 
 use bit_vec::BitVec;
-use std::collections::HashSet;
+use rustc_hash::FxHashSet;
 use crate::graph::Graph;
 use crate::helpers::search_helpers::{
     ComplexPauseState, PauseState, SearchAlgorithm, SearchConfig, SearchHelpers, SearchResult,
@@ -16,8 +17,8 @@ pub struct SearchEngine<'a> {
     search_states: VecDeque<SearchState>,
     pause_states: VecDeque<PauseState<'a>>,
     complex_pause_states: VecDeque<ComplexPauseState<'a>>,
-    global_seen_simple: HashSet<(usize, usize, usize, BitVec)>,
-    global_seen_complex: HashSet<(usize, usize, usize, usize, BitVec)>,
+    global_seen_simple: FxHashSet<(usize, usize, usize, BitVec)>,
+    global_seen_complex: FxHashSet<(usize, usize, usize, usize, BitVec)>,
 }
 
 impl<'a> SearchEngine<'a> {
@@ -27,8 +28,8 @@ impl<'a> SearchEngine<'a> {
             search_states: VecDeque::new(),
             pause_states: VecDeque::new(),
             complex_pause_states: VecDeque::new(),
-            global_seen_simple: HashSet::default(),
-            global_seen_complex: HashSet::default(),
+            global_seen_simple: FxHashSet::default(),
+            global_seen_complex: FxHashSet::default(),
         }
     }
 
@@ -45,8 +46,8 @@ impl<'a> SearchEngine<'a> {
         if let SearchResult::Match(result) = search_result {
             result
         } else {
-            //Should not happen
-            panic!("Invalid implementation");
+            // SAFETY: If this branch would be reached, there would be something fundamentally wrong with this program
+            unsafe { unreachable_unchecked() }
         }
     }
 
@@ -68,8 +69,8 @@ impl<'a> SearchEngine<'a> {
         if let SearchResult::NodesWithLength(result) = search_result {
             result
         } else {
-            //Should not happen
-            panic!("Invalid implementation");
+            // SAFETY: If this branch would be reached, there would be something fundamentally wrong with this program
+            unsafe { unreachable_unchecked() }
         }
     }
 
@@ -87,8 +88,8 @@ impl<'a> SearchEngine<'a> {
         if let SearchResult::Nodes(result) = search_result {
             result
         } else {
-            //Should not happen
-            panic!("Invalid implementation");
+            // SAFETY: If this branch would be reached, there would be something fundamentally wrong with this program
+            unsafe { unreachable_unchecked() }
         }
     }
 
