@@ -1,5 +1,7 @@
 use std::collections::VecDeque;
 
+use bit_vec::BitVec;
+use std::collections::HashSet;
 use crate::graph::Graph;
 use crate::helpers::search_helpers::{
     ComplexPauseState, PauseState, SearchAlgorithm, SearchConfig, SearchHelpers, SearchResult,
@@ -14,6 +16,8 @@ pub struct SearchEngine<'a> {
     search_states: VecDeque<SearchState>,
     pause_states: VecDeque<PauseState<'a>>,
     complex_pause_states: VecDeque<ComplexPauseState<'a>>,
+    global_seen_simple: HashSet<(usize, usize, usize, BitVec)>,
+    global_seen_complex: HashSet<(usize, usize, usize, usize, BitVec)>,
 }
 
 impl<'a> SearchEngine<'a> {
@@ -23,6 +27,8 @@ impl<'a> SearchEngine<'a> {
             search_states: VecDeque::new(),
             pause_states: VecDeque::new(),
             complex_pause_states: VecDeque::new(),
+            global_seen_simple: HashSet::default(),
+            global_seen_complex: HashSet::default(),
         }
     }
 
@@ -96,6 +102,8 @@ impl<'a> SearchEngine<'a> {
         self.search_states.clear();
         self.pause_states.clear();
         self.complex_pause_states.clear();
+        self.global_seen_simple.clear();
+        self.global_seen_complex.clear();
         let initial_state =
             SearchState::create_initial(start_id, pattern.pattern_fragments.len(), reverse);
         self.search_states.push_back(initial_state);
@@ -130,6 +138,7 @@ impl<'a> SearchEngine<'a> {
                     &config,
                     result,
                     Some(&mut pause_state.variable_states),
+                    &mut self.global_seen_simple,
                 );
 
                 if config.single_match && found_match {
@@ -147,18 +156,18 @@ impl<'a> SearchEngine<'a> {
                 let mut variable_search = VariableLengthSearch::new(self.graph);
 
                 // Handle complex pattern resume
-                let (found_match, new_complex_pause_state) = variable_search
-                    .process_complex_pattern(
-                        &mut self.search_states,
-                        complex_pause_state.fragments,
-                        complex_pause_state.repetitions,
-                        complex_pause_state.end_node_label,
-                        &complex_pause_state.search_state,
-                        &config,
-                        result,
-                        Some(&mut complex_pause_state.variable_states),
-                    );
-
+                let (found_match, new_complex_pause_state) = variable_search.process_complex_pattern(
+                    &mut self.search_states,
+                    complex_pause_state.fragments,
+                    complex_pause_state.repetitions,
+                    complex_pause_state.end_node_label,
+                    &complex_pause_state.search_state,
+                    &config,
+                    result,
+                    Some(&mut complex_pause_state.variable_states),
+                    &mut self.global_seen_complex,
+                ); 
+                
                 if config.single_match && found_match {
                     return; // Found a match
                 }
@@ -211,6 +220,7 @@ impl<'a> SearchEngine<'a> {
                     config,
                     result,
                     None,
+                    &mut self.global_seen_simple,
                 );
 
                 if config.single_match && found_match {
@@ -234,6 +244,7 @@ impl<'a> SearchEngine<'a> {
                     config,
                     result,
                     None,
+                    &mut self.global_seen_complex,
                 );
 
                 if config.single_match && found_match {
