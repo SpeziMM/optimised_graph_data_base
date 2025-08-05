@@ -154,6 +154,7 @@ impl Graph {
         start_state: &VariablePathState,
         reverse: bool,
         max_length: u32,
+        end_node_label: Option<usize>,
     ) -> Vec<(usize, usize)> {
         let mut visited = FxHashSet::default();
         let mut queue = std::collections::VecDeque::new();
@@ -175,7 +176,9 @@ impl Graph {
             {
                 continue;
             }
-            result.push((node_id, length as usize));
+            if self.node_has_label_optional(node_id, end_node_label) {
+                result.push((node_id, length as usize));
+            }
 
             let edges = SearchHelpers::get_edges(self, node_id, reverse);
             for &edge_id in edges {
@@ -188,38 +191,6 @@ impl Graph {
         result
     }
 
-    pub fn is_reachable(&self, start_node: usize, end_node_label: usize, reverse: bool) -> bool {
-        let target_nodes: FxHashSet<usize> =
-            self.label_to_node[end_node_label].iter().copied().collect();
-        if target_nodes.is_empty() {
-            return false;
-        }
-
-        let mut visited = FxHashSet::default();
-        let mut queue = std::collections::VecDeque::new();
-        queue.push_back(start_node);
-
-        while let Some(node_id) = queue.pop_front() {
-            if target_nodes.contains(&node_id) {
-                return true;
-            }
-            if !visited.insert(node_id) {
-                continue;
-            }
-            let edges = SearchHelpers::get_edges(self, node_id, reverse);
-            for &edge_id in edges {
-                let next = if reverse {
-                    self.edges[edge_id].start
-                } else {
-                    self.edges[edge_id].end
-                };
-                if !visited.contains(&next) {
-                    queue.push_back(next);
-                }
-            }
-        }
-        false
-    }
 }
 
 /// The unit tests for the graph module

@@ -42,71 +42,27 @@ impl<'a> VariableLengthSearch<'a> {
                 VecDeque::from(vec![(initial_state, 0)]) // Start with 0 steps taken
             };
 
-        // special optimization when is last step
-        if repetitions.min_count == 1
-            && end_node_label.is_none()
-            && edge_pattern.0.is_none()
-            && config.algorithm == SearchAlgorithm::BFS
-        {
-            // eprintln!("DEBUG: Optimization conditions met, checking if final step");
-            if VariableSearchHelpers::is_final_pattern_step(search_state.pattern_step_idx, config) {
-                // eprintln!("DEBUG: Is final step - using BFS optimization");
-                let max_length = if repetitions.is_upper_bounded() {
-                    repetitions.max_count
-                } else {
-                    u32::MAX
-                };
-                
-                // Process all variable states with BFS optimization
-                while let Some((start_state, _)) = variable_states.pop_front() {
-                    match result {
-                        SearchResult::Nodes(items) => {
-                            let bfs_results = self.graph.find_all_points_bfs(
-                                &start_state,
-                                config.reverse,
-                                max_length,
-                            );
-                            items.extend(bfs_results.into_iter().map(|(node, _)| node));
-                        }
-                        SearchResult::Match(found_match) => {
-                            if VariableSearchHelpers::find_variable_neighbors(self.graph, start_state.current, &start_state.seen.clone(), edge_pattern, config.reverse).next().is_some() {
-                                *found_match = true;
-                                //return (true, None);
-                                if config.single_match {
-                                    return (true, None); 
-                                }
-                            }
-                            continue;
-                        }
-                        SearchResult::NodesWithLength(items) => {
-                            let bfs_results = self.graph.find_all_points_bfs(
-                                &start_state,
-                                config.reverse,
-                                max_length,
-                            );
-                            // Adjust distances to account for the path already taken to reach start_state
-                            let adjusted_results: Vec<(usize, usize)> = bfs_results
-                                .into_iter()
-                                .map(|(node, distance)| (node, distance + start_state.length))
-                                .collect();
-                            items.extend(adjusted_results);
-                        }
-                        
-                    }
-                }
-                return (true, None); // All states processed with optimization
-            }
+        // Try BFS optimization for final step when conditions are met
+        if let Some(optimization_result) = self.try_bfs_optimization(
+            &mut variable_states,
+            edge_pattern,
+            repetitions,
+            end_node_label,
+            search_state,
+            config,
+            result,
+        ) {
+            return optimization_result;
         }
 
         // Global deduplication check - complex pattern
         let mut match_cnt = 0;
-       
+
         while let Some((path_state, reps)) = if config.algorithm == SearchAlgorithm::DFS {
             variable_states.pop_back()
         } else {
             variable_states.pop_front()
         } {
-
 
             let key = (
                 path_state.current,
@@ -201,6 +157,74 @@ impl<'a> VariableLengthSearch<'a> {
         (false, None) // No match found and no pause needed
     }
 
+    /// BFS optimization for variable length patterns when specific conditions are met (min_count == 1, edge_pattern is None, algorithm is BFS)
+    fn try_bfs_optimization(
+        &mut self,
+        variable_states: &mut VecDeque<(VariablePathState, usize)>,
+        edge_pattern: SimpleEdge,
+        repetitions: &crate::input_parsing::Repetions,
+        end_node_label: Option<usize>,
+        search_state: &SearchState,
+        config: &SearchConfig,
+        result: &mut SearchResult,
+    ) -> Option<(bool, Option<PauseState<'a>>)> {
+        if repetitions.min_count == 1
+            && edge_pattern.0.is_none()
+            && config.algorithm == SearchAlgorithm::BFS
+        {
+            if VariableSearchHelpers::is_final_pattern_step(search_state.pattern_step_idx, config) {
+                let max_length = if repetitions.is_upper_bounded() {
+                    repetitions.max_count
+                } else {
+                    u32::MAX
+                };
+                
+                // Process all variable states with BFS optimization
+                while let Some((start_state, _)) = variable_states.pop_front() {
+                    match result {
+                        SearchResult::Nodes(items) => {
+                            let bfs_results = self.graph.find_all_points_bfs(
+                                &start_state,
+                                config.reverse,
+                                max_length,
+                                end_node_label,
+                            );
+                            items.extend(bfs_results.into_iter().map(|(node, _)| node));
+                        }
+                        SearchResult::Match(found_match) => {
+                            if VariableSearchHelpers::find_variable_neighbors(self.graph, start_state.current, &start_state.seen.clone(), edge_pattern, config.reverse).next().is_some() {
+                                *found_match = true;
+                                //return (true, None);
+                                if config.single_match {
+                                    return Some((true, None)); 
+                                }
+                            }
+                            continue;
+                        }
+                        SearchResult::NodesWithLength(items) => {
+                            let bfs_results = self.graph.find_all_points_bfs(
+                                &start_state,
+                                config.reverse,
+                                max_length,
+                                end_node_label,
+                            );
+                            // Adjust distances to account for the path already taken to reach start_state
+                            let adjusted_results: Vec<(usize, usize)> = bfs_results
+                                .into_iter()
+                                .map(|(node, distance)| (node, distance + start_state.length))
+                                .collect();
+                            items.extend(adjusted_results);
+                        }
+                        
+                    }
+                }
+                return Some((true, None)); // All states processed with optimization
+            }
+        }
+        
+        None // Optimization not applicable
+    }
+
     /// Process variable length complex pattern
     pub fn process_complex_pattern(
         &mut self,
@@ -227,13 +251,13 @@ impl<'a> VariableLengthSearch<'a> {
             };
 
         let mut match_cnt = 0;
-      
+
         while let Some((current_state, reps)) = if config.algorithm == SearchAlgorithm::DFS {
             variable_states.pop_back()
         } else {
             variable_states.pop_front()
         } {
-        
+
             // Deduplication key for complex pattern: (current, pattern_step_idx, reps, search_state_pattern_step_idx, seen)
             let seen_bv = {
                 let mut seen_bv = bit_vec::BitVec::from_elem(
