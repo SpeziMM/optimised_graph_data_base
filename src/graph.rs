@@ -1,6 +1,6 @@
 use rustc_hash::FxHashSet;
 
-use crate::helpers::search_helpers::SearchHelpers;
+use crate::helpers::search_helpers::{SearchHelpers, VariablePathState};
 
 /// Data structure for the nodes of the graph. Has an id, a value, labels and stores the ids of incoming and outgoing edges
 #[derive(Debug, PartialEq, Eq, Default, Clone)]
@@ -147,6 +147,45 @@ impl Graph {
 
     pub(crate) fn get_all_node_ids(&self) -> &[usize] {
         self.all_node_ids.as_slice()
+    }
+
+    pub fn find_all_points_bfs(
+        &self,
+        start_state: &VariablePathState,
+        reverse: bool,
+        max_length: u32,
+    ) -> Vec<(usize, usize)> {
+        let mut visited = FxHashSet::default();
+        let mut queue = std::collections::VecDeque::new();
+        let mut result: Vec<(usize, usize)> = Vec::new();
+
+        visited.insert(start_state.current);
+        let edges = SearchHelpers::get_edges(self, start_state.current, reverse);
+        for &edge_id in edges {
+            let next_node = SearchHelpers::get_neighbor(&self.edges[edge_id], reverse);
+            if !start_state.seen.get(next_node).unwrap_or(false) {
+                queue.push_back((next_node, 1));
+            }
+        }
+
+
+        while let Some((node_id, length)) = queue.pop_front() {
+            if length > max_length
+                || start_state.seen.get(node_id).unwrap_or(false) || !visited.insert(node_id)
+            {
+                continue;
+            }
+            result.push((node_id, length as usize));
+
+            let edges = SearchHelpers::get_edges(self, node_id, reverse);
+            for &edge_id in edges {
+                let next_node = SearchHelpers::get_neighbor(&self.edges[edge_id], reverse);
+                if !visited.contains(&next_node) && !start_state.seen.get(next_node).unwrap_or(false) {
+                    queue.push_back((next_node, length + 1));
+                }
+            }
+        }
+        result
     }
 
     pub fn is_reachable(&self, start_node: usize, end_node_label: usize, reverse: bool) -> bool {
