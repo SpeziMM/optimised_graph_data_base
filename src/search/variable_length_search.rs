@@ -22,7 +22,7 @@ pub struct VariableLengthSearch<'a> {
 
 impl<'a> VariableLengthSearch<'a> {
     pub fn new(graph: &'a Graph) -> Self {
-        Self { graph, max_seen_size: max(100_000, graph.get_parameters().1 * 10) }
+        Self { graph, max_seen_size: max(100_000, graph.get_parameters().1 * 5) }
     }
     pub fn process_variable_pattern(
         &mut self,
@@ -77,7 +77,7 @@ impl<'a> VariableLengthSearch<'a> {
                 continue; // Already explored this state
             }
             if global_seen.len() > self.max_seen_size {
-                global_seen.clear(); 
+                global_seen.retain(|_| false);
             }
 
             let next_reps = reps + 1; // Number of steps after taking this step
@@ -291,7 +291,7 @@ impl<'a> VariableLengthSearch<'a> {
                 continue; // Already explored this state
             }
             if global_seen.len() > self.max_seen_size {
-                global_seen.clear();
+                global_seen.retain(|_| false);
             }
 
             let pattern_params = VariableSearchHelpers::get_complex_pattern_params(
