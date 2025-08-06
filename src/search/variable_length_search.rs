@@ -171,7 +171,7 @@ impl<'a> VariableLengthSearch<'a> {
         if edge_pattern.0.is_none()
             && matches!(result, SearchResult::NodesWithLength(_))
             && config.algorithm == SearchAlgorithm::BFS
-            && !config.single_match
+            && repetitions.min_count == 1
             
         {
             if VariableSearchHelpers::is_final_pattern_step(search_state.pattern_step_idx, config) {
