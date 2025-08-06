@@ -144,14 +144,10 @@ impl QueryEngine {
                 }
             }
 
-            result.append(
-                &mut lengths
-                    .iter()
-                    .map(|(node, length)| (start_id, *node, *length))
-                    .collect(),
-            );
+            for (node, length) in lengths {
+                result.push((start_id, node, length));
+            }
         }
-        result.dedup();
         result
     }
 

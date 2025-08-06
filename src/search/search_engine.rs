@@ -1,7 +1,7 @@
 use rustc_hash::FxHashSet;
 use std::collections::VecDeque;
 
-use crate::graph::{self, Graph};
+use crate::graph::{Graph};
 use crate::helpers::search_helpers::{
     ComplexPauseState, PauseState, SearchAlgorithm, SearchConfig, SearchHelpers, SearchResult,
     SearchState, SimpleSearchState,
@@ -93,10 +93,10 @@ impl<'a> SearchEngine<'a> {
         self.search_states.push_back(initial_state);
     }
 
-    ///Executes a search with a pattern without variable edges.
+    /// Executes a search with a pattern without variable edges.
     ///
-    ///The pattern should contain at least one edge.
-    ///Always executes a bfs search.
+    /// The pattern should contain at least one edge.
+    /// Always perfoms a BFS
     fn execute_simple_search(
         &mut self,
         config: SearchConfig<'a>,
@@ -106,14 +106,11 @@ impl<'a> SearchEngine<'a> {
         let mut nodes_to_process: VecDeque<SimpleSearchState> = VecDeque::new();
         nodes_to_process.push_back(SimpleSearchState::new(start_id));
         //Hashset storing all the seen (node, layer) tupels, as one node can appear in each layer only once
-        //let mut seen: FxHashSet<(usize, usize)> = FxHashSet::default();
+        let mut found: FxHashSet<usize> = FxHashSet::default();
         let last_edge_index = config.pattern.pattern_fragments.len() - 1;
 
-        while let Some(search_state) = if config.algorithm == SearchAlgorithm::BFS {
-            nodes_to_process.pop_front()
-        } else {
-            nodes_to_process.pop_back()
-        } {
+        while let Some(search_state) = nodes_to_process.pop_front()
+        {
             let (edge_pattern, node_pattern) = if config.reverse {
                 let (edge, _) =
                     &config.pattern.pattern_fragments[last_edge_index - search_state.layer];
@@ -186,10 +183,13 @@ impl<'a> SearchEngine<'a> {
                     match result {
                         SearchResult::Match(found_match) => *found_match = true,
                         SearchResult::NodesWithLength(items) => {
-                            items.push((neighbor, search_state.layer + 1))
+                            if !found.contains(&neighbor) {
+                                items.push((neighbor, search_state.layer + 1));
+                            }
                         }
                     }
-                    if config.single_match {
+                    found.insert(neighbor);
+                    if config.single_match || found.len() == self.graph.get_parameters().0 {
                         return;
                     } else {
                         continue;
