@@ -7,7 +7,7 @@ use crate::{
 
 
 pub struct VariableSearchHelpers;
-pub const MAX_MATCHES_BEFORE_PAUSE: usize = 10;
+pub const MAX_MATCHES_BEFORE_PAUSE: usize = 5;
 
 impl VariableSearchHelpers {
     /// Get current step edge and node patterns

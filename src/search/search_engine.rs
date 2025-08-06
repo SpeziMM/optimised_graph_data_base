@@ -106,7 +106,7 @@ impl<'a> SearchEngine<'a> {
         self.global_seen_simple.clear();
         self.global_seen_complex.clear();
         let initial_state =
-            SearchState::create_initial(start_id, pattern.pattern_fragments.len(), reverse);
+            SearchState::create_initial(start_id, pattern.pattern_fragments.len(), reverse, self.graph.get_parameters().0);
         self.search_states.push_back(initial_state);
     }
 

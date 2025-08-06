@@ -62,8 +62,8 @@ pub struct SearchConfig<'a> {
 }
 
 impl SearchState {
-    pub fn new(current: usize, pattern_step_idx: usize) -> Self {
-        let mut seen = CompactVisited::new(current + 1);
+    pub fn new(current: usize, pattern_step_idx: usize, num_nodes: usize) -> Self {
+        let mut seen = CompactVisited::new(num_nodes);
         seen.set(current);
         SearchState {
             current,
@@ -73,9 +73,9 @@ impl SearchState {
         }
     }
 
-    pub fn create_initial(start_id: usize, pattern_length: usize, reverse: bool) -> Self {
+    pub fn create_initial(start_id: usize, pattern_length: usize, reverse: bool, num_nodes: usize) -> Self {
         let pattern_step_idx = if reverse { pattern_length - 1 } else { 0 };
-        Self::new(start_id, pattern_step_idx)
+        Self::new(start_id, pattern_step_idx, num_nodes)
     }
 
     pub fn extend(&self, neighbor: usize, new_pattern_step_idx: usize) -> Self {
