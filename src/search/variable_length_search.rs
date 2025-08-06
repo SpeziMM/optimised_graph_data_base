@@ -8,7 +8,7 @@ use crate::helpers::search_helpers::{
     SearchState, VariablePathState,
 };
 use crate::helpers::variable_search_helpers::{
-    MAX_ITERATION_CNT, MAX_MATCHES_BEFORE_PAUSE, VariableSearchHelpers,
+    MAX_MATCHES_BEFORE_PAUSE, VariableSearchHelpers,
 };
 use crate::input_parsing::SimpleEdge;
 
@@ -43,11 +43,8 @@ impl<'a> VariableLengthSearch<'a> {
                 VecDeque::from(vec![(initial_state, 0)]) // Start with 0 steps taken
             };
 
-        // Global deduplication check - complex pattern
         let mut match_cnt = 0;
        
-
-
         while let Some((path_state, reps)) = if config.algorithm == SearchAlgorithm::DFS {
             variable_states.pop_back()
         } else {
