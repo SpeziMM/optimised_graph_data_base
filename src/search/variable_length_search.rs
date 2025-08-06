@@ -1,3 +1,4 @@
+use std::cmp::max;
 use std::collections::{VecDeque};
 
 use rustc_hash::FxHashSet;
@@ -10,16 +11,18 @@ use crate::helpers::search_helpers::{
 use crate::helpers::variable_search_helpers::{
     MAX_MATCHES_BEFORE_PAUSE, VariableSearchHelpers,
 };
+
 use crate::input_parsing::SimpleEdge;
 
 /// Variable length pattern processing functionality
 pub struct VariableLengthSearch<'a> {
     graph: &'a Graph,
+    max_seen_size: usize,
 }
 
 impl<'a> VariableLengthSearch<'a> {
     pub fn new(graph: &'a Graph) -> Self {
-        Self { graph }
+        Self { graph, max_seen_size: max(100_000, graph.get_parameters().1 * 10) }
     }
     pub fn process_variable_pattern(
         &mut self,
@@ -72,6 +75,9 @@ impl<'a> VariableLengthSearch<'a> {
             );
             if !global_seen.insert(key) {
                 continue; // Already explored this state
+            }
+            if global_seen.len() > self.max_seen_size {
+                global_seen.clear(); 
             }
 
             let next_reps = reps + 1; // Number of steps after taking this step
@@ -169,7 +175,6 @@ impl<'a> VariableLengthSearch<'a> {
         result: &mut SearchResult,
     ) -> Option<(bool, Option<PauseState<'a>>)> {
         if edge_pattern.0.is_none()
-            && matches!(result, SearchResult::NodesWithLength(_))
             && config.algorithm == SearchAlgorithm::BFS
             && repetitions.min_count == 1
             
@@ -284,6 +289,9 @@ impl<'a> VariableLengthSearch<'a> {
             );
             if !global_seen.insert(key) {
                 continue; // Already explored this state
+            }
+            if global_seen.len() > self.max_seen_size {
+                global_seen.clear();
             }
 
             let pattern_params = VariableSearchHelpers::get_complex_pattern_params(
