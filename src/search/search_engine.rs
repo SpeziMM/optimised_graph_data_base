@@ -1,7 +1,6 @@
 use std::collections::VecDeque;
 use std::hint::unreachable_unchecked;
 
-use bit_vec::BitVec;
 use rustc_hash::FxHashSet;
 use crate::graph::Graph;
 use crate::helpers::search_helpers::{
@@ -9,6 +8,7 @@ use crate::helpers::search_helpers::{
     SearchState,
 };
 use crate::input_parsing::{EdgePattern, SimpleEdge};
+use crate::search::optimized_seen::CompactVisited;
 use crate::search::variable_length_search::VariableLengthSearch;
 
 /// Reusable search engine that finds all matches
@@ -17,8 +17,8 @@ pub struct SearchEngine<'a> {
     search_states: VecDeque<SearchState>,
     pause_states: VecDeque<PauseState<'a>>,
     complex_pause_states: VecDeque<ComplexPauseState<'a>>,
-    global_seen_simple: FxHashSet<(usize, usize, usize, BitVec)>,
-    global_seen_complex: FxHashSet<(usize, usize, usize, usize, BitVec)>,
+    global_seen_simple: FxHashSet<(usize, usize, usize, CompactVisited)>,
+    global_seen_complex: FxHashSet<(usize, usize, usize, usize, CompactVisited)>,
 }
 
 impl<'a> SearchEngine<'a> {

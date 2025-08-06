@@ -2,8 +2,7 @@ use std::collections::VecDeque;
 
 use crate::graph::{Edge, Graph};
 use crate::parsing::input_parsing::{EdgePattern, SimpleEdge};
-use rustc_hash::FxHashSet;
-use bit_vec::BitVec;
+use crate::search::optimized_seen::CompactVisited;
 
 ///Enum storing the possible search algorithms
 #[derive(Debug, Clone, PartialEq)]
@@ -25,7 +24,7 @@ pub enum SearchResult {
 pub struct SearchState {
     pub current: usize,
     pub length: usize,
-    pub seen: FxHashSet<usize>,
+    pub seen: CompactVisited,
     pub pattern_step_idx: usize,
 }
 
@@ -33,7 +32,7 @@ pub struct SearchState {
 pub struct VariablePathState {
     pub current: usize,
     pub length: usize,
-    pub seen: BitVec,
+    pub seen: CompactVisited,
 }
 
 pub struct PauseState<'a> {
@@ -64,8 +63,8 @@ pub struct SearchConfig<'a> {
 
 impl SearchState {
     pub fn new(current: usize, pattern_step_idx: usize) -> Self {
-        let mut seen = FxHashSet::default();
-        seen.insert(current);
+        let mut seen = CompactVisited::new(current + 1);
+        seen.set(current);
         SearchState {
             current,
             length: 0,
@@ -80,8 +79,7 @@ impl SearchState {
     }
 
     pub fn extend(&self, neighbor: usize, new_pattern_step_idx: usize) -> Self {
-        let mut new_seen = self.seen.clone();
-        new_seen.insert(neighbor);
+        let new_seen = self.seen.with_node_set(neighbor);
 
         SearchState {
             current: neighbor,
@@ -93,7 +91,7 @@ impl SearchState {
 }
 
 impl VariablePathState {
-    pub fn new(current: usize, length: usize, seen: BitVec) -> Self {
+    pub fn new(current: usize, length: usize, seen: CompactVisited) -> Self {
         VariablePathState {
             current,
             length,
@@ -102,26 +100,15 @@ impl VariablePathState {
     }
 
     pub fn from_search_state(search_state: &SearchState) -> Self {
-        let mut seen = BitVec::from_elem(search_state.seen.len().max(search_state.current+1), false);
-        for &idx in search_state.seen.iter() {
-            if idx >= seen.len() {
-                seen.grow(idx + 1 - seen.len(), false);
-            }
-            seen.set(idx, true);
-        }
         VariablePathState {
             current: search_state.current,
             length: search_state.length,
-            seen,
+            seen: search_state.seen.clone(),
         }
     }
 
     pub fn extend(&self, neighbor: usize) -> Self {
-        let mut new_seen = self.seen.clone();
-        if neighbor >= new_seen.len() {
-            new_seen.grow(neighbor + 1 - new_seen.len(), false);
-        }
-        new_seen.set(neighbor, true);
+        let new_seen = self.seen.with_node_set(neighbor);
         VariablePathState::new(neighbor, self.length + 1, new_seen)
     }
 }
@@ -185,12 +172,12 @@ impl SearchHelpers {
     pub fn is_valid_neighbor(
         neighbor: usize,
         edge: &Edge,
-        seen: &FxHashSet<usize>,
+        seen: &CompactVisited,
         simple_edge: SimpleEdge,
         node_pattern: Option<usize>,
         graph: &Graph,
     ) -> bool {
-        !seen.contains(&neighbor)
+        !seen.contains(neighbor)
             && Self::edge_matches_pattern(edge, simple_edge)
             && Self::node_matches_pattern(graph, neighbor, node_pattern)
     }

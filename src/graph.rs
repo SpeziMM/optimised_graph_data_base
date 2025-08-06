@@ -164,7 +164,7 @@ impl Graph {
         let edges = SearchHelpers::get_edges(self, start_state.current, reverse);
         for &edge_id in edges {
             let next_node = SearchHelpers::get_neighbor(&self.edges[edge_id], reverse);
-            if !start_state.seen.get(next_node).unwrap_or(false) {
+            if !start_state.seen.contains(next_node) {
                 queue.push_back((next_node, 1));
             }
         }
@@ -172,7 +172,7 @@ impl Graph {
 
         while let Some((node_id, length)) = queue.pop_front() {
             if length > max_length
-                || start_state.seen.get(node_id).unwrap_or(false) || !visited.insert(node_id)
+                || start_state.seen.contains(node_id) || !visited.insert(node_id)
             {
                 continue;
             }
@@ -183,7 +183,7 @@ impl Graph {
             let edges = SearchHelpers::get_edges(self, node_id, reverse);
             for &edge_id in edges {
                 let next_node = SearchHelpers::get_neighbor(&self.edges[edge_id], reverse);
-                if !visited.contains(&next_node) && !start_state.seen.get(next_node).unwrap_or(false) {
+                if !visited.contains(&next_node) && !start_state.seen.contains(next_node) {
                     queue.push_back((next_node, length + 1));
                 }
             }

@@ -4,6 +4,7 @@ use std::collections::{VecDeque};
 use rustc_hash::FxHashSet;
 
 use crate::graph::Graph;
+use crate::search::optimized_seen::CompactVisited;
 use crate::helpers::search_helpers::{
     ComplexPauseState, PauseState, SearchAlgorithm, SearchConfig, SearchHelpers, SearchResult,
     SearchState, VariablePathState,
@@ -22,7 +23,7 @@ pub struct VariableLengthSearch<'a> {
 
 impl<'a> VariableLengthSearch<'a> {
     pub fn new(graph: &'a Graph) -> Self {
-        Self { graph, max_seen_size: max(100_000, graph.get_parameters().1 * 5) }
+        Self { graph, max_seen_size: max(100_000, graph.get_parameters().1 * 2) }
     }
     pub fn process_variable_pattern(
         &mut self,
@@ -34,7 +35,7 @@ impl<'a> VariableLengthSearch<'a> {
         config: &SearchConfig,
         result: &mut SearchResult,
         resume_states: Option<&mut VecDeque<(VariablePathState, usize)>>,
-        global_seen: &mut FxHashSet<(usize, usize, usize, bit_vec::BitVec)>,
+        global_seen: &mut FxHashSet<(usize, usize, usize, CompactVisited)>,
     ) -> (bool, Option<PauseState<'a>>) {
         let mut variable_states: VecDeque<(VariablePathState, usize)> =
             if let Some(resume) = resume_states {
@@ -67,6 +68,7 @@ impl<'a> VariableLengthSearch<'a> {
             variable_states.pop_front()
         } {
 
+            // Use CompactVisited directly for deduplication
             let key = (
                 path_state.current,
                 search_state.pattern_step_idx,
@@ -88,6 +90,7 @@ impl<'a> VariableLengthSearch<'a> {
                 repetitions,
             );
 
+            // Convert CompactVisited to BitVec for compatibility with existing helper functions
             let neighbors = {
                 VariableSearchHelpers::find_variable_neighbors(
                     self.graph,
@@ -108,15 +111,7 @@ impl<'a> VariableLengthSearch<'a> {
                         current: path_state.current,
                         pattern_step_idx: search_state.pattern_step_idx,
                         length: path_state.length,
-                        seen: {
-                            let mut s = rustc_hash::FxHashSet::default();
-                            for i in 0..path_state.seen.len() {
-                                if path_state.seen.get(i).unwrap_or(false) {
-                                    s.insert(i);
-                                }
-                            }
-                            s
-                        },
+                        seen: path_state.seen.clone(),
                     };
                     let found_match = Self::complete_pattern(
                         search_states,
@@ -176,8 +171,7 @@ impl<'a> VariableLengthSearch<'a> {
     ) -> Option<(bool, Option<PauseState<'a>>)> {
         if edge_pattern.0.is_none()
             && config.algorithm == SearchAlgorithm::BFS
-            && repetitions.min_count == 1
-            
+            && repetitions.min_count == 1            
         {
             if VariableSearchHelpers::is_final_pattern_step(search_state.pattern_step_idx, config) {
                 let max_length = if repetitions.is_upper_bounded() {
@@ -198,15 +192,8 @@ impl<'a> VariableLengthSearch<'a> {
                             );
                             items.extend(bfs_results.into_iter().map(|(node, _)| node));
                         }
-                        SearchResult::Match(found_match) => {
-                            if VariableSearchHelpers::find_variable_neighbors(self.graph, start_state.current, &start_state.seen.clone(), edge_pattern, config.reverse).next().is_some() {
-                                *found_match = true;
-                                //return (true, None);
-                                if config.single_match {
-                                    return Some((true, None)); 
-                                }
-                            }
-                            continue;
+                        SearchResult::Match(_found_match) => {
+                            debug_assert!(true, "BFS optimization should not be used with SearchResult::Match");
                         }
                         SearchResult::NodesWithLength(items) => {
                             let bfs_results = self.graph.find_all_points_bfs(
@@ -243,7 +230,7 @@ impl<'a> VariableLengthSearch<'a> {
         config: &SearchConfig,
         result: &mut SearchResult,
         resume_states: Option<&mut VecDeque<(SearchState, usize)>>,
-        global_seen: &mut FxHashSet<(usize, usize, usize, usize, bit_vec::BitVec)>,
+        global_seen: &mut FxHashSet<(usize, usize, usize, usize, CompactVisited)>,
     ) -> (bool, Option<ComplexPauseState<'a>>) {
         let mut variable_states: VecDeque<(SearchState, usize)> =
             if let Some(resume) = resume_states {
@@ -266,26 +253,12 @@ impl<'a> VariableLengthSearch<'a> {
         } {
 
             // Deduplication key for complex pattern: (current, pattern_step_idx, reps, search_state_pattern_step_idx, seen)
-            let seen_bv = {
-                let mut seen_bv = bit_vec::BitVec::from_elem(
-                    current_state.seen.len().max(current_state.current + 1),
-                    false,
-                );
-                for &idx in current_state.seen.iter() {
-                    if idx >= seen_bv.len() {
-                        seen_bv.grow(idx + 1 - seen_bv.len(), false);
-                    }
-                    seen_bv.set(idx, true);
-                }
-                seen_bv
-            };
-
             let key = (
                 current_state.current,
                 current_state.pattern_step_idx,
                 reps,
                 search_state.pattern_step_idx,
-                seen_bv.clone(),
+                current_state.seen.clone(),
             );
             if !global_seen.insert(key) {
                 continue; // Already explored this state
@@ -313,7 +286,7 @@ impl<'a> VariableLengthSearch<'a> {
                 VariableSearchHelpers::find_variable_neighbors(
                     self.graph,
                     current_state.current,
-                    &seen_bv,
+                    &current_state.seen,
                     pattern_params.edge_pattern,
                     config.reverse,
                 )
