@@ -23,7 +23,7 @@ pub struct VariableLengthSearch<'a> {
 
 impl<'a> VariableLengthSearch<'a> {
     pub fn new(graph: &'a Graph) -> Self {
-        Self { graph, max_seen_size: max(100_000, graph.get_parameters().1 * 2) }
+        Self { graph, max_seen_size: max(20_000, graph.get_parameters().1) }
     }
     pub fn process_variable_pattern(
         &mut self,

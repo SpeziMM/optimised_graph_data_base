@@ -11,6 +11,8 @@ use crate::input_parsing::{EdgePattern, SimpleEdge};
 use crate::search::optimized_seen::CompactVisited;
 use crate::search::variable_length_search::VariableLengthSearch;
 
+const MAX_PAUSE_STATES: usize = 1000; // Limit to prevent excessive memory usage
+
 /// Reusable search engine that finds all matches
 pub struct SearchEngine<'a> {
     graph: &'a Graph,
@@ -123,6 +125,9 @@ impl<'a> SearchEngine<'a> {
                 if config.single_match && found_match {
                     return;
                 }
+                if (self.pause_states.len() + self.complex_pause_states.len()) > MAX_PAUSE_STATES {
+                    break;
+                }
             }
 
             // Then process simple pause states - can return early if match found
@@ -151,7 +156,7 @@ impl<'a> SearchEngine<'a> {
                 }
                 continue;
             }
-
+                     
             // Then process complex pause states
             if let Some(mut complex_pause_state) = self.complex_pause_states.pop_back() {
                 let mut variable_search = VariableLengthSearch::new(self.graph);
