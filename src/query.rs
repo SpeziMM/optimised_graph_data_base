@@ -4,7 +4,7 @@ use rustc_hash::{FxHashMap, FxHashSet};
 
 use crate::graph::{self, Graph};
 use crate::helpers::search_helpers::SearchConfig;
-use crate::parsing::input_parsing::{Command, EdgePattern, Node, Pattern};
+use crate::parsing::input_parsing::{Command, EdgePattern, Node, Pattern, SimpleEdge};
 use crate::parsing::output_parsing;
 use crate::search::search_engine::SearchEngine;
 
@@ -260,7 +260,7 @@ impl QueryEngine {
         rarest_label: usize,
         is_edge_label: bool,
         output_vec: &'a mut Vec<usize>,
-    ) -> &'a[usize] {
+    ) -> &'a [usize] {
         let sub_pattern = if is_edge_label {
             if reverse {
                 self.find_subpattern_after_edge_label(rarest_label, pattern)
@@ -425,39 +425,11 @@ impl QueryEngine {
                 let (steps, repetitions) = *variable_pattern.to_owned();
                 let num_steps = steps.len();
 
-                if repetitions.min_count == 1 {
-                    //The last node is optional
-                    if num_steps == 1 {
-                        if repetitions.max_count == 1
-                            && steps[0].1.0.is_some_and(|node_label| node_label == label)
-                        {
-                            //The complex pattern needs to be taken exactly once and the label is the correct label
-                            start_node = Node(Some(label));
-                            pattern_fragments.push_back((EdgePattern::Simple(steps[0].0), *node));
-                            break;
-                        } else {
-                            //The variable length complex pattern has only one optional node, therefore add the whole variable pattern to the pattern_fragments and continue
-                            pattern_fragments.push_front((edge_pattern.clone(), *node));
-                            continue;
-                        }
-                    } else if steps[num_steps - 2]
+                if repetitions.min_count != 1
+                    && steps[num_steps - 1]
                         .1
                         .0
                         .is_some_and(|node_label| node_label == label)
-                    {
-                        //Push the edge to the optional node + the node after the
-                        //The last mandatory node of the complex variable length pattern has the label
-                        pattern_fragments
-                            .push_front((EdgePattern::Simple(steps[num_steps - 1].0), *node));
-                        start_node = Node(Some(label));
-                        break;
-                    }
-                }
-
-                if steps[num_steps - 1]
-                    .1
-                    .0
-                    .is_some_and(|node_label| node_label == label)
                 {
                     //The last node of the pattern, which is mandatory, has the label, therefore we need to go once through the whole pattern
                     //Push the whole variable length pattern before the node into the pattern_fragments and then the pair (last_edge_of_variable_pattern, node_after_variable_pattern)
@@ -474,7 +446,7 @@ impl QueryEngine {
                 //Check if and if so at which position the label occurs in the pattern
                 let mut contains_label = false;
                 let mut label_index = 0;
-                for index in 0..num_steps {
+                for index in 0..num_steps - 1 {
                     if steps[index]
                         .1
                         .0
@@ -488,10 +460,11 @@ impl QueryEngine {
 
                 //Add the edges inside the complex pattern incluse the node with the label to the subpattern
                 if contains_label {
-                    for i in (label_index..num_steps).rev() {
+                    for i in (label_index + 1..num_steps - 1).rev() {
                         let (edge, node) = steps[i];
                         pattern_fragments.push_front((EdgePattern::Simple(edge), node));
                     }
+                    pattern_fragments.push_front((EdgePattern::Simple(steps[num_steps - 1].0), *node));
                     start_node = Node(Some(label));
                     break;
                 }

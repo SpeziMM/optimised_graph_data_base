@@ -868,6 +868,73 @@ fn test_find_subpattern_after_node_label() {
             )]
         }
     );
+
+    assert_eq!(
+        query_engine.find_subpattern_after_node_label(
+            1,
+            &Pattern {
+                start_node: input_parsing::Node(None),
+                pattern_fragments: vec![
+                    (
+                        EdgePattern::VariableLengthComplex(Box::new((
+                            vec![
+                                (SimpleEdge(Some(0)), input_parsing::Node(None)),
+                                (SimpleEdge(None), input_parsing::Node(Some(0)))
+                            ],
+                            Repetions {
+                                min_count: 1,
+                                max_count: 0
+                            }
+                        ))),
+                        input_parsing::Node(None)
+                    ),
+                    (
+                        EdgePattern::Simple(SimpleEdge(None)),
+                        input_parsing::Node(Some(1))
+                    ),
+                    (
+                        EdgePattern::Simple(SimpleEdge(None)),
+                        input_parsing::Node(None)
+                    ),
+                    (
+                        EdgePattern::VariableLengthComplex(Box::new((
+                            vec![
+                                (SimpleEdge(None), input_parsing::Node(None)),
+                                (SimpleEdge(None), input_parsing::Node(Some(1)))
+                            ],
+                            Repetions {
+                                min_count: 1,
+                                max_count: 0
+                            }
+                        ))),
+                        input_parsing::Node(Some(2))
+                    ),
+                ]
+            }
+        ),
+        Pattern {
+            start_node: input_parsing::Node(Some(1)),
+            pattern_fragments: vec![
+                (
+                    EdgePattern::Simple(SimpleEdge(None)),
+                    input_parsing::Node(None)
+                ),
+                (
+                    EdgePattern::VariableLengthComplex(Box::new((
+                        vec![
+                            (SimpleEdge(None), input_parsing::Node(None)),
+                            (SimpleEdge(None), input_parsing::Node(Some(1)))
+                        ],
+                        Repetions {
+                            min_count: 1,
+                            max_count: 0
+                        }
+                    ))),
+                    input_parsing::Node(Some(2))
+                ),
+            ]
+        }
+    )
 }
 
 #[test]
@@ -1157,7 +1224,6 @@ pub fn test_find_subpattern_after_edge_label() {
             ]
         }
     );
-
 
     assert_eq!(
         query_engine.find_subpattern_after_edge_label(
