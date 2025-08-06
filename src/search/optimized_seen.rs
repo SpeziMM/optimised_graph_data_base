@@ -1,19 +1,25 @@
-/// Compact representation for visited node sets
-/// For graphs with ≤64 nodes, use u64 as a bitset
-/// For larger graphs, use a custom compact representation
-#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+use rustc_hash::FxHashSet;
+use std::hash::{Hash, Hasher};
+
+/// Compact representation for visited node sets with three-tier optimization
+/// Automatically switches to more memory-efficient representations for very large graphs
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub enum CompactVisited {
-    Small(u64),           // For graphs with ≤64 nodes
-    Large(Vec<u64>),      // For larger graphs, chunked into u64s
+    Small(u64),                    // For graphs with ≤64 nodes (8 bytes)
+    Large(Vec<u64>),              // For graphs with 65-10000 nodes (chunked bitsets)
+    VeryLarge(FxHashSet<usize>),  // For graphs with >10000 nodes (O(1) sparse hash set)
 }
 
 impl CompactVisited {
     pub fn new(max_nodes: usize) -> Self {
         if max_nodes <= 64 {
             CompactVisited::Small(0)
-        } else {
+        } else if max_nodes <= 10_000 {
             let chunks = (max_nodes + 63) / 64; // Round up division
             CompactVisited::Large(vec![0; chunks])
+        } else {
+            // For very large graphs, use sparse set representation
+            CompactVisited::VeryLarge(FxHashSet::default())
         }
     }
 
@@ -36,6 +42,9 @@ impl CompactVisited {
                     false
                 }
             }
+            CompactVisited::VeryLarge(nodes) => {
+                nodes.contains(&node)
+            }
         }
     }
 
@@ -55,6 +64,9 @@ impl CompactVisited {
                 let bit_idx = node % 64;
                 chunks[chunk_idx] |= 1 << bit_idx;
             }
+            CompactVisited::VeryLarge(nodes) => {
+                nodes.insert(node);
+            }
         }
     }
 
@@ -68,5 +80,30 @@ impl CompactVisited {
         let mut result = self.clone();
         result.set(node);
         result
+    }
+}
+
+// Custom Hash implementation for CompactVisited
+impl Hash for CompactVisited {
+    fn hash<H: Hasher>(&self, state: &mut H) {
+        match self {
+            CompactVisited::Small(bits) => {
+                0u8.hash(state); // Discriminant
+                bits.hash(state);
+            }
+            CompactVisited::Large(chunks) => {
+                1u8.hash(state); // Discriminant  
+                chunks.hash(state);
+            }
+            CompactVisited::VeryLarge(nodes) => {
+                2u8.hash(state); // Discriminant
+                // XOR all nodes for O(n) order-independent hashing
+                let mut xor_hash = 0usize;
+                for &node in nodes {
+                    xor_hash ^= node;
+                }
+                xor_hash.hash(state);
+            }
+        }
     }
 }
