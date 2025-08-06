@@ -1,10 +1,10 @@
 use rustc_hash::{FxHashMap, FxHashSet};
 
-use crate::search::search_engine::SearchEngine;
 use crate::graph::Graph;
 use crate::helpers::search_helpers::SearchConfig;
 use crate::parsing::input_parsing::{Command, Pattern};
 use crate::parsing::output_parsing;
+use crate::search::search_engine::SearchEngine;
 
 pub struct QueryEngine {
     graph: Graph,

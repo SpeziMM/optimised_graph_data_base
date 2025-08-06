@@ -141,9 +141,9 @@ impl Graph {
         self.all_node_ids.as_slice()
     }
 
-
     pub fn is_reachable(&self, start_node: usize, end_node_label: usize, reverse: bool) -> bool {
-        let target_nodes: FxHashSet<usize> = self.label_to_node[end_node_label].iter().copied().collect();
+        let target_nodes: FxHashSet<usize> =
+            self.label_to_node[end_node_label].iter().copied().collect();
         if target_nodes.is_empty() {
             return false;
         }

@@ -136,6 +136,7 @@ fn test_find_endpoints_variable_length_pattern() {
 fn test_find_endpoint_complex_variable_length_pattern() {
     let graph = create_simple_graph();
     let query_engine = QueryEngine::new(graph);
+    //A --> B
     let pattern = Pattern {
         start_node: input_parsing::Node(Some(0)),
         pattern_fragments: vec![(
@@ -553,7 +554,7 @@ fn test_complex_variable_length_pattern_fixed_equivalents() {
     );
 }
 
-// Helper function to create a simple graph with structure: A -> B -> C
+/// Helper function to create a simple graph with structure: A -> B -> C
 fn create_simple_graph() -> Graph {
     let mut graph = Graph::new(3, 2);
     graph.add_node(0, "A".to_string(), vec![0]);

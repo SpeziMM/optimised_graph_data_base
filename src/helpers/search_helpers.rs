@@ -1,7 +1,7 @@
 use std::collections::VecDeque;
 
 use crate::graph::{Edge, Graph};
-use crate::parsing::input_parsing::{EdgePattern, SimpleEdge};
+use crate::parsing::input_parsing::{EdgePattern, Pattern, SimpleEdge};
 use rustc_hash::FxHashSet;
 
 ///Enum storing the possible search algorithms
@@ -15,7 +15,7 @@ pub enum SearchAlgorithm {
 #[derive(Debug, Clone)]
 pub enum SearchResult {
     Match(bool),
-    NodesWithLenght(Vec<(usize, usize)>),
+    NodesWithLength(Vec<(usize, usize)>),
 }
 
 ///Struct storing the data needed in a state during the search
@@ -211,5 +211,16 @@ impl SearchHelpers {
             }
         }
         neighbors
+    }
+
+    /// Checks if a pattern contains an edge_pattern, that has a variable length
+    pub fn pattern_contains_variable_length(pattern: &Pattern) -> bool {
+        for (edge_pattern, _) in &pattern.pattern_fragments {
+            if let EdgePattern::Simple(_) = edge_pattern {
+            } else {
+                return true;
+            }
+        }
+        return false;
     }
 }

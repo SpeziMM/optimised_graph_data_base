@@ -4,7 +4,6 @@ use rustc_hash::FxHashMap;
 
 use crate::parsing::input_parsing;
 
-
 mod graph;
 mod parsing {
     pub(crate) mod input_parsing;

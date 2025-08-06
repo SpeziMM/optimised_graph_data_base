@@ -1,7 +1,11 @@
+use rustc_hash::FxHashSet;
 use std::collections::VecDeque;
 
-use crate::graph::Graph;
-use crate::helpers::search_helpers::{ComplexPauseState, PauseState, SearchAlgorithm, SearchConfig, SearchHelpers, SearchResult, SearchState};
+use crate::graph::{self, Graph};
+use crate::helpers::search_helpers::{
+    ComplexPauseState, PauseState, SearchAlgorithm, SearchConfig, SearchHelpers, SearchResult,
+    SearchState,
+};
 use crate::input_parsing::{EdgePattern, SimpleEdge};
 use crate::search::variable_length_search::VariableLengthSearch;
 
@@ -24,38 +28,53 @@ impl<'a> SearchEngine<'a> {
     }
 
     /// Checks if there is a path matching the pattern
+    /// The value of config.single_match should be true
     pub fn find_path(&mut self, start_id: usize, config: SearchConfig<'a>) -> bool {
         if config.pattern.pattern_fragments.is_empty() {
             return true;
         }
 
-        self.initialize_search(start_id, config.pattern, config.reverse);
         let mut search_result = SearchResult::Match(false);
-        self.execute_search(config, &mut search_result);
+        if SearchHelpers::pattern_contains_variable_length(config.pattern) {
+            self.initialize_search(start_id, config.pattern, config.reverse);
+            self.execute_complex_search(config, &mut search_result);
+        } else {
+            self.execute_simple_search(config, start_id, &mut search_result);
+        }
         if let SearchResult::Match(result) = search_result {
             result
         } else {
             //Should not happen
-            panic!("Invalid implementation");
+            unreachable!()
         }
     }
 
     /// Find a all paths matching the pattern
     /// Returns a vector with all the found endnodes and the length of the path between start_id and endnode.
-    pub fn find_all_paths(&mut self, start_id: usize, config: SearchConfig<'a>) -> Vec<(usize, usize)> {
+    /// The value of config.single_match should be false
+    pub fn find_all_paths(
+        &mut self,
+        start_id: usize,
+        config: SearchConfig<'a>,
+    ) -> Vec<(usize, usize)> {
         if config.pattern.pattern_fragments.is_empty() {
             return vec![(start_id, 0)];
         }
 
-        self.initialize_search(start_id, config.pattern, config.reverse);
-        let mut search_result = SearchResult::NodesWithLenght(Vec::new());
-        let _ = self.execute_search(config, &mut search_result);
+        let mut search_result = SearchResult::NodesWithLength(Vec::new());
 
-        if let SearchResult::NodesWithLenght(result) = search_result {
+        if SearchHelpers::pattern_contains_variable_length(&config.pattern) {
+            self.initialize_search(start_id, config.pattern, config.reverse);
+            self.execute_complex_search(config, &mut search_result);
+        } else {
+            self.execute_simple_search(config, start_id, &mut search_result);
+        }
+
+        if let SearchResult::NodesWithLength(result) = search_result {
             result
         } else {
             //Should not happen
-            panic!("Invalid implementation");
+            unreachable!()
         }
     }
 
@@ -74,10 +93,98 @@ impl<'a> SearchEngine<'a> {
         self.search_states.push_back(initial_state);
     }
 
+    ///Executes a search with a pattern without variable edges.
+    ///
+    ///The pattern should contain at least one edge.
+    ///Always executes a bfs search.
+    fn execute_simple_search(
+        &mut self,
+        config: SearchConfig<'a>,
+        start_id: usize,
+        result: &mut SearchResult,
+    ) {
+        let mut nodes_to_process: VecDeque<(usize, usize)> = VecDeque::new();
+        let mut seen: FxHashSet<usize> = FxHashSet::default();
+        nodes_to_process.push_back((start_id, 0));
+
+        while let Some((node, layer)) = nodes_to_process.pop_front() {
+            seen.insert(node);
+
+            if layer == config.pattern.pattern_fragments.len() {
+                //The node is a result for the given pattern
+                match result {
+                    SearchResult::Match(found_match) => *found_match = true,
+                    SearchResult::NodesWithLength(items) => items.push((node, layer)),
+                }
+                if config.single_match {
+                    return;
+                } else {
+                    continue;
+                }
+            }
+            let (edge_pattern, node_pattern) = if config.reverse {
+                let (edge, _) = &config.pattern.pattern_fragments[config.pattern.pattern_fragments.len() - 1 - layer];
+                let node = if layer == config.pattern.pattern_fragments.len() - 1 {&config.pattern.start_node} else {&config.pattern.pattern_fragments[config.pattern.pattern_fragments.len() - 2 - layer].1};
+                (edge, node)
+            } else {
+                let (edge, node) = &config.pattern.pattern_fragments[layer];
+                (edge, node)
+            };
+              
+            let simple_edge = if let EdgePattern::Simple(value) = edge_pattern {
+                value
+            } else {
+                //The implementation is wrong
+                unreachable!();
+            };
+
+            let edges: Box<dyn Iterator<Item = &usize>> = match simple_edge.0 {
+                Some(pattern_edge_label) => {
+                    let graph = self.graph;
+                    Box::new(
+                        (if config.reverse {
+                            self.graph.get_incoming_edges(node)
+                        } else {
+                            self.graph.get_outgoing_edges(node)
+                        })
+                        .iter()
+                        .filter(move |edge| graph.edge_has_label(**edge, pattern_edge_label)),
+                    )
+                }
+                None => Box::new(
+                    (if config.reverse {
+                        self.graph.get_incoming_edges(node)
+                    } else {
+                        self.graph.get_outgoing_edges(node)
+                    })
+                    .iter(),
+                ),
+            };
+
+            let possible_neighbors = edges.map(|edge| {
+                if config.reverse {
+                    self.graph.get_edge_by_id(*edge).start
+                } else {
+                    self.graph.get_edge_by_id(*edge).end
+                }
+            });
+
+           let matching_possible_neighbors: Box<dyn Iterator<Item = usize>> = match node_pattern.0 {
+                Some(label) => { let graph = self.graph; Box::new(possible_neighbors.filter(move |neighbor| graph.node_has_label(*neighbor, label)))},
+                None => Box::new(possible_neighbors),
+            };
+
+            let neighbors = matching_possible_neighbors.filter(|possible_neighbor| !seen.contains(possible_neighbor));
+
+            for neighbor in neighbors {
+                nodes_to_process.push_back((neighbor, layer + 1));
+            }
+        }
+    }
+
     /// Execute search with the given configuration and return the result via the given parameter
-    fn execute_search(&mut self, config: SearchConfig<'a>, result: &mut SearchResult) {
+    fn execute_complex_search(&mut self, config: SearchConfig<'a>, result: &mut SearchResult) {
         loop {
-            
             // while it can process search states, process them first - can return early if match found
             while let Some(search_state) = if config.algorithm == SearchAlgorithm::DFS {
                 self.search_states.pop_back()
@@ -90,10 +197,10 @@ impl<'a> SearchEngine<'a> {
                 }
             }
 
-            // Then process simple pause states - can return early if match found  
+            // Then process simple pause states - can return early if match found
             if let Some(mut pause_state) = self.pause_states.pop_back() {
                 let mut variable_search = VariableLengthSearch::new(self.graph);
-                
+
                 // Handle simple pattern resume
                 let (found_match, new_pause_state) = variable_search.process_variable_pattern(
                     &mut self.search_states,
@@ -105,37 +212,38 @@ impl<'a> SearchEngine<'a> {
                     result,
                     Some(&mut pause_state.variable_states),
                 );
-                
+
                 if config.single_match && found_match {
                     return; // Found a match
                 }
-                
+
                 if let Some(new_pause) = new_pause_state {
                     self.pause_states.push_back(new_pause);
                 }
                 continue;
             }
 
-            // Then process complex pause states  
+            // Then process complex pause states
             if let Some(mut complex_pause_state) = self.complex_pause_states.pop_back() {
                 let mut variable_search = VariableLengthSearch::new(self.graph);
-                
+
                 // Handle complex pattern resume
-                let (found_match, new_complex_pause_state) = variable_search.process_complex_pattern(
-                    &mut self.search_states,
-                    complex_pause_state.fragments,
-                    complex_pause_state.repetitions,
-                    complex_pause_state.end_node_label,
-                    &complex_pause_state.search_state,
-                    &config,
-                    result,
-                    Some(&mut complex_pause_state.variable_states),
-                ); 
-                
+                let (found_match, new_complex_pause_state) = variable_search
+                    .process_complex_pattern(
+                        &mut self.search_states,
+                        complex_pause_state.fragments,
+                        complex_pause_state.repetitions,
+                        complex_pause_state.end_node_label,
+                        &complex_pause_state.search_state,
+                        &config,
+                        result,
+                        Some(&mut complex_pause_state.variable_states),
+                    );
+
                 if config.single_match && found_match {
                     return; // Found a match
                 }
-                
+
                 if let Some(new_complex_pause) = new_complex_pause_state {
                     self.complex_pause_states.push_back(new_complex_pause);
                 }
@@ -185,9 +293,9 @@ impl<'a> SearchEngine<'a> {
                     result,
                     None,
                 );
-                
+
                 if config.single_match && found_match {
-                    return true;  // Early return for match
+                    return true; // Early return for match
                 }
 
                 if let Some(pause) = pause_state {
@@ -208,12 +316,12 @@ impl<'a> SearchEngine<'a> {
                     result,
                     None,
                 );
-                
+
                 if config.single_match && found_match {
-                    return true;  // Early return for match
+                    return true; // Early return for match
                 }
-                
-                if let Some(complex_pause) = complex_pause_state{
+
+                if let Some(complex_pause) = complex_pause_state {
                     self.complex_pause_states.push_back(complex_pause);
                 }
                 false
@@ -267,7 +375,9 @@ impl<'a> SearchEngine<'a> {
         if SearchHelpers::is_pattern_complete(pattern_step_idx, pattern_length, reverse) {
             match result {
                 SearchResult::Match(found_match) => *found_match = true,
-                SearchResult::NodesWithLenght(items) => items.push((neighbor, search_state.length + 1)),
+                SearchResult::NodesWithLength(items) => {
+                    items.push((neighbor, search_state.length + 1))
+                }
             }
             return true;
         }
