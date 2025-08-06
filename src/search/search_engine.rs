@@ -1,7 +1,6 @@
 use std::collections::VecDeque;
 use std::hint::unreachable_unchecked;
 
-use rustc_hash::FxHashSet;
 use crate::graph::Graph;
 use crate::helpers::search_helpers::{
     ComplexPauseState, PauseState, SearchAlgorithm, SearchConfig, SearchHelpers, SearchResult,
@@ -10,6 +9,7 @@ use crate::helpers::search_helpers::{
 use crate::input_parsing::{EdgePattern, SimpleEdge};
 use crate::search::optimized_seen::CompactVisited;
 use crate::search::variable_length_search::VariableLengthSearch;
+use rustc_hash::FxHashSet;
 
 const MAX_PAUSE_STATES: usize = 1000; // Limit to prevent excessive memory usage
 
@@ -107,8 +107,12 @@ impl<'a> SearchEngine<'a> {
         self.complex_pause_states.clear();
         self.global_seen_simple.clear();
         self.global_seen_complex.clear();
-        let initial_state =
-            SearchState::create_initial(start_id, pattern.pattern_fragments.len(), reverse, self.graph.get_parameters().0);
+        let initial_state = SearchState::create_initial(
+            start_id,
+            pattern.pattern_fragments.len(),
+            reverse,
+            self.graph.get_parameters().0,
+        );
         self.search_states.push_back(initial_state);
     }
 
@@ -156,24 +160,25 @@ impl<'a> SearchEngine<'a> {
                 }
                 continue;
             }
-                     
+
             // Then process complex pause states
             if let Some(mut complex_pause_state) = self.complex_pause_states.pop_back() {
                 let mut variable_search = VariableLengthSearch::new(self.graph);
 
                 // Handle complex pattern resume
-                let (found_match, new_complex_pause_state) = variable_search.process_complex_pattern(
-                    &mut self.search_states,
-                    complex_pause_state.fragments,
-                    complex_pause_state.repetitions,
-                    complex_pause_state.end_node_label,
-                    &complex_pause_state.search_state,
-                    &config,
-                    result,
-                    Some(&mut complex_pause_state.variable_states),
-                    &mut self.global_seen_complex,
-                ); 
-                
+                let (found_match, new_complex_pause_state) = variable_search
+                    .process_complex_pattern(
+                        &mut self.search_states,
+                        complex_pause_state.fragments,
+                        complex_pause_state.repetitions,
+                        complex_pause_state.end_node_label,
+                        &complex_pause_state.search_state,
+                        &config,
+                        result,
+                        Some(&mut complex_pause_state.variable_states),
+                        &mut self.global_seen_complex,
+                    );
+
                 if config.single_match && found_match {
                     return; // Found a match
                 }

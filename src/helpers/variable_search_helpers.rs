@@ -5,7 +5,6 @@ use crate::{
     search::optimized_seen::CompactVisited,
 };
 
-
 pub struct VariableSearchHelpers;
 pub const MAX_MATCHES_BEFORE_PAUSE: usize = 5;
 

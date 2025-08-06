@@ -73,7 +73,12 @@ impl SearchState {
         }
     }
 
-    pub fn create_initial(start_id: usize, pattern_length: usize, reverse: bool, num_nodes: usize) -> Self {
+    pub fn create_initial(
+        start_id: usize,
+        pattern_length: usize,
+        reverse: bool,
+        num_nodes: usize,
+    ) -> Self {
         let pattern_step_idx = if reverse { pattern_length - 1 } else { 0 };
         Self::new(start_id, pattern_step_idx, num_nodes)
     }

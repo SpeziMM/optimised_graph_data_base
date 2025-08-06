@@ -169,10 +169,8 @@ impl Graph {
             }
         }
 
-
         while let Some((node_id, length)) = queue.pop_front() {
-            if length > max_length
-                || start_state.seen.contains(node_id) || !visited.insert(node_id)
+            if length > max_length || start_state.seen.contains(node_id) || !visited.insert(node_id)
             {
                 continue;
             }
@@ -190,7 +188,6 @@ impl Graph {
         }
         result
     }
-
 }
 
 /// The unit tests for the graph module

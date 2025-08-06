@@ -2,9 +2,9 @@ use std::collections::VecDeque;
 
 use rustc_hash::{FxHashMap, FxHashSet};
 
-use crate::graph::{self, Graph};
+use crate::graph::Graph;
 use crate::helpers::search_helpers::SearchConfig;
-use crate::parsing::input_parsing::{Command, EdgePattern, Node, Pattern, SimpleEdge};
+use crate::parsing::input_parsing::{Command, EdgePattern, Node, Pattern};
 use crate::parsing::output_parsing;
 use crate::search::search_engine::SearchEngine;
 
@@ -225,6 +225,20 @@ impl QueryEngine {
         contained_node_labels: Vec<usize>,
         contained_edge_labels: Vec<usize>,
     ) -> &'a [usize] {
+
+        if reverse && !pattern.pattern_fragments.is_empty() {
+            return self.get_candidate_nodes(pattern.pattern_fragments.last().unwrap().1.0);
+        } else {
+            return self.get_candidate_nodes(pattern.start_node.0);
+        }
+        // if !self.contains_unbound_or_long_pattern(&pattern, reverse) {
+        //     if reverse && !pattern.pattern_fragments.is_empty() {
+        //         return self.get_candidate_nodes(pattern.pattern_fragments.last().unwrap().1.0);
+        //     } else {
+        //         return self.get_candidate_nodes(pattern.start_node.0);
+        //     }
+        // }
+
         let (rarest_node_label, rarest_node_freq) =
             self.find_rarest_node_label(contained_node_labels);
         let (rarest_edge_label, rarest_edge_freq) =
@@ -251,6 +265,41 @@ impl QueryEngine {
         } else {
             self.get_candidate_nodes(pattern.start_node.0)
         }
+    }
+
+    fn contains_unbound_or_long_pattern(&self, pattern: &Pattern, reverse: bool) -> bool {
+        if pattern.pattern_fragments.is_empty() {
+            return false;
+        }
+
+        let fragments_iter: Box<dyn Iterator<Item = (usize, &(EdgePattern, Node))>> = if reverse {
+            Box::new(pattern.pattern_fragments.iter().enumerate().rev())
+        } else {
+            Box::new(pattern.pattern_fragments.iter().enumerate())
+        };
+
+        for (i, (edge_pattern, _)) in fragments_iter {
+            // Skip the last element (or first if reverse)
+            if (!reverse && i == pattern.pattern_fragments.len() - 1) || (reverse && i == 0) {
+                break;
+            }
+            match edge_pattern {
+                EdgePattern::VariableLengthSimple(variable_pattern) => {
+                    if !variable_pattern.1.is_upper_bounded() || variable_pattern.1.max_count > 100
+                    {
+                        return true;
+                    }
+                }
+                EdgePattern::VariableLengthComplex(variable_pattern) => {
+                    if !variable_pattern.1.is_upper_bounded() || variable_pattern.1.max_count > 100
+                    {
+                        return true;
+                    }
+                }
+                _ => {}
+            }
+        }
+        false
     }
 
     fn get_candidate_nodes_considering_rarest_label<'a>(
@@ -464,7 +513,8 @@ impl QueryEngine {
                         let (edge, node) = steps[i];
                         pattern_fragments.push_front((EdgePattern::Simple(edge), node));
                     }
-                    pattern_fragments.push_front((EdgePattern::Simple(steps[num_steps - 1].0), *node));
+                    pattern_fragments
+                        .push_front((EdgePattern::Simple(steps[num_steps - 1].0), *node));
                     start_node = Node(Some(label));
                     break;
                 }

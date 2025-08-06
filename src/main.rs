@@ -15,9 +15,9 @@ mod helpers {
     pub(crate) mod variable_search_helpers;
 }
 mod search {
+    pub(crate) mod optimized_seen;
     pub(crate) mod search_engine;
     pub(crate) mod variable_length_search;
-    pub(crate) mod optimized_seen;
 }
 
 #[cfg(test)]

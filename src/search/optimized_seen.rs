@@ -5,9 +5,9 @@ use std::hash::{Hash, Hasher};
 /// Automatically switches to more memory-efficient representations for very large graphs
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum CompactVisited {
-    Small(u64),                    // For graphs with ≤64 nodes (8 bytes)
-    Large(Vec<u64>),              // For graphs with 65-10000 nodes (chunked bitsets)
-    VeryLarge(FxHashSet<usize>),  // For graphs with >10000 nodes (O(1) sparse hash set)
+    Small(u64),                  // For graphs with ≤64 nodes (8 bytes)
+    Large(Vec<u64>),             // For graphs with 65-10000 nodes (chunked bitsets)
+    VeryLarge(FxHashSet<usize>), // For graphs with >10000 nodes (O(1) sparse hash set)
 }
 
 impl CompactVisited {
@@ -42,9 +42,7 @@ impl CompactVisited {
                     false
                 }
             }
-            CompactVisited::VeryLarge(nodes) => {
-                nodes.contains(&node)
-            }
+            CompactVisited::VeryLarge(nodes) => nodes.contains(&node),
         }
     }
 
