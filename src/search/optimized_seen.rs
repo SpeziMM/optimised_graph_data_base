@@ -92,17 +92,29 @@ impl Hash for CompactVisited {
                 bits.hash(state);
             }
             CompactVisited::Large(chunks) => {
-                1u8.hash(state); // Discriminant  
-                chunks.hash(state);
+                1u8.hash(state);
+                chunks.len().hash(state);
+
+                let mut combined_hash: u64 = 0;
+                for &chunk in chunks {
+                    let mut temp_hasher = rustc_hash::FxHasher::default();
+                    chunk.hash(&mut temp_hasher);
+                    // Use wrapping_add to avoid overflow and maintain speed
+                    combined_hash = combined_hash.wrapping_add(temp_hasher.finish());
+                }
+                combined_hash.hash(state);
             }
             CompactVisited::VeryLarge(nodes) => {
-                2u8.hash(state); // Discriminant
-                // XOR all nodes for O(n) order-independent hashing
-                let mut xor_hash = 0usize;
+                2u8.hash(state);
+                nodes.len().hash(state);
+
+                let mut combined_hash: u64 = 0;
                 for &node in nodes {
-                    xor_hash ^= node;
+                    let mut temp_hasher = rustc_hash::FxHasher::default();
+                    node.hash(&mut temp_hasher);
+                    combined_hash = combined_hash.wrapping_add(temp_hasher.finish());
                 }
-                xor_hash.hash(state);
+                combined_hash.hash(state);
             }
         }
     }
