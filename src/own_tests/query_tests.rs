@@ -95,7 +95,7 @@ fn test_find_endpoints_empty_pattern() {
 }
 
 #[test]
-fn test_find_endpoints_with_pattern() {
+fn test_find_endpoints_simple_pattern() {
     let graph = create_simple_graph();
     let query_engine = QueryEngine::new(graph);
     let pattern = Pattern {
@@ -107,7 +107,23 @@ fn test_find_endpoints_with_pattern() {
     };
     let endpoints = query_engine.find_endpoints(pattern);
     assert_eq!(endpoints.len(), 1); // Expect one endpoint
-    assert_eq!(endpoints[0], 1); // The endpoint should be the node
+    assert_eq!(endpoints[0], 1); // The endpoint should be the node 
+    let pattern2 = Pattern {
+        start_node: input_parsing::Node(None),
+        pattern_fragments: vec![
+            (
+                EdgePattern::Simple(SimpleEdge(Some(0))),
+                input_parsing::Node(None),
+            ),
+            (
+                EdgePattern::Simple(SimpleEdge(None)),
+                input_parsing::Node(Some(2)),
+            ),
+        ],
+    };
+    let endpoints = query_engine.find_endpoints(pattern2);
+    assert_eq!(endpoints.len(), 1);
+    assert_eq!(endpoints[0], 2);
 }
 
 #[test]

@@ -4,7 +4,7 @@ use std::collections::VecDeque;
 use crate::graph::{self, Graph};
 use crate::helpers::search_helpers::{
     ComplexPauseState, PauseState, SearchAlgorithm, SearchConfig, SearchHelpers, SearchResult,
-    SearchState,
+    SearchState, SimpleSearchState,
 };
 use crate::input_parsing::{EdgePattern, SimpleEdge};
 use crate::search::variable_length_search::VariableLengthSearch;
@@ -103,34 +103,32 @@ impl<'a> SearchEngine<'a> {
         start_id: usize,
         result: &mut SearchResult,
     ) {
-        let mut nodes_to_process: VecDeque<(usize, usize)> = VecDeque::new();
-        let mut seen: FxHashSet<usize> = FxHashSet::default();
-        nodes_to_process.push_back((start_id, 0));
+        let mut nodes_to_process: VecDeque<SimpleSearchState> = VecDeque::new();
+        nodes_to_process.push_back(SimpleSearchState::new(start_id));
+        //Hashset storing all the seen (node, layer) tupels, as one node can appear in each layer only once
+        //let mut seen: FxHashSet<(usize, usize)> = FxHashSet::default();
+        let last_edge_index = config.pattern.pattern_fragments.len() - 1;
 
-        while let Some((node, layer)) = nodes_to_process.pop_front() {
-            seen.insert(node);
-
-            if layer == config.pattern.pattern_fragments.len() {
-                //The node is a result for the given pattern
-                match result {
-                    SearchResult::Match(found_match) => *found_match = true,
-                    SearchResult::NodesWithLength(items) => items.push((node, layer)),
-                }
-                if config.single_match {
-                    return;
-                } else {
-                    continue;
-                }
-            }
+        while let Some(search_state) = if config.algorithm == SearchAlgorithm::BFS {
+            nodes_to_process.pop_front()
+        } else {
+            nodes_to_process.pop_back()
+        } {
             let (edge_pattern, node_pattern) = if config.reverse {
-                let (edge, _) = &config.pattern.pattern_fragments[config.pattern.pattern_fragments.len() - 1 - layer];
-                let node = if layer == config.pattern.pattern_fragments.len() - 1 {&config.pattern.start_node} else {&config.pattern.pattern_fragments[config.pattern.pattern_fragments.len() - 2 - layer].1};
+                let (edge, _) =
+                    &config.pattern.pattern_fragments[last_edge_index - search_state.layer];
+
+                let node = if search_state.layer == last_edge_index {
+                    &config.pattern.start_node
+                } else {
+                    &config.pattern.pattern_fragments[last_edge_index - 1 - search_state.layer].1
+                };
                 (edge, node)
             } else {
-                let (edge, node) = &config.pattern.pattern_fragments[layer];
+                let (edge, node) = &config.pattern.pattern_fragments[search_state.layer];
                 (edge, node)
             };
-              
+
             let simple_edge = if let EdgePattern::Simple(value) = edge_pattern {
                 value
             } else {
@@ -143,9 +141,9 @@ impl<'a> SearchEngine<'a> {
                     let graph = self.graph;
                     Box::new(
                         (if config.reverse {
-                            self.graph.get_incoming_edges(node)
+                            self.graph.get_incoming_edges(search_state.current)
                         } else {
-                            self.graph.get_outgoing_edges(node)
+                            self.graph.get_outgoing_edges(search_state.current)
                         })
                         .iter()
                         .filter(move |edge| graph.edge_has_label(**edge, pattern_edge_label)),
@@ -153,9 +151,9 @@ impl<'a> SearchEngine<'a> {
                 }
                 None => Box::new(
                     (if config.reverse {
-                        self.graph.get_incoming_edges(node)
+                        self.graph.get_incoming_edges(search_state.current)
                     } else {
-                        self.graph.get_outgoing_edges(node)
+                        self.graph.get_outgoing_edges(search_state.current)
                     })
                     .iter(),
                 ),
@@ -169,15 +167,35 @@ impl<'a> SearchEngine<'a> {
                 }
             });
 
-           let matching_possible_neighbors: Box<dyn Iterator<Item = usize>> = match node_pattern.0 {
-                Some(label) => { let graph = self.graph; Box::new(possible_neighbors.filter(move |neighbor| graph.node_has_label(*neighbor, label)))},
-                None => Box::new(possible_neighbors),
+            let neighbors: Vec<usize> = match node_pattern.0 {
+                Some(label) => {
+                    let graph = self.graph;
+                    possible_neighbors
+                        .filter(move |neighbor| graph.node_has_label(*neighbor, label))
+                        .filter(|neighbor| !search_state.seen_on_path.contains(neighbor))
+                        .collect()
+                }
+                None => possible_neighbors
+                    .filter(|neighbor| !search_state.seen_on_path.contains(neighbor))
+                    .collect(),
             };
 
-            let neighbors = matching_possible_neighbors.filter(|possible_neighbor| !seen.contains(possible_neighbor));
-
             for neighbor in neighbors {
-                nodes_to_process.push_back((neighbor, layer + 1));
+                if search_state.layer == last_edge_index {
+                    //The node is a result for the given pattern
+                    match result {
+                        SearchResult::Match(found_match) => *found_match = true,
+                        SearchResult::NodesWithLength(items) => {
+                            items.push((neighbor, search_state.layer + 1))
+                        }
+                    }
+                    if config.single_match {
+                        return;
+                    } else {
+                        continue;
+                    }
+                }
+                nodes_to_process.push_back(search_state.extend(neighbor));
             }
         }
     }

@@ -15,7 +15,38 @@ pub enum SearchAlgorithm {
 #[derive(Debug, Clone)]
 pub enum SearchResult {
     Match(bool),
-    NodesWithLength(Vec<(usize, usize)>),
+    NodesWithLength(Vec<(usize, usize)>), //(node, length),
+}
+
+///Struct storing the data needed in a state during a simple search
+#[derive(Debug, Clone)]
+pub struct SimpleSearchState {
+    pub current: usize,
+    pub layer: usize,
+    pub seen_on_path: FxHashSet<usize>,
+}
+
+impl SimpleSearchState {
+    pub fn new(current: usize) -> Self {
+        let mut seen = FxHashSet::default();
+        seen.insert(current);
+        SimpleSearchState {
+            current: current,
+            layer: 0,
+            seen_on_path: seen,
+        }
+    }
+
+    pub fn extend(&self, neighbor: usize) -> Self {
+        let mut new_seen = self.seen_on_path.clone();
+        new_seen.insert(neighbor);
+
+        SimpleSearchState {
+            current: neighbor,
+            layer: self.layer + 1,
+            seen_on_path: new_seen,
+        }
+    }
 }
 
 ///Struct storing the data needed in a state during the search
@@ -25,39 +56,6 @@ pub struct SearchState {
     pub length: usize,
     pub seen: FxHashSet<usize>,
     pub pattern_step_idx: usize,
-}
-
-#[derive(Debug, Clone)]
-pub struct VariablePathState {
-    pub current: usize,
-    pub length: usize,
-    pub seen: FxHashSet<usize>,
-}
-
-pub struct PauseState<'a> {
-    pub variable_states: VecDeque<(VariablePathState, usize)>,
-    pub edge_pattern: SimpleEdge,
-    pub repetitions: &'a crate::input_parsing::Repetions,
-    pub end_node_label: Option<usize>,
-    pub search_state: SearchState,
-}
-
-pub struct ComplexPauseState<'a> {
-    pub variable_states: VecDeque<(SearchState, usize)>,
-    pub fragments: &'a [(crate::input_parsing::SimpleEdge, crate::input_parsing::Node)],
-    pub repetitions: &'a crate::input_parsing::Repetions,
-    pub end_node_label: Option<usize>,
-    pub search_state: SearchState,
-}
-
-/// Configuration for search operations
-#[derive(Clone)]
-pub struct SearchConfig<'a> {
-    pub pattern: &'a crate::input_parsing::Pattern,
-    pub reverse: bool,
-    pub single_match: bool,
-    pub end_node_label: Option<usize>,
-    pub algorithm: SearchAlgorithm,
 }
 
 impl SearchState {
@@ -90,6 +88,13 @@ impl SearchState {
     }
 }
 
+#[derive(Debug, Clone)]
+pub struct VariablePathState {
+    pub current: usize,
+    pub length: usize,
+    pub seen: FxHashSet<usize>,
+}
+
 impl VariablePathState {
     pub fn new(current: usize, length: usize, seen: FxHashSet<usize>) -> Self {
         VariablePathState {
@@ -113,6 +118,32 @@ impl VariablePathState {
 
         VariablePathState::new(neighbor, self.length + 1, new_seen)
     }
+}
+
+pub struct PauseState<'a> {
+    pub variable_states: VecDeque<(VariablePathState, usize)>,
+    pub edge_pattern: SimpleEdge,
+    pub repetitions: &'a crate::input_parsing::Repetions,
+    pub end_node_label: Option<usize>,
+    pub search_state: SearchState,
+}
+
+pub struct ComplexPauseState<'a> {
+    pub variable_states: VecDeque<(SearchState, usize)>,
+    pub fragments: &'a [(crate::input_parsing::SimpleEdge, crate::input_parsing::Node)],
+    pub repetitions: &'a crate::input_parsing::Repetions,
+    pub end_node_label: Option<usize>,
+    pub search_state: SearchState,
+}
+
+/// Configuration for search operations
+#[derive(Clone)]
+pub struct SearchConfig<'a> {
+    pub pattern: &'a crate::input_parsing::Pattern,
+    pub reverse: bool,
+    pub single_match: bool,
+    pub end_node_label: Option<usize>,
+    pub algorithm: SearchAlgorithm,
 }
 
 /// Helper functions for pattern matching and graph operations
