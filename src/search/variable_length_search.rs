@@ -45,7 +45,10 @@ impl<'a> VariableLengthSearch<'a> {
 
         // Global deduplication check - complex pattern
         let mut match_cnt = 0;
-        let mut _iteration_cnt = 0;
+        let can_extend = VariableSearchHelpers::can_extend_variable_path(
+            repetitions.min_count as usize,
+            repetitions,
+        );
 
 
         while let Some((path_state, reps)) = if config.algorithm == SearchAlgorithm::DFS {
@@ -53,7 +56,6 @@ impl<'a> VariableLengthSearch<'a> {
         } else {
             variable_states.pop_front()
         } {
-            _iteration_cnt += 1;
 
                     
             let key = (
@@ -114,7 +116,7 @@ impl<'a> VariableLengthSearch<'a> {
                 }
 
                 // prune too long paths
-                if !VariableSearchHelpers::can_extend_variable_path(next_reps, repetitions) {
+                if !can_extend {
                     continue;
                 }
 
@@ -168,14 +170,16 @@ impl<'a> VariableLengthSearch<'a> {
             };
 
         let mut match_cnt = 0;
-        let mut _iteration_cnt = 0;
+        let can_extend = VariableSearchHelpers::can_extend_variable_path(
+            repetitions.min_count as usize,
+            repetitions,
+        );
 
         while let Some((current_state, reps)) = if config.algorithm == SearchAlgorithm::DFS {
             variable_states.pop_back()
         } else {
             variable_states.pop_front()
         } {
-            _iteration_cnt += 1;
         
             // Deduplication key for complex pattern: (current, pattern_step_idx, reps, search_state_pattern_step_idx, seen)
             let seen_bv = {
@@ -239,11 +243,7 @@ impl<'a> VariableLengthSearch<'a> {
                     }
                 }
                 // prune too long paths
-                if pattern_params.is_last_step
-                    && !VariableSearchHelpers::can_extend_variable_path(
-                        pattern_params.new_rep,
-                        repetitions,
-                    )
+                if !can_extend
                 {
                     continue;
                 }
