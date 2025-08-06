@@ -45,10 +45,7 @@ impl<'a> VariableLengthSearch<'a> {
 
         // Global deduplication check - complex pattern
         let mut match_cnt = 0;
-        let can_extend = VariableSearchHelpers::can_extend_variable_path(
-            repetitions.min_count as usize,
-            repetitions,
-        );
+       
 
 
         while let Some((path_state, reps)) = if config.algorithm == SearchAlgorithm::DFS {
@@ -57,7 +54,7 @@ impl<'a> VariableLengthSearch<'a> {
             variable_states.pop_front()
         } {
 
-                    
+
             let key = (
                 path_state.current,
                 search_state.pattern_step_idx,
@@ -70,6 +67,11 @@ impl<'a> VariableLengthSearch<'a> {
 
             let next_reps = reps + 1; // Number of steps after taking this step
             let could_complete_pattern = next_reps >= repetitions.min_count as usize;
+
+            let can_extend = VariableSearchHelpers::can_extend_variable_path(
+                next_reps,
+                repetitions,
+            );
 
             let neighbors = {
                 VariableSearchHelpers::find_variable_neighbors(
@@ -170,11 +172,7 @@ impl<'a> VariableLengthSearch<'a> {
             };
 
         let mut match_cnt = 0;
-        let can_extend = VariableSearchHelpers::can_extend_variable_path(
-            repetitions.min_count as usize,
-            repetitions,
-        );
-
+      
         while let Some((current_state, reps)) = if config.algorithm == SearchAlgorithm::DFS {
             variable_states.pop_back()
         } else {
@@ -211,6 +209,12 @@ impl<'a> VariableLengthSearch<'a> {
                 reps,
                 config,
             );
+
+            let can_extend = VariableSearchHelpers::can_extend_variable_path(
+                pattern_params.new_rep,
+            repetitions,
+            );
+
 
             // Find neighbors but filter out those already seen at this pattern step
             let neighbors: Vec<usize> = {
