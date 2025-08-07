@@ -1,5 +1,3 @@
 #! /bin/sh
 
-# TODO: modify this script to execute the application
-
 exec ./target/release/effcpp_final_2025

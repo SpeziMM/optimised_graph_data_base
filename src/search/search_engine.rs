@@ -1,4 +1,3 @@
-use rustc_hash::FxHashSet;
 use std::collections::VecDeque;
 
 use crate::graph::Graph;
