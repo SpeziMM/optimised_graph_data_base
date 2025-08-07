@@ -1,5 +1,3 @@
 #! /bin/sh
 
-# TODO: modify this script to build your project
-
 cargo build --release
