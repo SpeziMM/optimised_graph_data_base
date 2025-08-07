@@ -194,10 +194,14 @@ impl QueryEngine {
                 }
             }
 
-            for (node, length) in lengths {
-                result.push((start_id, node, length));
-            }
+            result.append(
+                &mut lengths
+                    .iter()
+                    .map(|(node, length)| (start_id, *node, *length))
+                    .collect(),
+            );
         }
+        result.dedup();
         result
     }
 
@@ -221,6 +225,7 @@ impl QueryEngine {
         contained_node_labels: Vec<usize>,
         contained_edge_labels: Vec<usize>,
     ) -> &'a [usize] {
+
         if reverse && !pattern.pattern_fragments.is_empty() {
             return self.get_candidate_nodes(pattern.pattern_fragments.last().unwrap().1.0);
         } else {

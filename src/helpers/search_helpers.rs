@@ -1,9 +1,8 @@
 use std::collections::VecDeque;
 
 use crate::graph::{Edge, Graph};
-use crate::parsing::input_parsing::{EdgePattern, Pattern, SimpleEdge};
+use crate::parsing::input_parsing::{EdgePattern, SimpleEdge};
 use crate::search::optimized_seen::CompactVisited;
-use rustc_hash::FxHashSet;
 
 ///Enum storing the possible search algorithms
 #[derive(Debug, Clone, PartialEq)]
@@ -16,39 +15,8 @@ pub enum SearchAlgorithm {
 #[derive(Debug, Clone)]
 pub enum SearchResult {
     Match(bool),
-    NodesWithLength(Vec<(usize, usize)>), //(node, length),
     Nodes(Vec<usize>),
-}
-
-///Struct storing the data needed in a state during a simple search
-#[derive(Debug, Clone)]
-pub struct SimpleSearchState {
-    pub current: usize,
-    pub layer: usize,
-    pub seen_on_path: FxHashSet<usize>,
-}
-
-impl SimpleSearchState {
-    pub fn new(current: usize) -> Self {
-        let mut seen = FxHashSet::default();
-        seen.insert(current);
-        SimpleSearchState {
-            current: current,
-            layer: 0,
-            seen_on_path: seen,
-        }
-    }
-
-    pub fn extend(&self, neighbor: usize) -> Self {
-        let mut new_seen = self.seen_on_path.clone();
-        new_seen.insert(neighbor);
-
-        SimpleSearchState {
-            current: neighbor,
-            layer: self.layer + 1,
-            seen_on_path: new_seen,
-        }
-    }
+    NodesWithLength(Vec<(usize, usize)>),
 }
 
 ///Struct storing the data needed in a state during the search
@@ -60,34 +28,11 @@ pub struct SearchState {
     pub pattern_step_idx: usize,
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct VariablePathState {
     pub current: usize,
     pub length: usize,
     pub seen: CompactVisited,
-}
-
-impl VariablePathState {
-    pub fn new(current: usize, length: usize, seen: CompactVisited) -> Self {
-        VariablePathState {
-            current,
-            length,
-            seen,
-        }
-    }
-
-    pub fn from_search_state(search_state: &SearchState) -> Self {
-        VariablePathState {
-            current: search_state.current,
-            length: search_state.length,
-            seen: search_state.seen.clone(),
-        }
-    }
-
-    pub fn extend(&self, neighbor: usize) -> Self {
-        let new_seen = self.seen.with_node_set(neighbor);
-        VariablePathState::new(neighbor, self.length + 1, new_seen)
-    }
 }
 
 pub struct PauseState<'a> {
@@ -147,6 +92,29 @@ impl SearchState {
             seen: new_seen,
             pattern_step_idx: new_pattern_step_idx,
         }
+    }
+}
+
+impl VariablePathState {
+    pub fn new(current: usize, length: usize, seen: CompactVisited) -> Self {
+        VariablePathState {
+            current,
+            length,
+            seen,
+        }
+    }
+
+    pub fn from_search_state(search_state: &SearchState) -> Self {
+        VariablePathState {
+            current: search_state.current,
+            length: search_state.length,
+            seen: search_state.seen.clone(),
+        }
+    }
+
+    pub fn extend(&self, neighbor: usize) -> Self {
+        let new_seen = self.seen.with_node_set(neighbor);
+        VariablePathState::new(neighbor, self.length + 1, new_seen)
     }
 }
 
@@ -246,16 +214,5 @@ impl SearchHelpers {
             }
         }
         neighbors
-    }
-
-    /// Checks if a pattern contains an edge_pattern, that has a variable length
-    pub fn pattern_contains_variable_length(pattern: &Pattern) -> bool {
-        for (edge_pattern, _) in &pattern.pattern_fragments {
-            if let EdgePattern::Simple(_) = edge_pattern {
-            } else {
-                return true;
-            }
-        }
-        return false;
     }
 }
