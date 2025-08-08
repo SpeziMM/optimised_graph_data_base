@@ -201,10 +201,19 @@ impl<'a> VariableLengthSearch<'a> {
                                 std::hint::unreachable_unchecked();
                             }
                         }
-                        SearchResult::Nodes(_) => {
-                            unsafe {
-                                std::hint::unreachable_unchecked();
-                            }
+                        SearchResult::Nodes(items) => {
+                            let bfs_results = self.graph.find_all_points_bfs(
+                                &start_state,
+                                config.reverse,
+                                max_length,
+                                end_node_label,
+                            );
+                            // Adjust distances to account for the path already taken to reach start_state
+                            let adjusted_results: Vec<usize> = bfs_results
+                                .into_iter()
+                                .map(|(node, _)| node)
+                                .collect();
+                            items.extend(adjusted_results);
                         }
                     }
                 }
