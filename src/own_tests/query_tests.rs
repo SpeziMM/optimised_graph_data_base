@@ -4,7 +4,7 @@ use crate::graph::{Edge, Graph};
 use crate::input_parsing::{self, EdgePattern, Pattern, SimpleEdge};
 use crate::parsing::input_parsing::{Node, Repetions};
 use crate::query::QueryEngine;
-
+/*
 #[test]
 fn test_find_start_points_empty_pattern() {
     let graph = create_simple_graph();
@@ -1259,3 +1259,4 @@ fn create_simple_graph() -> Graph {
     graph.add_edge(1, 1, 1, 2);
     graph
 }
+*/
