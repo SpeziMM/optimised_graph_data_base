@@ -1,6 +1,6 @@
 use std::collections::VecDeque;
 
-use rustc_hash::{FxHashMap, FxHashSet};
+use rustc_hash::FxHashMap;
 
 use crate::graph::Graph;
 use crate::helpers::search_helpers::SearchConfig;
@@ -129,7 +129,7 @@ impl QueryEngine {
         let first_node_rare = if let Some(start_label) = pattern.start_node.0 {
             let start_label_frequency = self.graph.get_nodes_by_label(start_label).len();
             let total_nodes = self.graph.get_parameters().0;
-            start_label_frequency < total_nodes / 5 // Less than 1/5 of all nodes
+            start_label_frequency < total_nodes / 5 
         } else {
             false
         };
@@ -189,13 +189,85 @@ impl QueryEngine {
         result
     }
 
-    /// Placeholder for pairs finding logic
+    /// Find pairs with optimization to start from rarest label
     pub fn find_pairs(
         &self,
         pattern: Pattern,
         contained_node_labels: Vec<usize>,
         contained_edge_labels: Vec<usize>,
     ) -> Vec<(usize, usize, usize)> {
+        // Check if we should start from the end node (if it's rarer than start node)
+        let start_node_freq = if let Some(start_label) = pattern.start_node.0 {
+            self.graph.get_nodes_by_label(start_label).len()
+        } else {
+            usize::MAX // No label means not selective
+        };
+
+        let end_node_freq = if !pattern.pattern_fragments.is_empty() {
+            if let Some(end_label) = pattern.pattern_fragments.last().unwrap().1.0 {
+                self.graph.get_nodes_by_label(end_label).len()
+            } else {
+                usize::MAX // No label means not selective
+            }
+        } else {
+            usize::MAX
+        };
+
+        // Determine if we should search from end to start (reverse)
+        let use_reverse = end_node_freq < start_node_freq;
+
+        if use_reverse {
+            // Search from end nodes backward to find start nodes
+            let mut dont_use = Vec::new();
+            let end_nodes = self.get_candidate_nodes_general(
+                &pattern,
+                true, // reverse = true to get end nodes
+                &mut dont_use,
+                contained_node_labels,
+                contained_edge_labels,
+            );
+
+            let mut start_end_pairs: FxHashMap<(usize, usize), usize> = FxHashMap::default();
+            let mut search_engine = SearchEngine::new(&self.graph);
+
+            for &end_id in end_nodes {
+                let config = SearchConfig {
+                    pattern: &pattern,
+                    reverse: true, // Search backwards
+                    single_match: false,
+                    end_node_label: pattern.start_node.0, // Look for start node label
+                    algorithm: crate::helpers::search_helpers::SearchAlgorithm::BFS,
+                };
+
+                let results: Vec<(usize, usize)> = search_engine.find_nodes_with_length(end_id, config);
+
+                // Deduplicate and keep minimum distance for each (start_node, end_id) pair
+                for (start_node, length) in results {
+                    let key = (start_node, end_id);
+                    match start_end_pairs.get(&key) {
+                        Some(&existing_length) => {
+                            if length < existing_length {
+                                start_end_pairs.insert(key, length);
+                            }
+                        }
+                        None => {
+                            start_end_pairs.insert(key, length);
+                        }
+                    }
+                }
+            }
+
+            // Convert HashMap to result vector
+            let mut result: Vec<(usize, usize, usize)> = start_end_pairs
+                .into_iter()
+                .map(|((start_node, end_node), length)| (start_node, end_node, length))
+                .collect();
+
+            result.sort_unstable();
+            return result;
+        }
+
+        // Default: search from start nodes 
         let mut dont_use = Vec::new();
         let start_nodes = self.get_candidate_nodes_general(
             &pattern,
@@ -205,12 +277,10 @@ impl QueryEngine {
             contained_edge_labels,
         );
 
-        let mut result = Vec::new();
+        let mut start_end_pairs: FxHashMap<(usize, usize), usize> = FxHashMap::default();
         let mut search_engine = SearchEngine::new(&self.graph);
 
         for &start_id in start_nodes {
-            let mut end_nodes: FxHashSet<usize> = FxHashSet::default();
-            let mut lengths: FxHashMap<usize, usize> = FxHashMap::default();
             let config = SearchConfig {
                 pattern: &pattern,
                 reverse: false,
@@ -222,24 +292,29 @@ impl QueryEngine {
             let results: Vec<(usize, usize)> =
                 search_engine.find_nodes_with_length(start_id, config);
 
-            //Deduplicate results
-            for (end_node, length) in &results {
-                if !end_nodes.contains(end_node) {
-                    end_nodes.insert(*end_node);
-                    lengths.insert(*end_node, *length);
-                } else if *length < *lengths.get(end_node).unwrap() {
-                    lengths.insert(*end_node, *length);
+            // Deduplicate and keep minimum distance for each (start_id, end_node) pair
+            for (end_node, length) in results {
+                let key = (start_id, end_node);
+                match start_end_pairs.get(&key) {
+                    Some(&existing_length) => {
+                        if length < existing_length {
+                            start_end_pairs.insert(key, length);
+                        }
+                    }
+                    None => {
+                        start_end_pairs.insert(key, length);
+                    }
                 }
             }
-
-            result.append(
-                &mut lengths
-                    .iter()
-                    .map(|(node, length)| (start_id, *node, *length))
-                    .collect(),
-            );
         }
-        result.dedup();
+
+        // Convert HashMap to result vector
+        let mut result: Vec<(usize, usize, usize)> = start_end_pairs
+            .into_iter()
+            .map(|((start_node, end_node), length)| (start_node, end_node, length))
+            .collect();
+
+        result.sort_unstable();
         result
     }
 
