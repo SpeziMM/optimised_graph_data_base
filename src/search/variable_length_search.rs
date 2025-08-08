@@ -23,7 +23,7 @@ impl<'a> VariableLengthSearch<'a> {
     pub fn new(graph: &'a Graph) -> Self {
         Self {
             graph,
-            max_seen_size: max(20_000, graph.get_parameters().1),
+            max_seen_size: max(10_000, graph.get_parameters().1 / 10), // Optimization: Much smaller limit
         }
     }
     pub fn process_variable_pattern(
