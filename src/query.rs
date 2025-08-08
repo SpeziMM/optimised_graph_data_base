@@ -1,5 +1,4 @@
-
-use rustc_hash::{FxHashMap};
+use rustc_hash::FxHashMap;
 
 use crate::graph::Graph;
 use crate::helpers::search_helpers::{SearchConfig, SearchHelpers};
@@ -35,47 +34,33 @@ impl QueryEngine {
                 let edge = self.graph.get_edge_by_id(id);
                 output_parsing::parse_get_edge_results(id, edge, &edge_labels[edge.label])
             }
-            Command::Startpoints(pattern_opt) => {
-                match pattern_opt {
-                    None => output_parsing::parse_startpoints_results(Vec::new()),
-                    Some(pattern) => {
-                        let result = self.find_startpoints(
-                            pattern,
-                        );
-                        output_parsing::parse_startpoints_results(result)
-                    }
+            Command::Startpoints(pattern_opt) => match pattern_opt {
+                None => output_parsing::parse_startpoints_results(Vec::new()),
+                Some(pattern) => {
+                    let result = self.find_startpoints(pattern);
+                    output_parsing::parse_startpoints_results(result)
                 }
-            }
-            Command::Endpoints(pattern_opt,) => {
-                match pattern_opt {
-                    None => output_parsing::parse_endpoints_results(Vec::new()),
-                    Some(pattern) => {
-                        let result = self.find_endpoints(
-                            pattern,
-                        );
-                        output_parsing::parse_endpoints_results(result)
-                    }
+            },
+            Command::Endpoints(pattern_opt) => match pattern_opt {
+                None => output_parsing::parse_endpoints_results(Vec::new()),
+                Some(pattern) => {
+                    let result = self.find_endpoints(pattern);
+                    output_parsing::parse_endpoints_results(result)
                 }
-            }
-            Command::Pairs(pattern_opt,) => {
-                match pattern_opt {
-                    None => output_parsing::parse_pairs_results(Vec::new()),
-                    Some(pattern) => {
-                        let result =
-                            self.find_pairs(pattern,);
-                        output_parsing::parse_pairs_results(result)
-                    }
+            },
+            Command::Pairs(pattern_opt) => match pattern_opt {
+                None => output_parsing::parse_pairs_results(Vec::new()),
+                Some(pattern) => {
+                    let result = self.find_pairs(pattern);
+                    output_parsing::parse_pairs_results(result)
                 }
-            }
+            },
             Command::Exit => String::new(),
         }
     }
 
     /// Find all startpoints that match the given pattern
-    pub fn find_startpoints(
-        &mut self,
-        pattern: Pattern,
-    ) -> Vec<usize> {
+    pub fn find_startpoints(&mut self, pattern: Pattern) -> Vec<usize> {
         let mut node_label_information = Vec::new();
         if !SearchHelpers::pattern_contains_variable_length(&pattern)
             && pattern.pattern_fragments.len() > 1
@@ -106,10 +91,7 @@ impl QueryEngine {
     }
 
     /// Find all endpoints that match the given pattern
-    pub fn find_endpoints(
-        &mut self,
-        pattern: Pattern,
-    ) -> Vec<usize> {
+    pub fn find_endpoints(&mut self, pattern: Pattern) -> Vec<usize> {
         // Check if we should use the optimization:
         // - Last node isn't specified (end of pattern has no label)
         // - First node label is specified and occurs in less than 1/5 of all nodes
@@ -184,10 +166,7 @@ impl QueryEngine {
     }
 
     /// Find pairs with optimization to start from rarest label
-    pub fn find_pairs(
-        &mut self,
-        pattern: Pattern,
-    ) -> Vec<(usize, usize, usize)> {
+    pub fn find_pairs(&mut self, pattern: Pattern) -> Vec<(usize, usize, usize)> {
         // Check if we should start from the end node (if it's rarer than start node)
         let start_node_freq = if let Some(start_label) = pattern.start_node.0 {
             self.graph.get_nodes_by_label(start_label).len()

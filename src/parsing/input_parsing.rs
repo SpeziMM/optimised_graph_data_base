@@ -259,19 +259,13 @@ impl<'a> ParseCommandInstance<'a> {
 
         if self.input[0] == b'S' {
             self.running_idx = 12;
-            Command::Startpoints(
-                self.parse_pattern(),
-            )
+            Command::Startpoints(self.parse_pattern())
         } else if self.input[0] == b'E' {
             self.running_idx = 10;
-            Command::Endpoints(
-                self.parse_pattern(),
-            )
+            Command::Endpoints(self.parse_pattern())
         } else {
             self.running_idx = 6;
-            Command::Pairs(
-                self.parse_pattern(),
-            )
+            Command::Pairs(self.parse_pattern())
         }
     }
 
@@ -377,14 +371,9 @@ impl<'a> ParseCommandInstance<'a> {
             let repetitions = self.parse_repetitions();
 
             match aborted_simple_edge {
-                None => {
-                    if repetitions.min_count == 1 {
-                    }
-                    ParseEdgePatternResult::Success(EdgePattern::VariableLengthComplex(Box::new((
-                        pattern_fragments,
-                        repetitions,
-                    ))))
-                }
+                None => ParseEdgePatternResult::Success(EdgePattern::VariableLengthComplex(
+                    Box::new((pattern_fragments, repetitions)),
+                )),
                 Some(simple_edge) => {
                     if repetitions.min_count > 1 {
                         ParseEdgePatternResult::Fail
@@ -669,12 +658,10 @@ mod unit_tests {
         );
         assert_eq!(
             parse_instance.parse_command(),
-            Command::Pairs(
-                Some(Pattern {
-                    start_node: Node(None),
-                    pattern_fragments: vec![(EdgePattern::Simple(SimpleEdge(None)), Node(None))]
-                }),
-            )
+            Command::Pairs(Some(Pattern {
+                start_node: Node(None),
+                pattern_fragments: vec![(EdgePattern::Simple(SimpleEdge(None)), Node(None))]
+            }),)
         );
 
         parse_instance = ParseCommandInstance::new(
@@ -684,15 +671,10 @@ mod unit_tests {
         );
         assert_eq!(
             parse_instance.parse_command(),
-            Command::Endpoints(
-                Some(Pattern {
-                    start_node: Node(Some(0)),
-                    pattern_fragments: vec![(
-                        EdgePattern::Simple(SimpleEdge(Some(0))),
-                        Node(Some(1))
-                    )]
-                }),
-            )
+            Command::Endpoints(Some(Pattern {
+                start_node: Node(Some(0)),
+                pattern_fragments: vec![(EdgePattern::Simple(SimpleEdge(Some(0))), Node(Some(1)))]
+            }),)
         );
 
         parse_instance = ParseCommandInstance::new(
@@ -702,24 +684,22 @@ mod unit_tests {
         );
         assert_eq!(
             parse_instance.parse_command(),
-            Command::Startpoints(
-                Some(Pattern {
-                    start_node: Node(Some(2)),
-                    pattern_fragments: vec![
-                        (
-                            EdgePattern::VariableLengthSimple(Box::new((
-                                SimpleEdge(None),
-                                Repetions {
-                                    min_count: 1,
-                                    max_count: 2
-                                }
-                            ))),
-                            Node(None)
-                        ),
-                        (EdgePattern::Simple(SimpleEdge(Some(1))), Node(Some(3)))
-                    ]
-                }),
-            )
+            Command::Startpoints(Some(Pattern {
+                start_node: Node(Some(2)),
+                pattern_fragments: vec![
+                    (
+                        EdgePattern::VariableLengthSimple(Box::new((
+                            SimpleEdge(None),
+                            Repetions {
+                                min_count: 1,
+                                max_count: 2
+                            }
+                        ))),
+                        Node(None)
+                    ),
+                    (EdgePattern::Simple(SimpleEdge(Some(1))), Node(Some(3)))
+                ]
+            }),)
         );
 
         parse_instance = ParseCommandInstance::new(
@@ -729,24 +709,22 @@ mod unit_tests {
         );
         assert_eq!(
             parse_instance.parse_command(),
-            Command::Pairs(
-                Some(Pattern {
-                    start_node: Node(Some(4)),
-                    pattern_fragments: vec![(
-                        EdgePattern::VariableLengthComplex(Box::new((
-                            vec![
-                                (SimpleEdge(Some(2)), Node(None)),
-                                (SimpleEdge(None), Node(Some(5)))
-                            ],
-                            Repetions {
-                                min_count: 1,
-                                max_count: 0
-                            }
-                        ))),
-                        Node(Some(6))
-                    )]
-                }),
-            )
+            Command::Pairs(Some(Pattern {
+                start_node: Node(Some(4)),
+                pattern_fragments: vec![(
+                    EdgePattern::VariableLengthComplex(Box::new((
+                        vec![
+                            (SimpleEdge(Some(2)), Node(None)),
+                            (SimpleEdge(None), Node(Some(5)))
+                        ],
+                        Repetions {
+                            min_count: 1,
+                            max_count: 0
+                        }
+                    ))),
+                    Node(Some(6))
+                )]
+            }),)
         );
 
         parse_instance = ParseCommandInstance::new(
@@ -756,37 +734,35 @@ mod unit_tests {
         );
         assert_eq!(
             parse_instance.parse_command(),
-            Command::Endpoints(
-                Some(Pattern {
-                    start_node: Node(Some(7)),
-                    pattern_fragments: vec![
-                        (
-                            EdgePattern::VariableLengthComplex(Box::new((
-                                vec![
-                                    (SimpleEdge(Some(3)), Node(Some(8))),
-                                    (SimpleEdge(Some(4)), Node(Some(9)))
-                                ],
-                                Repetions {
-                                    min_count: 23874,
-                                    max_count: 23875
-                                }
-                            ))),
-                            Node(Some(10))
-                        ),
-                        (EdgePattern::Simple(SimpleEdge(Some(5))), Node(Some(11))),
-                        (
-                            EdgePattern::VariableLengthComplex(Box::new((
-                                vec![(SimpleEdge(Some(6)), Node(Some(12)))],
-                                Repetions {
-                                    min_count: 823745,
-                                    max_count: 0
-                                }
-                            ))),
-                            Node(Some(13))
-                        )
-                    ]
-                }),
-            )
+            Command::Endpoints(Some(Pattern {
+                start_node: Node(Some(7)),
+                pattern_fragments: vec![
+                    (
+                        EdgePattern::VariableLengthComplex(Box::new((
+                            vec![
+                                (SimpleEdge(Some(3)), Node(Some(8))),
+                                (SimpleEdge(Some(4)), Node(Some(9)))
+                            ],
+                            Repetions {
+                                min_count: 23874,
+                                max_count: 23875
+                            }
+                        ))),
+                        Node(Some(10))
+                    ),
+                    (EdgePattern::Simple(SimpleEdge(Some(5))), Node(Some(11))),
+                    (
+                        EdgePattern::VariableLengthComplex(Box::new((
+                            vec![(SimpleEdge(Some(6)), Node(Some(12)))],
+                            Repetions {
+                                min_count: 823745,
+                                max_count: 0
+                            }
+                        ))),
+                        Node(Some(13))
+                    )
+                ]
+            }),)
         );
 
         parse_instance = ParseCommandInstance::new(
@@ -807,15 +783,13 @@ mod unit_tests {
         );
         assert_eq!(
             parse_instance.parse_command(),
-            Command::Endpoints(
-                Some(Pattern {
-                    start_node: Node(Some(7)),
-                    pattern_fragments: (vec![
-                        (EdgePattern::Simple(SimpleEdge(Some(4))), Node(Some(8))),
-                        (EdgePattern::Simple(SimpleEdge(Some(5))), Node(Some(9)))
-                    ])
-                }),
-            )
+            Command::Endpoints(Some(Pattern {
+                start_node: Node(Some(7)),
+                pattern_fragments: (vec![
+                    (EdgePattern::Simple(SimpleEdge(Some(4))), Node(Some(8))),
+                    (EdgePattern::Simple(SimpleEdge(Some(5))), Node(Some(9)))
+                ])
+            }),)
         )
     }
 }

@@ -1,4 +1,4 @@
-use crate::graph::{Graph};
+use crate::graph::Graph;
 use crate::input_parsing::{self, EdgePattern, Pattern, SimpleEdge};
 use crate::query::QueryEngine;
 

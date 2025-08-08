@@ -49,7 +49,6 @@ impl SimpleSearchState {
     }
 }
 
-
 ///Struct storing the data needed in a state during the search
 #[derive(Debug, Clone)]
 pub struct SearchState {

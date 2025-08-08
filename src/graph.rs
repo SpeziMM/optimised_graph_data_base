@@ -35,7 +35,6 @@ pub struct Graph {
     distances_to_label: Vec<Vec<u32>>,
     distances_to_label_reverse: Vec<Vec<u32>>,
 
-
     // So we don't have to create a new Vector for every get_all_node_ids() call
     all_node_ids: Vec<usize>,
 }
@@ -228,7 +227,7 @@ impl Graph {
             }
             while let Some((node, layer)) = queue.pop_front() {
                 result[node] = layer;
-                
+
                 let neighbors: Box<dyn Iterator<Item = usize>> = if !reverse {
                     Box::new(
                         self.get_node_by_id(node)
@@ -264,7 +263,6 @@ impl Graph {
         }
     }
 }
-
 
 /// The unit tests for the graph module
 #[cfg(test)]

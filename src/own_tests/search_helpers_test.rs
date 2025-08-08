@@ -81,4 +81,3 @@ fn test_pattern_contains_variable_length() {
         pattern_fragments: vec![(EdgePattern::Simple(SimpleEdge(None)), Node(None)),]
     }));
 }
-

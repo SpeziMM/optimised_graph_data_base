@@ -105,7 +105,12 @@ impl<'a> SearchEngine<'a> {
 
     /// Find nodes  where the path from the start point is matching the pattern.
     /// Returns a vector with all the found endnodes.
-    pub fn find_nodes(&mut self, start_id: usize, node_label_information: &[Option<usize>], config: SearchConfig<'a>) -> Vec<usize> {
+    pub fn find_nodes(
+        &mut self,
+        start_id: usize,
+        node_label_information: &[Option<usize>],
+        config: SearchConfig<'a>,
+    ) -> Vec<usize> {
         if config.pattern.pattern_fragments.is_empty() {
             return vec![start_id];
         }
