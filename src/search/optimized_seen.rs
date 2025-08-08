@@ -14,7 +14,7 @@ impl CompactVisited {
     pub fn new(max_nodes: usize) -> Self {
         if max_nodes <= 64 {
             CompactVisited::Small(0)
-        } else if max_nodes <= 10_000 {
+        } else if max_nodes <= 20_000 {
             let chunks = (max_nodes + 63) / 64; // Round up division
             CompactVisited::Large(vec![0; chunks])
         } else {
