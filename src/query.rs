@@ -200,21 +200,21 @@ impl QueryEngine {
         let start_node_freq = if let Some(start_label) = pattern.start_node.0 {
             self.graph.get_nodes_by_label(start_label).len()
         } else {
-            usize::MAX // No label means not selective
+            usize::MAX 
         };
 
         let end_node_freq = if !pattern.pattern_fragments.is_empty() {
             if let Some(end_label) = pattern.pattern_fragments.last().unwrap().1.0 {
                 self.graph.get_nodes_by_label(end_label).len()
             } else {
-                usize::MAX // No label means not selective
+                usize::MAX 
             }
         } else {
             usize::MAX
         };
 
         // Determine if we should search from end to start (reverse)
-        let use_reverse = end_node_freq < start_node_freq;
+        let use_reverse = end_node_freq * 3 < start_node_freq;
 
         if use_reverse {
             // Search from end nodes backward to find start nodes
