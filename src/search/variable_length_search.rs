@@ -181,21 +181,7 @@ impl<'a> VariableLengthSearch<'a> {
                 // Process all variable states with BFS optimization
                 while let Some((start_state, _)) = variable_states.pop_front() {
                     match result {
-                        SearchResult::Nodes(items) => {
-                            let bfs_results = self.graph.find_all_points_bfs(
-                                &start_state,
-                                config.reverse,
-                                max_length,
-                                end_node_label,
-                            );
-                            items.extend(bfs_results.into_iter().map(|(node, _)| node));
-                        }
-                        SearchResult::Match(_found_match) => {
-                            debug_assert!(
-                                true,
-                                "BFS optimization should not be used with SearchResult::Match"
-                            );
-                        }
+                        // Only SearchResult::NodesWithLength is supported in BFS optimization
                         SearchResult::NodesWithLength(items) => {
                             let bfs_results = self.graph.find_all_points_bfs(
                                 &start_state,
@@ -209,6 +195,16 @@ impl<'a> VariableLengthSearch<'a> {
                                 .map(|(node, distance)| (node, distance + start_state.length))
                                 .collect();
                             items.extend(adjusted_results);
+                        }
+                        SearchResult::Match(_) => {
+                            unsafe {
+                                std::hint::unreachable_unchecked();
+                            }
+                        }
+                        SearchResult::Nodes(_) => {
+                            unsafe {
+                                std::hint::unreachable_unchecked();
+                            }
                         }
                     }
                 }
