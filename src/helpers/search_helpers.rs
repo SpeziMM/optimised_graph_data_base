@@ -1,7 +1,9 @@
 use std::collections::VecDeque;
 
+use rustc_hash::FxHashSet;
+
 use crate::graph::{Edge, Graph};
-use crate::parsing::input_parsing::{EdgePattern, SimpleEdge};
+use crate::parsing::input_parsing::{EdgePattern, Pattern, SimpleEdge};
 use crate::search::optimized_seen::CompactVisited;
 
 ///Enum storing the possible search algorithms
@@ -18,6 +20,35 @@ pub enum SearchResult {
     Nodes(Vec<usize>),
     NodesWithLength(Vec<(usize, usize)>),
 }
+
+///Struct storing the data needed in a state during a simple search
+#[derive(Debug, Clone)]
+pub struct SimpleSearchState {
+    pub current: usize,
+    pub seen_on_path: FxHashSet<usize>,
+}
+
+impl SimpleSearchState {
+    pub fn new(current: usize) -> Self {
+        let mut seen = FxHashSet::default();
+        seen.insert(current);
+        SimpleSearchState {
+            current: current,
+            seen_on_path: seen,
+        }
+    }
+
+    pub fn extend(&self, neighbor: usize) -> Self {
+        let mut new_seen = self.seen_on_path.clone();
+        new_seen.insert(neighbor);
+
+        SimpleSearchState {
+            current: neighbor,
+            seen_on_path: new_seen,
+        }
+    }
+}
+
 
 ///Struct storing the data needed in a state during the search
 #[derive(Debug, Clone)]
@@ -214,5 +245,16 @@ impl SearchHelpers {
             }
         }
         neighbors
+    }
+
+    /// Checks if a pattern contains an edge_pattern, that has a variable length
+    pub fn pattern_contains_variable_length(pattern: &Pattern) -> bool {
+        for (edge_pattern, _) in &pattern.pattern_fragments {
+            if let EdgePattern::Simple(_) = edge_pattern {
+            } else {
+                return true;
+            }
+        }
+        return false;
     }
 }

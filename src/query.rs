@@ -1,10 +1,9 @@
-use std::collections::VecDeque;
 
-use rustc_hash::{FxHashMap, FxHashSet};
+use rustc_hash::{FxHashMap};
 
 use crate::graph::Graph;
-use crate::helpers::search_helpers::SearchConfig;
-use crate::parsing::input_parsing::{Command, EdgePattern, Node, Pattern, SimpleEdge};
+use crate::helpers::search_helpers::{SearchConfig, SearchHelpers};
+use crate::parsing::input_parsing::{Command, EdgePattern, Pattern, SimpleEdge};
 use crate::parsing::output_parsing;
 use crate::search::search_engine::SearchEngine;
 
@@ -19,7 +18,7 @@ impl QueryEngine {
 
     /// Execute query commands
     pub fn execute_command(
-        &self,
+        &mut self,
         command: Command,
         node_labels: &[String],
         edge_labels: &[String],
@@ -74,16 +73,17 @@ impl QueryEngine {
 
     /// Find all startpoints that match the given pattern
     pub fn find_startpoints(
-        &self,
+        &mut self,
         pattern: Pattern,
     ) -> Vec<usize> {
-        let mut dont_use = Vec::new();
-        let start_nodes = self.get_candidate_nodes_general(
-            &pattern,
-            false,
-            &mut dont_use,
-        );
+        let mut node_label_information = Vec::new();
+        if !SearchHelpers::pattern_contains_variable_length(&pattern)
+            && pattern.pattern_fragments.len() > 1
+        {
+            node_label_information = self.find_node_labels_in_pattern(&pattern, false);
+        }
 
+        let start_nodes = self.get_candidate_nodes(pattern.start_node.0);
         let mut result = Vec::new();
         let mut search_engine = SearchEngine::new(&self.graph);
 
@@ -96,7 +96,7 @@ impl QueryEngine {
                 algorithm: crate::helpers::search_helpers::SearchAlgorithm::DFS,
             };
 
-            if search_engine.find_match(start_id, config) {
+            if search_engine.find_match(start_id, &node_label_information, config) {
                 result.push(start_id);
             }
         }
@@ -107,25 +107,27 @@ impl QueryEngine {
 
     /// Find all endpoints that match the given pattern
     pub fn find_endpoints(
-        &self,
+        &mut self,
         pattern: Pattern,
     ) -> Vec<usize> {
         // Check if we should use the optimization:
         // - Last node isn't specified (end of pattern has no label)
         // - First node label is specified and occurs in less than 1/5 of all nodes
-        let last_node_unspecified = pattern.pattern_fragments.is_empty() 
+        let last_node_unspecified = pattern.pattern_fragments.is_empty()
             || pattern.pattern_fragments.last().unwrap().1.0.is_none();
-        
+
         let first_node_rare = if let Some(start_label) = pattern.start_node.0 {
             let start_label_frequency = self.graph.get_nodes_by_label(start_label).len();
             let total_nodes = self.graph.get_parameters().0;
-            start_label_frequency < total_nodes / 5 
+            start_label_frequency < total_nodes / 5
         } else {
             false
         };
 
+        let contains_var_length = SearchHelpers::pattern_contains_variable_length(&pattern);
+
         // Use optimization: search from start nodes to find all endpoints
-        if last_node_unspecified && first_node_rare {
+        if last_node_unspecified && first_node_rare && contains_var_length {
             let start_nodes = self.get_candidate_nodes(pattern.start_node.0);
             let mut result = Vec::new();
             let mut search_engine = SearchEngine::new(&self.graph);
@@ -134,12 +136,12 @@ impl QueryEngine {
                 let config = SearchConfig {
                     pattern: &pattern,
                     reverse: false,
-                    single_match: false, // Find all matches, not just one
+                    single_match: false,  // Find all matches, not just one
                     end_node_label: None, // No specific end node label
                     algorithm: crate::helpers::search_helpers::SearchAlgorithm::BFS,
                 };
 
-                let mut endpoints = search_engine.find_nodes(start_id, config);
+                let mut endpoints = search_engine.find_nodes(start_id, &Vec::new(), config);
                 result.append(&mut endpoints);
             }
 
@@ -149,13 +151,17 @@ impl QueryEngine {
         }
 
         // Original implementation for other cases
-        let mut dont_use = Vec::new();
-        let end_nodes = self.get_candidate_nodes_general(
-            &pattern,
-            true,
-            &mut dont_use
-        );
+        if pattern.pattern_fragments.is_empty() {
+            return self.get_candidate_nodes(pattern.start_node.0).to_vec();
+        }
 
+        let mut node_label_information = Vec::new();
+        if !contains_var_length && pattern.pattern_fragments.len() > 1 {
+            node_label_information = self.find_node_labels_in_pattern(&pattern, true);
+        }
+
+        let end_node_label = pattern.pattern_fragments.last().unwrap().1.0;
+        let end_nodes = self.get_candidate_nodes(end_node_label);
         let mut result = Vec::new();
         let mut search_engine = SearchEngine::new(&self.graph);
 
@@ -168,7 +174,7 @@ impl QueryEngine {
                 algorithm: crate::helpers::search_helpers::SearchAlgorithm::DFS,
             };
 
-            if search_engine.find_match(end_id, config) {
+            if search_engine.find_match(end_id, &node_label_information, config) {
                 result.push(end_id);
             }
         }
@@ -179,23 +185,21 @@ impl QueryEngine {
 
     /// Find pairs with optimization to start from rarest label
     pub fn find_pairs(
-        &self,
+        &mut self,
         pattern: Pattern,
     ) -> Vec<(usize, usize, usize)> {
         // Check if we should start from the end node (if it's rarer than start node)
         let start_node_freq = if let Some(start_label) = pattern.start_node.0 {
             self.graph.get_nodes_by_label(start_label).len()
         } else {
-            usize::MAX 
+            usize::MAX
         };
-
-
 
         let end_node_freq = if !pattern.pattern_fragments.is_empty() {
             if let Some(end_label) = pattern.pattern_fragments.last().unwrap().1.0 {
                 self.graph.get_nodes_by_label(end_label).len()
             } else {
-                usize::MAX 
+                usize::MAX
             }
         } else {
             usize::MAX
@@ -206,22 +210,19 @@ impl QueryEngine {
         } else {
             &EdgePattern::Simple(SimpleEdge(None))
         };
-        let is_simple_with_label = matches!(
-            last_edge,
-            EdgePattern::Simple(SimpleEdge(Some(_)))
-        );
+        let is_simple_with_label = matches!(last_edge, EdgePattern::Simple(SimpleEdge(Some(_))));
 
         // Determine if we should search from end to start (reverse)
         let use_reverse = end_node_freq < start_node_freq && is_simple_with_label;
+        let contains_var_length = SearchHelpers::pattern_contains_variable_length(&pattern);
 
-        if use_reverse {
+        if use_reverse && contains_var_length {
             // Search from end nodes backward to find start nodes
-            let mut dont_use = Vec::new();
-            let end_nodes = self.get_candidate_nodes_general(
-                &pattern,
-                true, // reverse = true to get end nodes
-                &mut dont_use,
-            );
+            let end_nodes = if !pattern.pattern_fragments.is_empty() {
+                self.get_candidate_nodes(pattern.pattern_fragments.last().unwrap().1.0)
+            } else {
+                self.get_candidate_nodes(pattern.start_node.0)
+            };
 
             let mut start_end_pairs: FxHashMap<(usize, usize), usize> = FxHashMap::default();
             let mut search_engine = SearchEngine::new(&self.graph);
@@ -235,7 +236,8 @@ impl QueryEngine {
                     algorithm: crate::helpers::search_helpers::SearchAlgorithm::BFS,
                 };
 
-                let results: Vec<(usize, usize)> = search_engine.find_nodes_with_length(end_id, config);
+                let results: Vec<(usize, usize)> =
+                    search_engine.find_nodes_with_length(end_id, &Vec::new(), config);
 
                 // Deduplicate and keep minimum distance for each (start_node, end_id) pair
                 for (start_node, length) in results {
@@ -263,18 +265,18 @@ impl QueryEngine {
             return result;
         }
 
-        
+        // Default: search from start nodes
+        let mut node_label_information = Vec::new();
+        if !SearchHelpers::pattern_contains_variable_length(&pattern)
+            && pattern.pattern_fragments.len() > 1
+        {
+            node_label_information = self.find_node_labels_in_pattern(&pattern, false);
+        }
 
-        // Default: search from start nodes 
-        let mut dont_use = Vec::new();
-        let start_nodes = self.get_candidate_nodes_general(
-            &pattern,
-            false,
-            &mut dont_use,
-        );
+        let start_nodes = self.get_candidate_nodes(pattern.start_node.0);
+        let mut search_engine = SearchEngine::new(&self.graph);
 
         let mut start_end_pairs: FxHashMap<(usize, usize), usize> = FxHashMap::default();
-        let mut search_engine = SearchEngine::new(&self.graph);
 
         for &start_id in start_nodes {
             let config = SearchConfig {
@@ -286,7 +288,7 @@ impl QueryEngine {
             };
 
             let results: Vec<(usize, usize)> =
-                search_engine.find_nodes_with_length(start_id, config);
+                search_engine.find_nodes_with_length(start_id, &node_label_information, config);
 
             // Deduplicate and keep minimum distance for each (start_id, end_node) pair
             for (end_node, length) in results {
@@ -322,21 +324,29 @@ impl QueryEngine {
         }
     }
 
-    /// Get candidate node based on a search starting from the rarest node/edge label or just based on the label of the node itself.
-    /// This depends on how rare the rarest label is.
-    ///
-    /// output_vec should not be used afterwards, as it only contains the result, if candidates came from the rarest label
-    fn get_candidate_nodes_general<'a>(
-        &'a self,
+    /// Finds the rarest label in the pattern and the indices at which it occurs.
+    /// Does not work with patterns that contain variable length complex Edgepatterns
+    fn find_node_labels_in_pattern(
+        &mut self,
         pattern: &Pattern,
         reverse: bool,
-        output_vec: &'a mut Vec<usize>,
-    ) -> &'a [usize] {
-
-        if reverse && !pattern.pattern_fragments.is_empty() {
-            return self.get_candidate_nodes(pattern.pattern_fragments.last().unwrap().1.0);
-        } else {
-            return self.get_candidate_nodes(pattern.start_node.0);
+    ) -> Vec<Option<usize>> {
+        let mut result = Vec::new();
+        if pattern.start_node.0.is_some() {
+            //Safety: Checked if it is Some
+            let label = unsafe { pattern.start_node.0.unwrap_unchecked() };
+            self.graph.calculate_node_to_label_distances(label, reverse);
         }
+        result.push(pattern.start_node.0);
+        for (_, node) in &pattern.pattern_fragments {
+            if node.0.is_some() {
+                //Safety: Checked if it is Some
+                let label: usize = unsafe { node.0.unwrap_unchecked() };
+                self.graph.calculate_node_to_label_distances(label, reverse);
+            }
+            result.push(node.0);
+        }
+
+        result
     }
 }
