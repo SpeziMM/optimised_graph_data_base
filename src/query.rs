@@ -120,6 +120,45 @@ impl QueryEngine {
         contained_node_labels: Vec<usize>,
         contained_edge_labels: Vec<usize>,
     ) -> Vec<usize> {
+        // Check if we should use the optimization:
+        // - Last node isn't specified (end of pattern has no label)
+        // - First node label is specified and occurs in less than 1/5 of all nodes
+        let last_node_unspecified = pattern.pattern_fragments.is_empty() 
+            || pattern.pattern_fragments.last().unwrap().1.0.is_none();
+        
+        let first_node_rare = if let Some(start_label) = pattern.start_node.0 {
+            let start_label_frequency = self.graph.get_nodes_by_label(start_label).len();
+            let total_nodes = self.graph.get_parameters().0;
+            start_label_frequency < total_nodes / 5 // Less than 1/5 of all nodes
+        } else {
+            false
+        };
+
+        // Use optimization: search from start nodes to find all endpoints
+        if last_node_unspecified && first_node_rare {
+            let start_nodes = self.get_candidate_nodes(pattern.start_node.0);
+            let mut result = Vec::new();
+            let mut search_engine = SearchEngine::new(&self.graph);
+
+            for &start_id in start_nodes {
+                let config = SearchConfig {
+                    pattern: &pattern,
+                    reverse: false,
+                    single_match: false, // Find all matches, not just one
+                    end_node_label: None, // No specific end node label
+                    algorithm: crate::helpers::search_helpers::SearchAlgorithm::BFS,
+                };
+
+                let mut endpoints = search_engine.find_nodes(start_id, config);
+                result.append(&mut endpoints);
+            }
+
+            result.sort_unstable();
+            result.dedup();
+            return result;
+        }
+
+        // Original implementation for other cases
         let mut dont_use = Vec::new();
         let end_nodes = self.get_candidate_nodes_general(
             &pattern,
@@ -128,7 +167,6 @@ impl QueryEngine {
             contained_node_labels,
             contained_edge_labels,
         );
-        //println!("{:?}", end_nodes);
 
         let mut result = Vec::new();
         let mut search_engine = SearchEngine::new(&self.graph);

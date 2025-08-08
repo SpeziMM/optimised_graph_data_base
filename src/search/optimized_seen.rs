@@ -6,15 +6,15 @@ use std::hash::{Hash, Hasher};
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum CompactVisited {
     Small(u64),                  // For graphs with ≤64 nodes (8 bytes)
-    Large(Vec<u64>),             // For graphs with 65-20000 nodes (chunked bitsets)
-    VeryLarge(FxHashSet<usize>), // For graphs with >20000 nodes (O(1) sparse hash set)
+    Large(Vec<u64>),             // For graphs with 65-10,000 nodes (chunked bitsets)
+    VeryLarge(FxHashSet<usize>), // For graphs with >10,000 nodes (O(1) sparse hash set)
 }
 
 impl CompactVisited {
     pub fn new(max_nodes: usize) -> Self {
         if max_nodes <= 64 {
             CompactVisited::Small(0)
-        } else if max_nodes <= 20_000 {
+        } else if max_nodes <= 10_000 {
             let chunks = (max_nodes + 63) / 64; // Round up division
             CompactVisited::Large(vec![0; chunks])
         } else {
