@@ -4,7 +4,7 @@ use std::hint::unreachable_unchecked;
 use crate::graph::Graph;
 use crate::helpers::search_helpers::{
     ComplexPauseState, PauseState, SearchAlgorithm, SearchConfig, SearchHelpers, SearchResult,
-    SearchState,
+    SearchState, SimpleSearchState,
 };
 use crate::input_parsing::{EdgePattern, SimpleEdge};
 use crate::search::optimized_seen::CompactVisited;
@@ -37,14 +37,30 @@ impl<'a> SearchEngine<'a> {
 
     /// Checks if there is a path matching the pattern
     /// Is only reasonable if called with config.single_match == true
-    pub fn find_match(&mut self, start_id: usize, config: SearchConfig<'a>) -> bool {
+    pub fn find_match(
+        &mut self,
+        start_id: usize,
+        node_label_information: &[Option<usize>],
+        config: SearchConfig<'a>,
+    ) -> bool {
         if config.pattern.pattern_fragments.is_empty() {
             return true;
         }
 
-        self.initialize_search(start_id, config.pattern, config.reverse);
         let mut search_result = SearchResult::Match(false);
-        self.execute_search(config, &mut search_result);
+        if SearchHelpers::pattern_contains_variable_length(config.pattern)
+            || config.pattern.pattern_fragments.len() <= 1
+        {
+            self.initialize_search(start_id, config.pattern, config.reverse);
+            self.execute_search(config, &mut search_result);
+        } else {
+            self.execute_simple_search(
+                config,
+                start_id,
+                node_label_information,
+                &mut search_result,
+            );
+        }
         if let SearchResult::Match(result) = search_result {
             result
         } else {
@@ -58,16 +74,27 @@ impl<'a> SearchEngine<'a> {
     pub fn find_nodes_with_length(
         &mut self,
         start_id: usize,
+        node_label_information: &[Option<usize>],
         config: SearchConfig<'a>,
     ) -> Vec<(usize, usize)> {
         if config.pattern.pattern_fragments.is_empty() {
             return vec![(start_id, 0)];
         }
 
-        self.initialize_search(start_id, config.pattern, config.reverse);
         let mut search_result = SearchResult::NodesWithLength(Vec::new());
-        let _ = self.execute_search(config, &mut search_result);
-
+        if SearchHelpers::pattern_contains_variable_length(&config.pattern)
+            || config.pattern.pattern_fragments.len() <= 1
+        {
+            self.initialize_search(start_id, config.pattern, config.reverse);
+            let _ = self.execute_search(config, &mut search_result);
+        } else {
+            self.execute_simple_search(
+                config,
+                start_id,
+                node_label_information,
+                &mut search_result,
+            );
+        }
         if let SearchResult::NodesWithLength(result) = search_result {
             result
         } else {
@@ -78,14 +105,30 @@ impl<'a> SearchEngine<'a> {
 
     /// Find nodes  where the path from the start point is matching the pattern.
     /// Returns a vector with all the found endnodes.
-    pub fn find_nodes(&mut self, start_id: usize, config: SearchConfig<'a>) -> Vec<usize> {
+    pub fn find_nodes(
+        &mut self,
+        start_id: usize,
+        node_label_information: &[Option<usize>],
+        config: SearchConfig<'a>,
+    ) -> Vec<usize> {
         if config.pattern.pattern_fragments.is_empty() {
             return vec![start_id];
         }
 
-        self.initialize_search(start_id, config.pattern, config.reverse);
         let mut search_result = SearchResult::Nodes(Vec::new());
-        let _ = self.execute_search(config, &mut search_result);
+        if SearchHelpers::pattern_contains_variable_length(&config.pattern)
+            || config.pattern.pattern_fragments.len() <= 1
+        {
+            self.initialize_search(start_id, config.pattern, config.reverse);
+            let _ = self.execute_search(config, &mut search_result);
+        } else {
+            self.execute_simple_search(
+                config,
+                start_id,
+                node_label_information,
+                &mut search_result,
+            );
+        }
 
         if let SearchResult::Nodes(result) = search_result {
             result
@@ -114,6 +157,169 @@ impl<'a> SearchEngine<'a> {
             self.graph.get_parameters().0,
         );
         self.search_states.push_back(initial_state);
+    }
+
+    /// Executes a search with a pattern without variable edges.
+    ///
+    /// The pattern should contain at least one edge.
+    /// Always executes bfs
+    fn execute_simple_search(
+        &mut self,
+        config: SearchConfig<'a>,
+        start_id: usize,
+        labels_in_pattern: &[Option<usize>],
+        result: &mut SearchResult,
+    ) {
+        if !self.node_can_reach_labels(config.reverse, start_id, labels_in_pattern) {
+            //You can't reach the rarest label in the pattern from the given start noce
+            return;
+        }
+
+        let mut layers: Vec<VecDeque<SimpleSearchState>> =
+            vec![VecDeque::new(); config.pattern.pattern_fragments.len()];
+        let last_edge_index = config.pattern.pattern_fragments.len() - 1;
+        layers[0].push_back(SimpleSearchState::new(start_id));
+        for layer in 0..config.pattern.pattern_fragments.len() {
+            let (first_layers, next_layers) = layers.split_at_mut(layer + 1);
+            for search_state in &first_layers[layer] {
+                let (edge_pattern, node_pattern) = if config.reverse {
+                    let (edge, _) = &config.pattern.pattern_fragments[last_edge_index - layer];
+
+                    let node = if layer == last_edge_index {
+                        &config.pattern.start_node
+                    } else {
+                        &config.pattern.pattern_fragments[last_edge_index - 1 - layer].1
+                    };
+                    (edge, node)
+                } else {
+                    let (edge, node) = &config.pattern.pattern_fragments[layer];
+                    (edge, node)
+                };
+
+                let simple_edge = if let EdgePattern::Simple(value) = edge_pattern {
+                    value
+                } else {
+                    // SAFETY: we know this can't happen
+                    unsafe { unreachable_unchecked() }
+                };
+
+                let edges: Box<dyn Iterator<Item = &usize>> = match simple_edge.0 {
+                    Some(pattern_edge_label) => {
+                        let graph = &self.graph;
+                        Box::new(
+                            (if config.reverse {
+                                self.graph.get_incoming_edges(search_state.current)
+                            } else {
+                                self.graph.get_outgoing_edges(search_state.current)
+                            })
+                            .iter()
+                            .filter(move |edge| graph.edge_has_label(**edge, pattern_edge_label)),
+                        )
+                    }
+                    None => Box::new(
+                        (if config.reverse {
+                            self.graph.get_incoming_edges(search_state.current)
+                        } else {
+                            self.graph.get_outgoing_edges(search_state.current)
+                        })
+                        .iter(),
+                    ),
+                };
+
+                let possible_neighbors = edges.map(|edge| {
+                    if config.reverse {
+                        self.graph.get_edge_by_id(*edge).start
+                    } else {
+                        self.graph.get_edge_by_id(*edge).end
+                    }
+                });
+
+                let remaining_labels_in_pattern = if config.reverse {
+                    &labels_in_pattern[..labels_in_pattern.len() - layer - 1]
+                } else {
+                    &labels_in_pattern[layer + 1..]
+                };
+
+                let neighbors: Vec<usize> = match node_pattern.0 {
+                    Some(label) => {
+                        let graph = self.graph;
+                        possible_neighbors
+                            .filter(move |neighbor| graph.node_has_label(*neighbor, label))
+                            .filter(|neighbor| {
+                                !search_state.seen_on_path.contains(neighbor)
+                                    && self.node_can_reach_labels(
+                                        config.reverse,
+                                        *neighbor,
+                                        remaining_labels_in_pattern,
+                                    )
+                            })
+                            .collect()
+                    }
+                    None => possible_neighbors
+                        .filter(|neighbor| {
+                            !search_state.seen_on_path.contains(neighbor)
+                                && self.node_can_reach_labels(
+                                    config.reverse,
+                                    *neighbor,
+                                    remaining_labels_in_pattern,
+                                )
+                        })
+                        .collect(),
+                };
+
+                if layer == last_edge_index {
+                    for neighbor in neighbors {
+                        //The node is a result for the given pattern
+                        match result {
+                            SearchResult::Match(found_match) => *found_match = true,
+                            SearchResult::NodesWithLength(items) => {
+                                items.push((neighbor, layer + 1))
+                            }
+                            SearchResult::Nodes(items) => items.push(neighbor),
+                        }
+                        if config.single_match {
+                            return;
+                        } else {
+                            continue;
+                        }
+                    }
+                } else {
+                    for neighbor in neighbors {
+                        next_layers[0].push_back(search_state.extend(neighbor));
+                    }
+                }
+            }
+        }
+    }
+
+    /// Check if the remaining labels are reachable
+    fn node_can_reach_labels(
+        &self,
+        reverse: bool,
+        node: usize,
+        remaining_labels: &[Option<usize>],
+    ) -> bool {
+        let remaining_labels_iter: Box<dyn Iterator<Item = &Option<usize>>> = if reverse {
+            Box::new(remaining_labels.iter().rev())
+        } else {
+            Box::new(remaining_labels.iter())
+        };
+        for (index, label_opt) in remaining_labels_iter.enumerate() {
+            match label_opt {
+                None => continue,
+                Some(label) => {
+                    if index
+                        < self
+                            .graph
+                            .get_distance_from_node_to_label(*label, node, reverse)
+                            as usize
+                    {
+                        return false;
+                    }
+                }
+            }
+        }
+        true
     }
 
     /// Execute search with the given configuration and return the result via the given parameter

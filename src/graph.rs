@@ -1,3 +1,5 @@
+use std::collections::VecDeque;
+
 use rustc_hash::FxHashSet;
 
 use crate::helpers::search_helpers::{SearchHelpers, VariablePathState};
@@ -30,6 +32,9 @@ pub struct Graph {
     // Used to access edges by label
     label_to_edge: Vec<Vec<usize>>,
 
+    distances_to_label: Vec<Vec<u32>>,
+    distances_to_label_reverse: Vec<Vec<u32>>,
+
     // So we don't have to create a new Vector for every get_all_node_ids() call
     all_node_ids: Vec<usize>,
 }
@@ -42,6 +47,8 @@ impl Graph {
             edges: vec![Edge::default(); m],
             label_to_node: Vec::new(),
             label_to_edge: Vec::new(),
+            distances_to_label: Vec::new(),
+            distances_to_label_reverse: Vec::new(),
             all_node_ids: (0..n).collect(),
         }
     }
@@ -51,6 +58,8 @@ impl Graph {
         for &label in labels.iter() {
             while label >= self.label_to_node.len() {
                 self.label_to_node.push(Vec::new());
+                self.distances_to_label.push(Vec::new());
+                self.distances_to_label_reverse.push(Vec::new())
             }
             self.label_to_node[label].push(id);
         }
@@ -187,6 +196,71 @@ impl Graph {
             }
         }
         result
+    }
+
+    /// Returns the shortest distance from
+    pub fn get_distance_from_node_to_label(
+        &self,
+        label: usize,
+        node_id: usize,
+        reverse: bool,
+    ) -> u32 {
+        if reverse {
+            self.distances_to_label_reverse[label][node_id]
+        } else {
+            self.distances_to_label[label][node_id]
+        }
+    }
+
+    pub fn calculate_node_to_label_distances(&mut self, label: usize, reverse: bool) {
+        if reverse && self.distances_to_label_reverse[label].is_empty()
+            || self.distances_to_label[label].is_empty()
+        {
+            let start_nodes = self.get_nodes_by_label(label);
+            let mut result = vec![u32::MAX; self.nodes.len()];
+            let mut seen = vec![false; self.nodes.len()];
+            let mut queue: VecDeque<(usize, u32)> = VecDeque::new();
+
+            for start_node in start_nodes {
+                queue.push_back((*start_node, 0));
+                seen[*start_node] = true;
+            }
+            while let Some((node, layer)) = queue.pop_front() {
+                result[node] = layer;
+
+                let neighbors: Box<dyn Iterator<Item = usize>> = if !reverse {
+                    Box::new(
+                        self.get_node_by_id(node)
+                            .incoming_edges
+                            .iter()
+                            .map(|edge_id| self.get_edge_by_id(*edge_id))
+                            .map(|edge| edge.start),
+                    )
+                } else {
+                    Box::new(
+                        self.get_node_by_id(node)
+                            .outgoing_edges
+                            .iter()
+                            .map(|edge_id| self.get_edge_by_id(*edge_id))
+                            .map(|edge| edge.end),
+                    )
+                };
+
+                for neighbor in neighbors {
+                    if seen[neighbor] {
+                        continue;
+                    }
+                    queue.push_back((neighbor, layer + 1));
+                    seen[neighbor] = true;
+                }
+            }
+
+            if reverse {
+                self.distances_to_label_reverse[label] = result;
+            } else {
+                self.distances_to_label[label] = result;
+            }
+        }
     }
 }
 

@@ -64,7 +64,7 @@ fn main() {
     graph.sort_data_structures();
 
     //Parse commands
-    let query_engine = query::QueryEngine::new(graph);
+    let mut query_engine = query::QueryEngine::new(graph);
 
     loop {
         let mut line: String = String::new();
