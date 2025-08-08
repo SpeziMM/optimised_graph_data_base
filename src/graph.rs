@@ -1,6 +1,6 @@
 use rustc_hash::FxHashSet;
 
-use crate::helpers::search_helpers::SearchHelpers;
+use crate::helpers::search_helpers::{SearchHelpers, VariablePathState};
 
 /// Data structure for the nodes of the graph. Has an id, a value, labels and stores the ids of incoming and outgoing edges
 #[derive(Debug, PartialEq, Eq, Default, Clone)]
@@ -122,6 +122,14 @@ impl Graph {
         self.nodes[node_id].labels.contains(&label)
     }
 
+    /// Checks whether the node with the given id has the given label, if no label is provided, then true is returned
+    pub fn node_has_label_optional(&self, node_id: usize, label_optional: Option<usize>) -> bool {
+        match label_optional {
+            None => true,
+            Some(label) => self.node_has_label(node_id, label),
+        }
+    }
+
     /// Checks whether the edge with the given id has the given label
     pub fn edge_has_label(&self, edge_id: usize, label: usize) -> bool {
         self.edges[edge_id].label == label
@@ -141,37 +149,44 @@ impl Graph {
         self.all_node_ids.as_slice()
     }
 
-
-    pub fn is_reachable(&self, start_node: usize, end_node_label: usize, reverse: bool) -> bool {
-        let target_nodes: FxHashSet<usize> = self.label_to_node[end_node_label].iter().copied().collect();
-        if target_nodes.is_empty() {
-            return false;
-        }
-
+    pub fn find_all_points_bfs(
+        &self,
+        start_state: &VariablePathState,
+        reverse: bool,
+        max_length: u32,
+        end_node_label: Option<usize>,
+    ) -> Vec<(usize, usize)> {
         let mut visited = FxHashSet::default();
         let mut queue = std::collections::VecDeque::new();
-        queue.push_back(start_node);
+        let mut result: Vec<(usize, usize)> = Vec::new();
 
-        while let Some(node_id) = queue.pop_front() {
-            if target_nodes.contains(&node_id) {
-                return true;
+        visited.insert(start_state.current);
+        let edges = SearchHelpers::get_edges(self, start_state.current, reverse);
+        for &edge_id in edges {
+            let next_node = SearchHelpers::get_neighbor(&self.edges[edge_id], reverse);
+            if !start_state.seen.contains(next_node) {
+                queue.push_back((next_node, 1));
             }
-            if !visited.insert(node_id) {
+        }
+
+        while let Some((node_id, length)) = queue.pop_front() {
+            if length > max_length || start_state.seen.contains(node_id) || !visited.insert(node_id)
+            {
                 continue;
             }
+            if self.node_has_label_optional(node_id, end_node_label) {
+                result.push((node_id, length as usize));
+            }
+
             let edges = SearchHelpers::get_edges(self, node_id, reverse);
             for &edge_id in edges {
-                let next = if reverse {
-                    self.edges[edge_id].start
-                } else {
-                    self.edges[edge_id].end
-                };
-                if !visited.contains(&next) {
-                    queue.push_back(next);
+                let next_node = SearchHelpers::get_neighbor(&self.edges[edge_id], reverse);
+                if !visited.contains(&next_node) && !start_state.seen.contains(next_node) {
+                    queue.push_back((next_node, length + 1));
                 }
             }
         }
-        false
+        result
     }
 }
 

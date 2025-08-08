@@ -8,9 +8,12 @@ pub enum Command {
     GetNode(usize),
     /// (edge id)
     GetEdge(usize),
-    Startpoints(Option<Pattern>),
-    Endpoints(Option<Pattern>),
-    Pairs(Option<Pattern>),
+    /// (pattern, contained node labels, contained edge labels)
+    Startpoints(Option<Pattern>, Vec<usize>, Vec<usize>),
+    /// (pattern, contained node labels, contained edge labels)
+    Endpoints(Option<Pattern>, Vec<usize>, Vec<usize>),
+    /// (pattern, contained node labels, contained edge labels)
+    Pairs(Option<Pattern>, Vec<usize>, Vec<usize>),
     Exit,
 }
 
@@ -30,7 +33,7 @@ pub struct Node(pub Option<usize>);
 pub struct SimpleEdge(pub Option<usize>);
 
 /// represents an edge pattern between nodes
-#[derive(Debug, PartialEq, Eq)]
+#[derive(Debug, PartialEq, Eq, Clone)]
 pub enum EdgePattern {
     /// just a simple edge
     Simple(SimpleEdge),
@@ -43,7 +46,7 @@ pub enum EdgePattern {
 /// the number of times an edge pattern can be repeated
 ///
 /// if max_count is zero, then the amount of possible repetitions is not bounded from above
-#[derive(Debug, PartialEq, Eq)]
+#[derive(Debug, PartialEq, Eq, Clone, Copy)]
 pub struct Repetions {
     pub min_count: u32,
     pub max_count: u32,
@@ -207,63 +210,94 @@ fn find_next_index_with_char(input: &[u8], start_idx: usize, character: char) ->
     input.len()
 }
 
-/// parse any non-setup command
-pub fn parse_command(
-    input: &[u8],
-    node_label_map: &FxHashMap<String, usize>,
-    edge_label_map: &FxHashMap<String, usize>,
-) -> Command {
-    if input[1] == b'X' {
-        return Command::Exit;
-    }
-
-    // "GET" commands
-    if input[0] == b'G' {
-        if input[4] == b'P' {
-            return Command::GetParams;
-        }
-
-        // bounds of the id in the string
-        let start_id = 9;
-        let end_id = input.len() - 1;
-
-        let id = parse_usize(input, start_id, end_id);
-
-        if input[4] == b'N' {
-            return Command::GetNode(id);
-        }
-        return Command::GetEdge(id);
-    }
-
-    if input[0] == b'S' {
-        Command::Startpoints(parse_pattern(input, 12, node_label_map, edge_label_map))
-    } else if input[0] == b'E' {
-        Command::Endpoints(parse_pattern(input, 10, node_label_map, edge_label_map))
-    } else {
-        Command::Pairs(parse_pattern(input, 6, node_label_map, edge_label_map))
-    }
+/// struct used for parsing a single command
+#[derive(Debug)]
+pub struct ParseCommandInstance<'a> {
+    input: &'a [u8],
+    running_idx: usize,
+    node_label_map: &'a FxHashMap<String, usize>,
+    edge_label_map: &'a FxHashMap<String, usize>,
+    contained_node_labels: Vec<usize>,
+    contained_edge_labels: Vec<usize>,
 }
 
-fn parse_pattern(
-    input: &[u8],
-    start_idx: usize,
-    node_label_map: &FxHashMap<String, usize>,
-    edge_label_map: &FxHashMap<String, usize>,
-) -> Option<Pattern> {
-    let mut running_idx = start_idx;
+impl<'a> ParseCommandInstance<'a> {
+    pub fn new(
+        input: &'a [u8],
+        node_label_map: &'a FxHashMap<String, usize>,
+        edge_label_map: &'a FxHashMap<String, usize>,
+    ) -> Self {
+        ParseCommandInstance {
+            input,
+            running_idx: 0,
+            node_label_map,
+            edge_label_map,
+            contained_node_labels: Vec::new(),
+            contained_edge_labels: Vec::new(),
+        }
+    }
 
-    let start_node = parse_node(input, &mut running_idx, node_label_map)?;
+    /// parse any non-setup command
+    pub fn parse_command(mut self) -> Command {
+        if self.input[1] == b'X' {
+            return Command::Exit;
+        }
 
-    let mut pattern = Pattern {
-        start_node,
-        pattern_fragments: Vec::new(),
-    };
+        // "GET" commands
+        if self.input[0] == b'G' {
+            if self.input[4] == b'P' {
+                return Command::GetParams;
+            }
 
-    skip_whitespaces(input, &mut running_idx);
+            // bounds of the id in the string
+            let start_id = 9;
+            let end_id = self.input.len() - 1;
 
-    while running_idx < input.len() - 1 {
-        let edge_pattern =
-            match parse_edge_pattern(input, &mut running_idx, node_label_map, edge_label_map) {
+            let id = parse_usize(self.input, start_id, end_id);
+
+            if self.input[4] == b'N' {
+                return Command::GetNode(id);
+            }
+            return Command::GetEdge(id);
+        }
+
+        if self.input[0] == b'S' {
+            self.running_idx = 12;
+            Command::Startpoints(
+                self.parse_pattern(),
+                self.contained_node_labels,
+                self.contained_edge_labels,
+            )
+        } else if self.input[0] == b'E' {
+            self.running_idx = 10;
+            Command::Endpoints(
+                self.parse_pattern(),
+                self.contained_node_labels,
+                self.contained_edge_labels,
+            )
+        } else {
+            self.running_idx = 6;
+            Command::Pairs(
+                self.parse_pattern(),
+                self.contained_node_labels,
+                self.contained_edge_labels,
+            )
+        }
+    }
+
+    fn parse_pattern(&mut self) -> Option<Pattern> {
+        self.skip_whitespaces();
+        let start_node = self.parse_node()?;
+
+        let mut pattern = Pattern {
+            start_node,
+            pattern_fragments: Vec::new(),
+        };
+
+        self.skip_whitespaces();
+
+        while self.running_idx < self.input.len() - 1 {
+            let edge_pattern = match self.parse_edge_pattern() {
                 ParseEdgePatternResult::Fail => return None,
                 ParseEdgePatternResult::Success(edge_pat) => edge_pat,
                 ParseEdgePatternResult::InvalidMiddle(fragments, simple_edge) => {
@@ -275,144 +309,154 @@ fn parse_pattern(
                     EdgePattern::Simple(simple_edge)
                 }
             };
-        skip_whitespaces(input, &mut running_idx);
-        let node = parse_node(input, &mut running_idx, node_label_map)?;
-        skip_whitespaces(input, &mut running_idx);
+            self.skip_whitespaces();
+            let node = self.parse_node()?;
+            self.skip_whitespaces();
 
-        pattern.pattern_fragments.push((edge_pattern, node));
-    }
-
-    Some(pattern)
-}
-
-fn parse_node(
-    input: &[u8],
-    running_idx: &mut usize,
-    node_label_map: &FxHashMap<String, usize>,
-) -> Option<Node> {
-    *running_idx += 1;
-    skip_whitespaces(input, running_idx);
-
-    // node without a label
-    if input[*running_idx] == b')' {
-        *running_idx += 1;
-        return Some(Node(None));
-    }
-
-    let end_label = find_next_index_with_char(input, *running_idx, ')');
-    let label_id = get_label_id(&input[*running_idx..end_label], node_label_map)?;
-    *running_idx = end_label + 1;
-    Some(Node(Some(label_id)))
-}
-
-/// parses an edge pattern
-///
-/// a complex variable length pattern ending in a node with an invalid pattern will be converted to a sequence of simple edges and nodes
-fn parse_edge_pattern(
-    input: &[u8],
-    running_idx: &mut usize,
-    node_label_map: &FxHashMap<String, usize>,
-    edge_label_map: &FxHashMap<String, usize>,
-) -> ParseEdgePatternResult {
-    // simple edge or variable length simple
-    if input[*running_idx] == b'-' {
-        let Some(simple_edge) = parse_simple_edge(input, running_idx, edge_label_map) else {
-            return ParseEdgePatternResult::Fail;
-        };
-        skip_whitespaces(input, running_idx);
-
-        // variable length
-        if input[*running_idx] == b'{' {
-            ParseEdgePatternResult::Success(EdgePattern::VariableLengthSimple(Box::new((
-                simple_edge,
-                parse_repetitions(input, running_idx),
-            ))))
-        } else {
-            ParseEdgePatternResult::Success(EdgePattern::Simple(simple_edge))
+            pattern.pattern_fragments.push((edge_pattern, node));
         }
-    } else {
-        let mut pattern_fragments = Vec::new();
-        let mut aborted_simple_edge = None;
 
-        *running_idx += 1;
-        skip_whitespaces(input, running_idx);
-        while input[*running_idx] == b'-' {
-            let Some(simple_edge) = parse_simple_edge(input, running_idx, edge_label_map) else {
+        Some(pattern)
+    }
+
+    fn parse_node(&mut self) -> Option<Node> {
+        self.running_idx += 1;
+        self.skip_whitespaces();
+
+        // node without a label
+        if self.input[self.running_idx] == b')' {
+            self.running_idx += 1;
+            return Some(Node(None));
+        }
+
+        let end_label = find_next_index_with_char(self.input, self.running_idx, ')');
+        let label_id = get_label_id(
+            &self.input[self.running_idx..end_label],
+            self.node_label_map,
+        )?;
+        self.running_idx = end_label + 1;
+
+        self.contained_node_labels.push(label_id);
+        Some(Node(Some(label_id)))
+    }
+
+    /// parses an edge pattern
+    ///
+    /// a complex variable length pattern ending in a node with an invalid pattern will be converted to a sequence of simple edges and nodes
+    fn parse_edge_pattern(&mut self) -> ParseEdgePatternResult {
+        // simple edge or variable length simple
+        if self.input[self.running_idx] == b'-' {
+            let Some(simple_edge) = self.parse_simple_edge() else {
                 return ParseEdgePatternResult::Fail;
             };
-            skip_whitespaces(input, running_idx);
-            let Some(node) = parse_node(input, running_idx, node_label_map) else {
-                aborted_simple_edge = Some(simple_edge);
-                break;
-            };
-            pattern_fragments.push((simple_edge, node));
-            skip_whitespaces(input, running_idx);
-        }
-        skip_whitespaces(input, running_idx);
-        // check if while loop was aborted before the last iteration
-        if input[*running_idx] == b'-' {
-            return ParseEdgePatternResult::Fail;
-        }
+            self.skip_whitespaces();
 
-        *running_idx = find_next_index_with_char(input, *running_idx, ']') + 1;
-        skip_whitespaces(input, running_idx);
-        let repetitions = parse_repetitions(input, running_idx);
+            // variable length
+            if self.input[self.running_idx] == b'{' {
+                ParseEdgePatternResult::Success(EdgePattern::VariableLengthSimple(Box::new((
+                    simple_edge,
+                    self.parse_repetitions(),
+                ))))
+            } else {
+                ParseEdgePatternResult::Success(EdgePattern::Simple(simple_edge))
+            }
+        } else {
+            let mut pattern_fragments = Vec::new();
+            let mut aborted_simple_edge = None;
 
-        match aborted_simple_edge {
-            None => ParseEdgePatternResult::Success(EdgePattern::VariableLengthComplex(Box::new(
-                (pattern_fragments, repetitions),
-            ))),
-            Some(simple_edge) => {
-                if repetitions.min_count > 1 {
-                    ParseEdgePatternResult::Fail
-                } else {
-                    ParseEdgePatternResult::InvalidMiddle(pattern_fragments, simple_edge)
+            self.running_idx += 1;
+            self.skip_whitespaces();
+            while self.input[self.running_idx] == b'-' {
+                let Some(simple_edge) = self.parse_simple_edge() else {
+                    return ParseEdgePatternResult::Fail;
+                };
+                self.skip_whitespaces();
+                let Some(node) = self.parse_node() else {
+                    aborted_simple_edge = Some(simple_edge);
+                    break;
+                };
+                pattern_fragments.push((simple_edge, node));
+                self.skip_whitespaces();
+            }
+            self.skip_whitespaces();
+            // check if while loop was aborted before the last iteration
+            if self.input[self.running_idx] == b'-' {
+                return ParseEdgePatternResult::Fail;
+            }
+
+            self.running_idx = find_next_index_with_char(self.input, self.running_idx, ']') + 1;
+            self.skip_whitespaces();
+            let repetitions = self.parse_repetitions();
+
+            match aborted_simple_edge {
+                None => {
+                    if repetitions.min_count == 1 {
+                        self.contained_node_labels.pop();
+                    }
+                    ParseEdgePatternResult::Success(EdgePattern::VariableLengthComplex(Box::new((
+                        pattern_fragments,
+                        repetitions,
+                    ))))
+                }
+                Some(simple_edge) => {
+                    if repetitions.min_count > 1 {
+                        ParseEdgePatternResult::Fail
+                    } else {
+                        ParseEdgePatternResult::InvalidMiddle(pattern_fragments, simple_edge)
+                    }
                 }
             }
         }
     }
-}
 
-fn parse_simple_edge(
-    input: &[u8],
-    running_idx: &mut usize,
-    edge_label_map: &FxHashMap<String, usize>,
-) -> Option<SimpleEdge> {
-    *running_idx += 1;
-    skip_whitespaces(input, running_idx);
+    fn parse_simple_edge(&mut self) -> Option<SimpleEdge> {
+        self.running_idx += 1;
+        self.skip_whitespaces();
 
-    // no label
-    if input[*running_idx] == b'-' {
-        *running_idx += 2;
-        return Some(SimpleEdge(None));
+        // no label
+        if self.input[self.running_idx] == b'-' {
+            self.running_idx += 2;
+            return Some(SimpleEdge(None));
+        }
+
+        let end_label = find_next_index_with_char(self.input, self.running_idx, '-');
+        let label_id = get_label_id(
+            &self.input[self.running_idx..end_label],
+            self.edge_label_map,
+        )?;
+        self.running_idx = end_label + 2;
+
+        self.contained_edge_labels.push(label_id);
+        Some(SimpleEdge(Some(label_id)))
     }
 
-    let end_label = find_next_index_with_char(input, *running_idx, '-');
-    let label_id = get_label_id(&input[*running_idx..end_label], edge_label_map)?;
-    *running_idx = end_label + 2;
-    Some(SimpleEdge(Some(label_id)))
-}
+    fn parse_repetitions(&mut self) -> Repetions {
+        let comma_pos = find_next_index_with_char(self.input, self.running_idx, ',');
 
-fn parse_repetitions(input: &[u8], running_idx: &mut usize) -> Repetions {
-    let comma_pos = find_next_index_with_char(input, *running_idx, ',');
+        let min_reps = parse_u32(self.input, self.running_idx + 1, comma_pos);
 
-    let min_reps = parse_u32(input, *running_idx + 1, comma_pos);
+        if self.input[comma_pos + 1] == b'-' {
+            self.running_idx = comma_pos + 3;
+            Repetions {
+                min_count: min_reps,
+                max_count: 0,
+            }
+        } else {
+            let end_bracket_pos = find_next_index_with_char(self.input, comma_pos, '}');
 
-    if input[comma_pos + 1] == b'-' {
-        *running_idx = comma_pos + 3;
-        Repetions {
-            min_count: min_reps,
-            max_count: 0,
+            let max_reps = parse_u32(self.input, comma_pos + 1, end_bracket_pos);
+
+            self.running_idx = end_bracket_pos + 1;
+            Repetions {
+                min_count: min_reps,
+                max_count: max_reps,
+            }
         }
-    } else {
-        let end_bracket_pos = find_next_index_with_char(input, comma_pos, '}');
+    }
 
-        let max_reps = parse_u32(input, comma_pos + 1, end_bracket_pos);
-
-        *running_idx = end_bracket_pos + 1;
-        Repetions {
-            min_count: min_reps,
-            max_count: max_reps,
+    fn skip_whitespaces(&mut self) {
+        while self.input[self.running_idx] == b' ' {
+            self.running_idx += 1;
         }
     }
 }
@@ -460,12 +504,6 @@ fn slice_to_string(slice: &[u8]) -> String {
         str::from_utf8_unchecked(slice)
     }
     .to_owned()
-}
-
-fn skip_whitespaces(input: &[u8], running_idx: &mut usize) {
-    while input[*running_idx] == b' ' {
-        *running_idx += 1;
-    }
 }
 
 #[cfg(test)]
@@ -578,42 +616,38 @@ mod unit_tests {
         let node_label_map = FxHashMap::default();
         let edge_label_map = FxHashMap::default();
 
-        assert_eq!(
-            parse_command("EXIT\n".as_bytes(), &node_label_map, &edge_label_map),
-            Command::Exit
+        let mut parse_instance =
+            ParseCommandInstance::new("EXIT\n".as_bytes(), &node_label_map, &edge_label_map);
+        assert_eq!(parse_instance.parse_command(), Command::Exit);
+
+        parse_instance = ParseCommandInstance::new(
+            "GET PARAMETERS\n".as_bytes(),
+            &node_label_map,
+            &edge_label_map,
         );
-        assert_eq!(
-            parse_command(
-                "GET PARAMETERS\n".as_bytes(),
-                &node_label_map,
-                &edge_label_map
-            ),
-            Command::GetParams
+        assert_eq!(parse_instance.parse_command(), Command::GetParams);
+
+        parse_instance =
+            ParseCommandInstance::new("GET NODE 0\n".as_bytes(), &node_label_map, &edge_label_map);
+        assert_eq!(parse_instance.parse_command(), Command::GetNode(0));
+
+        parse_instance = ParseCommandInstance::new(
+            "GET NODE 7894392\n".as_bytes(),
+            &node_label_map,
+            &edge_label_map,
         );
-        assert_eq!(
-            parse_command("GET NODE 0\n".as_bytes(), &node_label_map, &edge_label_map),
-            Command::GetNode(0)
+        assert_eq!(parse_instance.parse_command(), Command::GetNode(7894392));
+
+        parse_instance =
+            ParseCommandInstance::new("GET EDGE 1\n".as_bytes(), &node_label_map, &edge_label_map);
+        assert_eq!(parse_instance.parse_command(), Command::GetEdge(1));
+
+        parse_instance = ParseCommandInstance::new(
+            "GET EDGE 89123743\n".as_bytes(),
+            &node_label_map,
+            &edge_label_map,
         );
-        assert_eq!(
-            parse_command(
-                "GET NODE 7894392\n".as_bytes(),
-                &node_label_map,
-                &edge_label_map
-            ),
-            Command::GetNode(7894392)
-        );
-        assert_eq!(
-            parse_command("GET EDGE 1\n".as_bytes(), &node_label_map, &edge_label_map),
-            Command::GetEdge(1)
-        );
-        assert_eq!(
-            parse_command(
-                "GET EDGE 89123743\n".as_bytes(),
-                &node_label_map,
-                &edge_label_map
-            ),
-            Command::GetEdge(89123743)
-        );
+        assert_eq!(parse_instance.parse_command(), Command::GetEdge(89123743));
     }
 
     #[test]
@@ -643,143 +677,172 @@ mod unit_tests {
         edge_label_map.insert("Y".to_string(), 5);
         edge_label_map.insert("Z".to_string(), 6);
 
-        assert_eq!(
-            parse_command(
-                "PAIRS ()-->()\n".as_bytes(),
-                &node_label_map,
-                &edge_label_map
-            ),
-            Command::Pairs(Some(Pattern {
-                start_node: Node(None),
-                pattern_fragments: vec![(EdgePattern::Simple(SimpleEdge(None)), Node(None))]
-            }))
+        let mut parse_instance = ParseCommandInstance::new(
+            "PAIRS ()-->()\n".as_bytes(),
+            &node_label_map,
+            &edge_label_map,
         );
         assert_eq!(
-            parse_command(
-                "ENDPOINTS (Start)-EDGE->(Finish)\n".as_bytes(),
-                &node_label_map,
-                &edge_label_map
-            ),
-            Command::Endpoints(Some(Pattern {
-                start_node: Node(Some(0)),
-                pattern_fragments: vec![(EdgePattern::Simple(SimpleEdge(Some(0))), Node(Some(1)))]
-            }))
+            parse_instance.parse_command(),
+            Command::Pairs(
+                Some(Pattern {
+                    start_node: Node(None),
+                    pattern_fragments: vec![(EdgePattern::Simple(SimpleEdge(None)), Node(None))]
+                }),
+                Vec::new(),
+                Vec::new()
+            )
+        );
+
+        parse_instance = ParseCommandInstance::new(
+            "ENDPOINTS (Start)-EDGE->(Finish)\n".as_bytes(),
+            &node_label_map,
+            &edge_label_map,
         );
         assert_eq!(
-            parse_command(
-                "STARTPOINTS (Attraction)-->{1,2}()-LOCATED_IN->(Country)\n".as_bytes(),
-                &node_label_map,
-                &edge_label_map
-            ),
-            Command::Startpoints(Some(Pattern {
-                start_node: Node(Some(2)),
-                pattern_fragments: vec![
-                    (
-                        EdgePattern::VariableLengthSimple(Box::new((
-                            SimpleEdge(None),
-                            Repetions {
-                                min_count: 1,
-                                max_count: 2
-                            }
-                        ))),
-                        Node(None)
-                    ),
-                    (EdgePattern::Simple(SimpleEdge(Some(1))), Node(Some(3)))
-                ]
-            }))
+            parse_instance.parse_command(),
+            Command::Endpoints(
+                Some(Pattern {
+                    start_node: Node(Some(0)),
+                    pattern_fragments: vec![(
+                        EdgePattern::Simple(SimpleEdge(Some(0))),
+                        Node(Some(1))
+                    )]
+                }),
+                vec![0, 1],
+                vec![0]
+            )
+        );
+
+        parse_instance = ParseCommandInstance::new(
+            "STARTPOINTS (Attraction)-->{1,2}()-LOCATED_IN->(Country)\n".as_bytes(),
+            &node_label_map,
+            &edge_label_map,
         );
         assert_eq!(
-            parse_command(
-                "PAIRS (Links)[-NACHBAR->()-->(Mitte)]{1,-}(Rechts)\n".as_bytes(),
-                &node_label_map,
-                &edge_label_map
-            ),
-            Command::Pairs(Some(Pattern {
-                start_node: Node(Some(4)),
-                pattern_fragments: vec![(
-                    EdgePattern::VariableLengthComplex(Box::new((
-                        vec![
-                            (SimpleEdge(Some(2)), Node(None)),
-                            (SimpleEdge(None), Node(Some(5)))
-                        ],
-                        Repetions {
-                            min_count: 1,
-                            max_count: 0
-                        }
-                    ))),
-                    Node(Some(6))
-                )]
-            }))
+            parse_instance.parse_command(),
+            Command::Startpoints(
+                Some(Pattern {
+                    start_node: Node(Some(2)),
+                    pattern_fragments: vec![
+                        (
+                            EdgePattern::VariableLengthSimple(Box::new((
+                                SimpleEdge(None),
+                                Repetions {
+                                    min_count: 1,
+                                    max_count: 2
+                                }
+                            ))),
+                            Node(None)
+                        ),
+                        (EdgePattern::Simple(SimpleEdge(Some(1))), Node(Some(3)))
+                    ]
+                }),
+                vec![2, 3],
+                vec![1]
+            )
+        );
+
+        parse_instance = ParseCommandInstance::new(
+            "PAIRS (Links)[-NACHBAR->()-->(Mitte)]{1,-}(Rechts)\n".as_bytes(),
+            &node_label_map,
+            &edge_label_map,
         );
         assert_eq!(
-            parse_command(
-                "ENDPOINTS (a) [ -W-> (b) -X-> (c) ] {23874,23875} (d) -Y-> (e) [ -Z-> (f) ] {823745,-} (g) \n"
-                    .as_bytes(), &node_label_map, &edge_label_map
-            ),
-            Command::Endpoints(Some(Pattern {
-                start_node: Node(Some(7)),
-                pattern_fragments: vec![
-                    (
+            parse_instance.parse_command(),
+            Command::Pairs(
+                Some(Pattern {
+                    start_node: Node(Some(4)),
+                    pattern_fragments: vec![(
                         EdgePattern::VariableLengthComplex(Box::new((
                             vec![
-                                (
-                                    SimpleEdge(Some(3)),
-                                    Node(Some(8))
-                                ),
-                                (
-                                    SimpleEdge(Some(4)),
-                                    Node(Some(9))
-                                )
+                                (SimpleEdge(Some(2)), Node(None)),
+                                (SimpleEdge(None), Node(Some(5)))
                             ],
                             Repetions {
-                                min_count: 23874,
-                                max_count: 23875
-                            }
-                        ))),
-                        Node(Some(10))
-                    ),
-                    (
-                        EdgePattern::Simple(SimpleEdge(Some(5))),
-                        Node(Some(11))
-                    ),
-                    (
-                        EdgePattern::VariableLengthComplex(Box::new((
-                            vec![(
-                                SimpleEdge(Some(6)),
-                                Node(Some(12))
-                            )],
-                            Repetions {
-                                min_count: 823745,
+                                min_count: 1,
                                 max_count: 0
                             }
                         ))),
-                        Node(Some(13))
-                    )
-                ]
-            }))
+                        Node(Some(6))
+                    )]
+                }),
+                vec![4, 6],
+                vec![2]
+            )
+        );
+
+        parse_instance = ParseCommandInstance::new(
+            "ENDPOINTS (a) [ -W-> (b) -X-> (c) ] {23874,23875} (d) -Y-> (e) [ -Z-> (f) ] {823745,-} (g) \n".as_bytes(),
+            &node_label_map,
+            &edge_label_map,
         );
         assert_eq!(
-            parse_command(
-                "PAIRS (a)[-W->(b)-X->(UNKNOWN)]{23874,23875}(d)-Y->(e)[-Z->(f)]{823745,-}(g)\n"
-                    .as_bytes(),
-                &node_label_map,
-                &edge_label_map
-            ),
-            Command::Pairs(None)
+            parse_instance.parse_command(),
+            Command::Endpoints(
+                Some(Pattern {
+                    start_node: Node(Some(7)),
+                    pattern_fragments: vec![
+                        (
+                            EdgePattern::VariableLengthComplex(Box::new((
+                                vec![
+                                    (SimpleEdge(Some(3)), Node(Some(8))),
+                                    (SimpleEdge(Some(4)), Node(Some(9)))
+                                ],
+                                Repetions {
+                                    min_count: 23874,
+                                    max_count: 23875
+                                }
+                            ))),
+                            Node(Some(10))
+                        ),
+                        (EdgePattern::Simple(SimpleEdge(Some(5))), Node(Some(11))),
+                        (
+                            EdgePattern::VariableLengthComplex(Box::new((
+                                vec![(SimpleEdge(Some(6)), Node(Some(12)))],
+                                Repetions {
+                                    min_count: 823745,
+                                    max_count: 0
+                                }
+                            ))),
+                            Node(Some(13))
+                        )
+                    ]
+                }),
+                vec![7, 8, 9, 10, 11, 12, 13],
+                vec![3, 4, 5, 6]
+            )
+        );
+
+        parse_instance = ParseCommandInstance::new(
+            "PAIRS (a)[-W->(b)-X->(UNKNOWN)]{23874,23875}(d)-Y->(e)[-Z->(f)]{823745,-}(g)\n"
+                .as_bytes(),
+            &node_label_map,
+            &edge_label_map,
+        );
+        assert!(matches!(
+            parse_instance.parse_command(),
+            Command::Pairs(None, _, _)
+        ));
+
+        parse_instance = ParseCommandInstance::new(
+            "ENDPOINTS (a)[-X->(b)-Y->(UNKNOWN)]{1,26}(c)\n".as_bytes(),
+            &node_label_map,
+            &edge_label_map,
         );
         assert_eq!(
-            parse_command(
-                "ENDPOINTS (a)[-X->(b)-Y->(UNKNOWN)]{1,26}(c)\n".as_bytes(),
-                &node_label_map,
-                &edge_label_map
-            ),
-            Command::Endpoints(Some(Pattern {
-                start_node: Node(Some(7)),
-                pattern_fragments: (vec![
-                    (EdgePattern::Simple(SimpleEdge(Some(4))), Node(Some(8))),
-                    (EdgePattern::Simple(SimpleEdge(Some(5))), Node(Some(9)))
-                ])
-            }))
+            parse_instance.parse_command(),
+            Command::Endpoints(
+                Some(Pattern {
+                    start_node: Node(Some(7)),
+                    pattern_fragments: (vec![
+                        (EdgePattern::Simple(SimpleEdge(Some(4))), Node(Some(8))),
+                        (EdgePattern::Simple(SimpleEdge(Some(5))), Node(Some(9)))
+                    ])
+                }),
+                vec![7, 8, 9],
+                vec![4, 5]
+            )
         )
     }
 }

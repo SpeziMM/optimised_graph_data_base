@@ -2,14 +2,11 @@ use crate::{
     graph::Graph,
     helpers::search_helpers::{SearchConfig, SearchHelpers, SearchState},
     input_parsing::SimpleEdge,
+    search::optimized_seen::CompactVisited,
 };
 
-use rustc_hash::FxHashSet;
-
 pub struct VariableSearchHelpers;
-pub const MAX_MATCHES_BEFORE_PAUSE: usize = 3;
-pub const MAX_ITERATION_CNT: usize = 500;
-
+pub const MAX_MATCHES_BEFORE_PAUSE: usize = 5;
 
 impl VariableSearchHelpers {
     /// Get current step edge and node patterns
@@ -105,7 +102,7 @@ impl VariableSearchHelpers {
     pub fn find_variable_neighbors<'a>(
         graph: &'a Graph,
         current: usize,
-        seen: &'a FxHashSet<usize>,
+        seen: &'a CompactVisited,
         simple_edge: SimpleEdge,
         reverse: bool,
     ) -> impl Iterator<Item = usize> + 'a {
@@ -115,7 +112,8 @@ impl VariableSearchHelpers {
             let edge = graph.get_edge_by_id(edge_id);
             let neighbor = SearchHelpers::get_neighbor(edge, reverse);
 
-            if !seen.contains(&neighbor) && SearchHelpers::edge_matches_pattern(edge, simple_edge) {
+            let seen_neighbor = seen.contains(neighbor);
+            if !seen_neighbor && SearchHelpers::edge_matches_pattern(edge, simple_edge) {
                 Some(neighbor)
             } else {
                 None
@@ -154,7 +152,6 @@ impl VariableSearchHelpers {
         let could_complete_pattern = is_last_step && (new_rep >= repetitions.min_count as usize);
 
         ComplexPatternParams {
-            is_last_step,
             edge_pattern,
             node_pattern,
             could_complete_pattern,
@@ -166,7 +163,6 @@ impl VariableSearchHelpers {
 
 /// Analysis result for complex pattern processing
 pub struct ComplexPatternParams {
-    pub is_last_step: bool,
     pub edge_pattern: SimpleEdge,
     pub node_pattern: Option<usize>,
     pub could_complete_pattern: bool,
