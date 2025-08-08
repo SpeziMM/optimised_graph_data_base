@@ -8,12 +8,12 @@ pub enum Command {
     GetNode(usize),
     /// (edge id)
     GetEdge(usize),
-    /// (pattern, contained node labels, contained edge labels)
-    Startpoints(Option<Pattern>, Vec<usize>, Vec<usize>),
-    /// (pattern, contained node labels, contained edge labels)
-    Endpoints(Option<Pattern>, Vec<usize>, Vec<usize>),
-    /// (pattern, contained node labels, contained edge labels)
-    Pairs(Option<Pattern>, Vec<usize>, Vec<usize>),
+    /// Optional pattern
+    Startpoints(Option<Pattern>),
+    /// Optional pattern
+    Endpoints(Option<Pattern>),
+    /// Optional pattern
+    Pairs(Option<Pattern>),
     Exit,
 }
 
@@ -217,8 +217,6 @@ pub struct ParseCommandInstance<'a> {
     running_idx: usize,
     node_label_map: &'a FxHashMap<String, usize>,
     edge_label_map: &'a FxHashMap<String, usize>,
-    contained_node_labels: Vec<usize>,
-    contained_edge_labels: Vec<usize>,
 }
 
 impl<'a> ParseCommandInstance<'a> {
@@ -232,8 +230,6 @@ impl<'a> ParseCommandInstance<'a> {
             running_idx: 0,
             node_label_map,
             edge_label_map,
-            contained_node_labels: Vec::new(),
-            contained_edge_labels: Vec::new(),
         }
     }
 
@@ -265,22 +261,16 @@ impl<'a> ParseCommandInstance<'a> {
             self.running_idx = 12;
             Command::Startpoints(
                 self.parse_pattern(),
-                self.contained_node_labels,
-                self.contained_edge_labels,
             )
         } else if self.input[0] == b'E' {
             self.running_idx = 10;
             Command::Endpoints(
                 self.parse_pattern(),
-                self.contained_node_labels,
-                self.contained_edge_labels,
             )
         } else {
             self.running_idx = 6;
             Command::Pairs(
                 self.parse_pattern(),
-                self.contained_node_labels,
-                self.contained_edge_labels,
             )
         }
     }
@@ -335,8 +325,6 @@ impl<'a> ParseCommandInstance<'a> {
             self.node_label_map,
         )?;
         self.running_idx = end_label + 1;
-
-        self.contained_node_labels.push(label_id);
         Some(Node(Some(label_id)))
     }
 
@@ -391,7 +379,6 @@ impl<'a> ParseCommandInstance<'a> {
             match aborted_simple_edge {
                 None => {
                     if repetitions.min_count == 1 {
-                        self.contained_node_labels.pop();
                     }
                     ParseEdgePatternResult::Success(EdgePattern::VariableLengthComplex(Box::new((
                         pattern_fragments,
@@ -425,8 +412,6 @@ impl<'a> ParseCommandInstance<'a> {
             self.edge_label_map,
         )?;
         self.running_idx = end_label + 2;
-
-        self.contained_edge_labels.push(label_id);
         Some(SimpleEdge(Some(label_id)))
     }
 
@@ -689,8 +674,6 @@ mod unit_tests {
                     start_node: Node(None),
                     pattern_fragments: vec![(EdgePattern::Simple(SimpleEdge(None)), Node(None))]
                 }),
-                Vec::new(),
-                Vec::new()
             )
         );
 
@@ -709,8 +692,6 @@ mod unit_tests {
                         Node(Some(1))
                     )]
                 }),
-                vec![0, 1],
-                vec![0]
             )
         );
 
@@ -738,8 +719,6 @@ mod unit_tests {
                         (EdgePattern::Simple(SimpleEdge(Some(1))), Node(Some(3)))
                     ]
                 }),
-                vec![2, 3],
-                vec![1]
             )
         );
 
@@ -767,8 +746,6 @@ mod unit_tests {
                         Node(Some(6))
                     )]
                 }),
-                vec![4, 6],
-                vec![2]
             )
         );
 
@@ -809,8 +786,6 @@ mod unit_tests {
                         )
                     ]
                 }),
-                vec![7, 8, 9, 10, 11, 12, 13],
-                vec![3, 4, 5, 6]
             )
         );
 
@@ -822,7 +797,7 @@ mod unit_tests {
         );
         assert!(matches!(
             parse_instance.parse_command(),
-            Command::Pairs(None, _, _)
+            Command::Pairs(None)
         ));
 
         parse_instance = ParseCommandInstance::new(
@@ -840,8 +815,6 @@ mod unit_tests {
                         (EdgePattern::Simple(SimpleEdge(Some(5))), Node(Some(9)))
                     ])
                 }),
-                vec![7, 8, 9],
-                vec![4, 5]
             )
         )
     }
