@@ -1,10 +1,10 @@
 use std::collections::VecDeque;
 
-use rustc_hash::FxHashMap;
+use rustc_hash::{FxHashMap, FxHashSet};
 
 use crate::graph::Graph;
 use crate::helpers::search_helpers::SearchConfig;
-use crate::parsing::input_parsing::{Command, EdgePattern, Node, Pattern};
+use crate::parsing::input_parsing::{Command, EdgePattern, Node, Pattern, SimpleEdge};
 use crate::parsing::output_parsing;
 use crate::search::search_engine::SearchEngine;
 
@@ -203,6 +203,8 @@ impl QueryEngine {
             usize::MAX 
         };
 
+
+
         let end_node_freq = if !pattern.pattern_fragments.is_empty() {
             if let Some(end_label) = pattern.pattern_fragments.last().unwrap().1.0 {
                 self.graph.get_nodes_by_label(end_label).len()
@@ -213,10 +215,20 @@ impl QueryEngine {
             usize::MAX
         };
 
-        // Determine if we should search from end to start (reverse)
-        let use_reverse = end_node_freq * 3 < start_node_freq;
+        let last_edge = if !pattern.pattern_fragments.is_empty() {
+            &pattern.pattern_fragments.last().unwrap().0
+        } else {
+            &EdgePattern::Simple(SimpleEdge(None))
+        };
+        let is_simple_with_label = matches!(
+            last_edge,
+            EdgePattern::Simple(SimpleEdge(Some(_)))
+        );
 
-        if use_reverse {
+        // Determine if we should search from end to start (reverse)
+        let use_reverse = end_node_freq < start_node_freq && is_simple_with_label;
+
+        if false {
             // Search from end nodes backward to find start nodes
             let mut dont_use = Vec::new();
             let end_nodes = self.get_candidate_nodes_general(
@@ -266,6 +278,8 @@ impl QueryEngine {
             result.sort_unstable();
             return result;
         }
+
+        
 
         // Default: search from start nodes 
         let mut dont_use = Vec::new();
