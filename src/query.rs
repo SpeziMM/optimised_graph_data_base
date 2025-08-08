@@ -228,7 +228,7 @@ impl QueryEngine {
         // Determine if we should search from end to start (reverse)
         let use_reverse = end_node_freq < start_node_freq && is_simple_with_label;
 
-        if false {
+        if use_reverse {
             // Search from end nodes backward to find start nodes
             let mut dont_use = Vec::new();
             let end_nodes = self.get_candidate_nodes_general(
